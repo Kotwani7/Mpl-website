@@ -223,7 +223,11 @@ function HomePage({ data, onNavigate }) {
   };
   return <div className="scoreboard-home">
     <section className="home-brand-hero" aria-label="Mahakal Premier League">
-      <img src="/assets/mpl-season-2.png" alt="Mahakal Premier League logo" />
+      <div className="home-brand-hero__logo" role="img" aria-label="Mahakal Premier League Season 2 logo">
+        <div className="home-brand-hero__rotator" aria-hidden="true">
+          {Array.from({ length: 9 }, (_, layer) => <img key={layer} src="/assets/mpl-season-2.png" alt="" style={{ transform: `translateZ(${-layer * 1.5}px)`, filter: `brightness(${1 - layer * 0.035})` }} />)}
+        </div>
+      </div>
       <span>MAHAKAL PREMIER LEAGUE · SEASON 02</span>
     </section>
     <section className="home-team-preview section-shell" aria-labelledby="home-teams-title">
