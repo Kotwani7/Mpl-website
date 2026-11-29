@@ -7,11 +7,11 @@
   --bg: #0a0907;
   --surface: #12100d;
   --surface-2: #19150f;
-  --line: rgba(236, 188, 75, .18);
+  --line: rgba(225, 29, 46, .24);
   --muted: #aaa49a;
-  --gold: #e7ad28;
-  --gold-bright: #ffd875;
-  --gold-dark: #9c6b10;
+  --gold: #e11d2e;
+  --gold-bright: #ff4655;
+  --gold-dark: #a61120;
   --white: #f8f4eb;
   --heading: 'Barlow Condensed', Impact, sans-serif;
   --body: 'Inter', Arial, sans-serif;
