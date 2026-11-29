@@ -122,6 +122,16 @@ function newestFirst(matches = []) {
   });
 }
 
+function matchStageLabel(stage) {
+  const value = String(stage || '').trim();
+  if (!value) return 'STAGE TBA';
+  if (/league/i.test(value)) return 'LEAGUE STAGE';
+  if (/quarter/i.test(value)) return 'QUARTER FINAL';
+  if (/semi/i.test(value)) return 'SEMI FINAL';
+  if (/\bfinal\b/i.test(value)) return 'FINAL';
+  return value.toUpperCase();
+}
+
 function MatchTicker({ matches = [], onNavigate }) {
   const recentMatches = useMemo(() => newestFirst(matches).slice(0, 6), [matches]);
   if (!recentMatches.length) return null;
@@ -131,7 +141,7 @@ function MatchTicker({ matches = [], onNavigate }) {
       const resultPage = match.type === 'ground' ? '/ground' : '/turf';
       const status = match.status === 'completed' ? 'RESULT' : match.status === 'live' ? 'LIVE' : 'FIXTURE';
       return <button className="match-ticker__match" key={match.id} type="button" onClick={() => onNavigate(resultPage)} aria-label={`View ${match.teamA?.name || 'Team A'} versus ${match.teamB?.name || 'Team B'} ${status.toLowerCase()}`}>
-        <span className={`match-ticker__status match-ticker__status--${match.status || 'scheduled'}`}>{status}</span>
+        <span className={`match-ticker__status match-ticker__status--${match.status || 'scheduled'}`}>{status}<i aria-hidden="true"> · </i><em className="match-ticker__stage">{matchStageLabel(match.stage)}</em></span>
         <span className="match-ticker__side"><b>{match.teamA?.shortName || 'TBA'}</b><strong>{match.scoreA || '—'}</strong></span>
         <span className="match-ticker__versus">v</span>
         <span className="match-ticker__side"><b>{match.teamB?.shortName || 'TBA'}</b><strong>{match.scoreB || '—'}</strong></span>
