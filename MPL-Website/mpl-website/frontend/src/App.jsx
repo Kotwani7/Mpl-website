@@ -224,11 +224,13 @@ function HomePage({ data, onNavigate }) {
   return <div className="scoreboard-home">
     <section className="home-brand-hero" aria-label="Mahakal Premier League">
       <div className="home-brand-hero__logo" role="img" aria-label="Mahakal Premier League Season 2 logo">
-        <div className="home-brand-hero__rotator" aria-hidden="true">
-          {Array.from({ length: 9 }, (_, layer) => <img key={layer} src="/assets/mpl-season-2.png" alt="" style={{ transform: `translateZ(${-layer * 1.5}px)`, filter: `brightness(${1 - layer * 0.035})` }} />)}
+        <div className="home-brand-hero__rotator">
+          <div className="home-brand-hero__stack" aria-hidden="true">
+            {Array.from({ length: 60 }, (_, layer) => <img key={layer} src="/assets/mpl-season-2-transparent.png" alt="" style={{ transform: `translateZ(${-layer * 0.55}px)` }} />)}
+          </div>
+          <span className="home-brand-hero__caption">MAHAKAL PREMIER LEAGUE · SEASON 02</span>
         </div>
       </div>
-      <span>MAHAKAL PREMIER LEAGUE · SEASON 02</span>
     </section>
     <section className="home-team-preview section-shell" aria-labelledby="home-teams-title">
       <header className="home-preview-heading"><span className="eyebrow">THE FRANCHISES</span><h1 id="home-teams-title">Meet the <em>teams.</em></h1></header>
@@ -539,7 +541,7 @@ function CheckMark() { return <span className="check-mark">✓</span>; }
 
 function Footer({ site, onNavigate }) {
   const navigate = (event, path) => { if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return; event.preventDefault(); onNavigate(path); };
-  return <footer className="site-footer"><div className="footer-main"><div className="footer-brand"><div className="brand-lockup brand-lockup--footer"><span className="brand-emblem"><span>M</span></span><span className="brand-word">MAHAKAL <b>PREMIER LEAGUE</b></span></div><p>{site?.tagline || 'One league. Two formats. Unlimited passion.'}</p></div><div className="footer-nav"><span>EXPLORE</span><a href="/tournaments" onClick={(event) => navigate(event, '/tournaments')}>Tournament</a><a href="/teams" onClick={(event) => navigate(event, '/teams')}>Teams</a><a href="/players" onClick={(event) => navigate(event, '/players')}>Players</a><a href="/leaderboards" onClick={(event) => navigate(event, '/leaderboards')}>Leaderboards</a><a href="/auction" onClick={(event) => navigate(event, '/auction')}>Player auction</a><a href="/jerseys" onClick={(event) => navigate(event, '/jerseys')}>3D jerseys</a></div><div className="footer-nav"><span>CONTACT</span>{site?.contactEmail ? <a href={`mailto:${site.contactEmail}`}>{site.contactEmail}</a> : <span>Contact email to be announced</span>}{site?.contactPhone ? <a href={`tel:${site.contactPhone}`}>{site.contactPhone}</a> : <span>Contact number to be announced</span>}</div><div className="footer-mark"><img src="/assets/mpl-season-2.png" alt="MPL season 2 crest" /></div></div><div className="footer-bottom"><span>© {new Date().getFullYear()} MAHAKAL PREMIER LEAGUE. ALL RIGHTS RESERVED.</span><span>BUILT FOR THE LOVE OF THE GAME.</span></div></footer>;
+  return <footer className="site-footer"><div className="footer-main"><div className="footer-brand"><div className="brand-lockup brand-lockup--footer"><span className="brand-emblem"><span>M</span></span><span className="brand-word">MAHAKAL <b>PREMIER LEAGUE</b></span></div><p>{site?.tagline || 'One league. Two formats. Unlimited passion.'}</p></div><div className="footer-nav"><span>EXPLORE</span><a href="/tournaments" onClick={(event) => navigate(event, '/tournaments')}>Tournament</a><a href="/teams" onClick={(event) => navigate(event, '/teams')}>Teams</a><a href="/players" onClick={(event) => navigate(event, '/players')}>Players</a><a href="/leaderboards" onClick={(event) => navigate(event, '/leaderboards')}>Leaderboards</a><a href="/auction" onClick={(event) => navigate(event, '/auction')}>Player auction</a><a href="/jerseys" onClick={(event) => navigate(event, '/jerseys')}>3D jerseys</a></div><div className="footer-nav"><span>CONTACT</span>{site?.contactEmail ? <a href={`mailto:${site.contactEmail}`}>{site.contactEmail}</a> : <span>Contact email to be announced</span>}{site?.contactPhone ? <a href={`tel:${site.contactPhone}`}>{site.contactPhone}</a> : <span>Contact number to be announced</span>}</div><div className="footer-mark"><img src="/assets/mpl-season-2-transparent.png" alt="MPL season 2 crest" /></div></div><div className="footer-bottom"><span>© {new Date().getFullYear()} MAHAKAL PREMIER LEAGUE. ALL RIGHTS RESERVED.</span><span>BUILT FOR THE LOVE OF THE GAME.</span></div></footer>;
 }
 
 export default function App() {
