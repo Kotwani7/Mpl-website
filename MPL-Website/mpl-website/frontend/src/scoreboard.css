@@ -692,3 +692,116 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
   .home-shortcut__copy small { font-size: 11px; }
   .match-ticker { padding-right: 10px; padding-left: 10px; }
 }
+
+/* Full black and red theme: keep every content surface dark and text readable. */
+:root {
+  --bg: #080808;
+  --surface: #121212;
+  --surface-2: #1b1b1b;
+  --line: #363636;
+  --muted: #b8b8b8;
+  --mpl-ink: #f5f5f5;
+  --mpl-paper: #0b0b0b;
+}
+body { color: #f5f5f5; background: #080808; }
+.site-page { color: #f5f5f5; background: #080808; }
+body .site-page :is(h1,h2,h3,h4,h5,p,label,td,th,strong,button,a) { color: #f1f1f1; }
+body .site-page :is(.eyebrow,h1 em,h2 em,h3 em,.home-record-leader__category,.home-record-leader__value,.home-shortcut__index,.home-shortcut__arrow,.home-partners .sponsor-strip__label,.home-partners .sponsor-control,.home-partners .sponsor-dots button.is-active,.nav-link.is-active,.text-link,.roster-section-heading > span,.roster-view-tabs button.is-active,.roster-count strong,.leaderboard-feature__badge,.leaderboard-feature__value,.leaderboard-foot svg,.footer-nav > span,.footer-nav a:hover) { color: #ff3548; }
+body .site-page :is(span,small,.empty-state) { color: #c4c4c4; }
+.site-page .home-shortcut,
+.site-page .home-record-leader,
+.site-page .home-records__table,
+.site-page .home-records__table-heading,
+.site-page .home-partners .sponsor-strip--gallery,
+.site-page .home-partners .sponsor-slide,
+.match-ticker,
+.match-ticker__match,
+.match-ticker__all,
+.site-page .home-shortcut__icon,
+.site-page .home-shortcut--leaderboards .home-shortcut__icon,
+.site-page .home-shortcut--jerseys .home-shortcut__icon,
+.site-page .tournament-page__seal,
+.site-page .tournament-card,
+.site-page .tournament-card--turf,
+.site-page .format-page--ground .format-masthead,
+.site-page .league-console,
+.site-page .console-sidebar,
+.site-page .console-content,
+.site-page .format-switch,
+.site-page .match-card,
+.site-page .team-card,
+.site-page .player-card,
+.site-page .team-mini-mark,
+.site-page .team-crest,
+.site-page .roster-teams,
+.site-page .leaderboard-panel,
+.site-page .leaderboard-panel__head,
+.site-page .metric-tabs,
+.site-page .metric-tab,
+.site-page .leaderboard-table-head,
+.site-page .leaderboard-row,
+.site-page .leaderboard-foot,
+.site-page .edition-tag,
+.site-page .jersey-layout,
+.site-page .jersey-detail,
+.site-page .jersey-upload-panel,
+.site-page .jersey-file-field,
+.site-page .jersey-customizer,
+.site-page .jersey-customizer__check,
+.site-page .registration-main,
+.site-page .mobile-more-menu,
+.site-page .mobile-more-menu__heading button,
+.mobile-bottom-nav {
+  background-color: #121212;
+  border-color: #363636;
+}
+.mobile-more-menu { background-color: #121212; border-color: #a61120; }
+.mobile-more-menu__heading { color: #f1f1f1; border-color: #363636; }
+.mobile-more-menu__heading button,.mobile-more-menu__links button { color: #f1f1f1; background-color: #1b1b1b; border-color: #363636; }
+.mobile-more-menu__links button[aria-current="page"] { color: #ff3548; }
+.registration-seal img,.footer-mark { background: #151515; }
+.site-page .home-shortcut:hover,
+.match-ticker__match:hover,
+.site-page .leaderboard-table-head,
+.site-page .leaderboard-foot,
+.site-page .roster-format-tabs button,
+.site-page .mobile-more-menu__links button,
+.site-page .mobile-more-menu__heading button { background-color: #1b1b1b; }
+.site-page .home-shortcut__copy small,
+.site-page .home-record-leader__identity small,
+.site-page .home-record-leader__category,
+.site-page .home-partners .sponsor-slide__copy > span:last-child,
+.site-page .section-heading > p,
+.site-page .tournament-page__masthead p,
+.site-page .roster-page__masthead p,
+.site-page .match-team small,
+.site-page .leaderboard-foot,
+.site-page .footer-brand p,
+.site-page .footer-nav a { color: #b8b8b8; }
+.site-page input,
+.site-page select,
+.site-page textarea,
+.site-page .roster-format-tabs button,
+.site-page .roster-team-filter select,
+.site-page .season-select-label select,
+.site-page .leaderboard-season select,
+.site-page .kit-select-label input,
+.site-page .kit-select-label select,
+.site-page .form-grid input,
+.site-page .form-grid select,
+.site-page .form-grid textarea { color: #f5f5f5; background-color: #1b1b1b; border-color: #484848; }
+.site-page .home-records__heading > button,
+.site-page .home-records__table-heading button,
+.site-page .roster-view-tabs button,
+.site-page .metric-tab,
+.site-page .edition-tag { border-color: #484848; }
+.site-page .home-records__table th,
+.site-page .standings-table th,
+.site-page .auction-table th { color: #f5f5f5; background-color: #1b1b1b; }
+.site-page .home-records__table td,
+.site-page .standings-table td,
+.site-page .auction-table td { color: #dedede; border-color: #363636; }
+.site-page .site-footer,.site-footer { color: #f5f5f5; background: #050505; border-color: #a61120; }
+.site-footer .footer-nav a,.site-footer .footer-brand p,.site-footer .footer-bottom { color: #b8b8b8; }
+.database-status { color: #b8b8b8; }
+.mobile-bottom-nav { border-top-color: #a61120; }
