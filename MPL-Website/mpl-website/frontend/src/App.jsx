@@ -221,6 +221,7 @@ function HomePage({ data, onNavigate }) {
       {data.teams.length ? <TeamCards teams={data.teams} /> : <p className="empty-state">Teams will appear here when league data is available.</p>}
     </section>
     <div className="home-partners"><SponsorCarousel sponsors={data.sponsors} /></div>
+    <MatchTicker matches={data.matches} onNavigate={onNavigate} />
     <HomeRecords players={data.players} teams={data.teams} onNavigate={onNavigate} />
     <section className="home-shortcuts section-shell" aria-labelledby="home-shortcuts-title">
       <div className="home-shortcuts__heading"><span className="eyebrow">THE LEAGUE, AT A GLANCE</span><h2 id="home-shortcuts-title">Pick your <em>next stop.</em></h2></div>
@@ -548,7 +549,7 @@ export default function App() {
   }, []);
   return <>
     <Header page={page} onNavigate={navigate} />
-    <MatchTicker matches={data.matches} onNavigate={navigate} />
+    {page !== 'home' && <MatchTicker matches={data.matches} onNavigate={navigate} />}
     <DatabaseConnectionStatus connection={connection} health={health} onRetry={retry} />
     <main className={`site-page site-page--${page}`}>
       {page === 'home' ? <HomePage data={data} onNavigate={navigate} /> : <>

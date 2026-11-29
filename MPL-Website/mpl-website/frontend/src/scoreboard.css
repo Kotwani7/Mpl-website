@@ -805,3 +805,6 @@ body .site-page :is(span,small,.empty-state) { color: #c4c4c4; }
 .site-footer .footer-nav a,.site-footer .footer-brand p,.site-footer .footer-bottom { color: #b8b8b8; }
 .database-status { color: #b8b8b8; }
 .mobile-bottom-nav { border-top-color: #a61120; }
+.site-page .team-card__body h4,
+.site-page .match-team strong,
+.site-page .player-card__info strong { color: #fff; }
