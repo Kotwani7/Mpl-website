@@ -4,46 +4,84 @@ import { Canvas, useFrame, useThree } from '@react-three/fiber';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 
 const sourceBounds = { minX: -1.28, maxX: 1.28, minY: -1.47, maxY: 1.52 };
+const origin = new THREE.Vector3(0, 0, 0);
 
-function makePlaceholderTexture(team, side) {
+function makeTeamDesignTexture(team, side) {
   const canvas = document.createElement('canvas');
-  canvas.width = 640;
-  canvas.height = 760;
+  canvas.width = 1024;
+  canvas.height = 1200;
   const ctx = canvas.getContext('2d');
-  const base = team.secondaryColor || '#17130d';
-  const accent = team.color || '#d9a21b';
+  const base = team.secondaryColor || '#151518';
+  const accent = team.color || '#e11d2e';
+  const ivory = '#f5f2ec';
+  const headingFont = getComputedStyle(document.documentElement).getPropertyValue('--heading').trim() || 'Arial Narrow, sans-serif';
+  const bodyFont = getComputedStyle(document.documentElement).getPropertyValue('--body').trim() || 'Arial, sans-serif';
   ctx.fillStyle = base;
   ctx.fillRect(0, 0, canvas.width, canvas.height);
-  const gradient = ctx.createLinearGradient(0, 0, canvas.width, canvas.height);
-  gradient.addColorStop(0, `${accent}32`);
-  gradient.addColorStop(0.48, '#0c0b0a');
-  gradient.addColorStop(1, `${accent}18`);
+  const gradient = ctx.createLinearGradient(0, 0, canvas.width, canvas.height * 0.88);
+  gradient.addColorStop(0, '#ffffff13');
+  gradient.addColorStop(0.5, '#08090c08');
+  gradient.addColorStop(1, '#00000055');
   ctx.fillStyle = gradient;
   ctx.fillRect(0, 0, canvas.width, canvas.height);
-  ctx.strokeStyle = `${accent}38`;
-  ctx.lineWidth = 2;
-  for (let x = -600; x < 1200; x += 112) {
-    ctx.save(); ctx.translate(x, 0); ctx.rotate(0.52); ctx.strokeRect(0, 0, 14, 1100); ctx.restore();
-  }
-  ctx.textAlign = 'center';
-  ctx.fillStyle = '#f5e8c9';
-  ctx.font = '800 34px Arial, sans-serif';
-  ctx.fillText((team.shortName || team.name || 'MPL').toUpperCase(), 320, 205);
-  ctx.strokeStyle = '#080808';
+
+  // A full-width shoulder yoke and paired side panels use the selected club colours.
   ctx.fillStyle = accent;
-  ctx.lineWidth = 15;
-  ctx.font = '900 190px Arial, sans-serif';
-  ctx.strokeText('00', 320, 435);
-  ctx.fillText('00', 320, 435);
-  ctx.fillStyle = '#f2e7d0';
-  ctx.font = '900 28px Arial, sans-serif';
-  ctx.fillText('TEAM KIT', 320, 548);
-  ctx.fillStyle = '#dbb95f';
-  ctx.font = '700 21px Arial, sans-serif';
-  ctx.fillText('OFFICIAL ARTWORK', 320, 590);
-  ctx.fillStyle = '#9d9076';
-  ctx.font = '700 17px Arial, sans-serif';
-  ctx.fillText(`${side.toUpperCase()} NEEDED`, 320, 630);
+  ctx.beginPath();
+  ctx.moveTo(0, 0); ctx.lineTo(canvas.width, 0); ctx.lineTo(canvas.width, canvas.height * 0.13);
+  ctx.lineTo(canvas.width * 0.77, canvas.height * 0.16); ctx.lineTo(canvas.width * 0.5, canvas.height * 0.245);
+  ctx.lineTo(canvas.width * 0.23, canvas.height * 0.16); ctx.lineTo(0, canvas.height * 0.13); ctx.closePath(); ctx.fill();
+  ctx.globalAlpha = 0.28;
+  ctx.beginPath();
+  ctx.moveTo(0, canvas.height * 0.15); ctx.lineTo(canvas.width * 0.14, canvas.height * 0.16);
+  ctx.lineTo(canvas.width * 0.34, canvas.height * 0.72); ctx.lineTo(canvas.width * 0.23, canvas.height * 0.77);
+  ctx.lineTo(0, canvas.height * 0.43); ctx.closePath(); ctx.fill();
+  ctx.beginPath();
+  ctx.moveTo(canvas.width, canvas.height * 0.15); ctx.lineTo(canvas.width * 0.86, canvas.height * 0.16);
+  ctx.lineTo(canvas.width * 0.66, canvas.height * 0.72); ctx.lineTo(canvas.width * 0.77, canvas.height * 0.77);
+  ctx.lineTo(canvas.width, canvas.height * 0.43); ctx.closePath(); ctx.fill();
+  ctx.globalAlpha = 1;
+
+  ctx.strokeStyle = `${ivory}55`;
+  ctx.lineWidth = 3;
+  ctx.beginPath(); ctx.moveTo(0, canvas.height * 0.17); ctx.lineTo(canvas.width * 0.5, canvas.height * 0.285); ctx.lineTo(canvas.width, canvas.height * 0.17); ctx.stroke();
+  ctx.strokeStyle = `${accent}8c`;
+  ctx.lineWidth = 2;
+  for (let x = -canvas.height; x < canvas.width + canvas.height; x += 92) {
+    ctx.beginPath(); ctx.moveTo(x, canvas.height); ctx.lineTo(x + canvas.height * 0.55, canvas.height * 0.28); ctx.stroke();
+  }
+
+  ctx.textAlign = 'center';
+  const shortName = (team.shortName || team.name || 'MPL').toUpperCase();
+  const teamName = (team.name || 'Mahakal Premier League').toUpperCase();
+  if (side === 'front') {
+    ctx.fillStyle = ivory;
+    ctx.font = `800 36px ${bodyFont}`;
+    ctx.fillText('MAHAKAL PREMIER LEAGUE', canvas.width / 2, canvas.height * 0.33);
+    ctx.fillStyle = accent;
+    ctx.font = `900 150px ${headingFont}`;
+    ctx.strokeStyle = '#08090c'; ctx.lineWidth = 8; ctx.lineJoin = 'round';
+    ctx.strokeText(shortName, canvas.width / 2, canvas.height * 0.51, canvas.width * 0.78);
+    ctx.fillText(shortName, canvas.width / 2, canvas.height * 0.51, canvas.width * 0.78);
+    ctx.fillStyle = ivory;
+    ctx.font = `800 34px ${bodyFont}`;
+    ctx.fillText(teamName, canvas.width / 2, canvas.height * 0.61, canvas.width * 0.76);
+    ctx.fillStyle = `${ivory}cc`;
+    ctx.font = `700 22px ${bodyFont}`;
+    ctx.fillText('MPL', canvas.width / 2, canvas.height * 0.69);
+  } else {
+    ctx.fillStyle = `${ivory}dd`;
+    ctx.font = `800 32px ${bodyFont}`;
+    ctx.fillText('MAHAKAL PREMIER LEAGUE', canvas.width / 2, canvas.height * 0.32);
+    ctx.fillStyle = accent;
+    ctx.font = `900 178px ${headingFont}`;
+    ctx.strokeStyle = '#08090c'; ctx.lineWidth = 9; ctx.lineJoin = 'round';
+    ctx.strokeText(shortName, canvas.width / 2, canvas.height * 0.55, canvas.width * 0.78);
+    ctx.fillText(shortName, canvas.width / 2, canvas.height * 0.55, canvas.width * 0.78);
+    ctx.fillStyle = ivory;
+    ctx.font = `800 36px ${bodyFont}`;
+    ctx.fillText(teamName, canvas.width / 2, canvas.height * 0.65, canvas.width * 0.76);
+  }
   const texture = new THREE.CanvasTexture(canvas);
   texture.colorSpace = THREE.SRGBColorSpace;
   texture.anisotropy = 8;
@@ -108,59 +146,86 @@ function createTorsoPanel(back = false) {
 }
 
 function sleevePoint(side, progress, angle) {
-  const x = side * (0.49 + progress * 0.69);
-  const y = 1.01 - progress * 0.6 + Math.sin(progress * Math.PI) * 0.018;
+  const [centerX, centerY] = sleeveCenter(side, progress);
   const radius = 0.29 - progress * 0.065;
   const normalX = side * 0.66;
   const normalY = 0.75;
   const radial = radius + Math.sin(progress * 28 + angle * 4) * 0.006 * (0.3 + progress * 0.7);
   return [
-    x + radial * Math.cos(angle) * normalX,
-    y + radial * Math.cos(angle) * normalY,
+    centerX + radial * Math.cos(angle) * normalX,
+    centerY + radial * Math.cos(angle) * normalY,
     radial * Math.sin(angle)
   ];
 }
 
-function createSleevePanel(side, back = false) {
-  const rows = 24;
-  const columns = 24;
+function sleeveCenter(side, progress) {
+  return [side * (0.49 + progress * 0.69), 1.01 - progress * 0.6 + Math.sin(progress * Math.PI) * 0.018, 0];
+}
+
+function createSleeveGeometry(side) {
+  const rows = 32;
+  const columns = 48;
   const positions = [];
   const uvs = [];
-  const indices = [];
+  const frontIndices = [];
+  const backIndices = [];
   for (let row = 0; row <= rows; row += 1) {
     const progress = row / rows;
     for (let column = 0; column <= columns; column += 1) {
-      const across = column / columns;
-      const angle = (back ? Math.PI : 0) + across * Math.PI;
+      const angle = (column / columns) * Math.PI * 2;
       const [x, y, z] = sleevePoint(side, progress, angle);
       positions.push(x, y, z);
       const projectedU = (x - sourceBounds.minX) / (sourceBounds.maxX - sourceBounds.minX);
       const v = (y - sourceBounds.minY) / (sourceBounds.maxY - sourceBounds.minY);
-      uvs.push(back ? 1 - projectedU : projectedU, v);
+      uvs.push(projectedU, v);
     }
   }
   for (let row = 0; row < rows; row += 1) {
     for (let column = 0; column < columns; column += 1) {
       const a = row * (columns + 1) + column;
       const b = a + columns + 1;
-      indices.push(a, a + 1, b, a + 1, b + 1, b);
+      const target = column < columns / 2 ? frontIndices : backIndices;
+      target.push(a, a + 1, b, a + 1, b + 1, b);
     }
   }
   const geometry = new THREE.BufferGeometry();
   geometry.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
   geometry.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2));
-  geometry.setIndex(indices);
+  geometry.setIndex([...frontIndices, ...backIndices]);
+  geometry.addGroup(0, frontIndices.length, 0);
+  geometry.addGroup(frontIndices.length, backIndices.length, 1);
   geometry.computeVertexNormals();
   return geometry;
 }
 
-function OrbitControlRig({ controlsRef }) {
+function useReducedMotionPreference() {
+  const [reducedMotion, setReducedMotion] = useState(() => typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches);
+  useEffect(() => {
+    if (typeof window === 'undefined' || !window.matchMedia) return undefined;
+    const media = window.matchMedia('(prefers-reduced-motion: reduce)');
+    const update = () => setReducedMotion(media.matches);
+    update();
+    if (media.addEventListener) media.addEventListener('change', update);
+    else media.addListener?.(update);
+    return () => {
+      if (media.removeEventListener) media.removeEventListener('change', update);
+      else media.removeListener?.(update);
+    };
+  }, []);
+  return reducedMotion;
+}
+
+function OrbitControlRig({ controlsRef, reducedMotion }) {
   const { camera, gl } = useThree();
   useEffect(() => {
     const controls = new OrbitControls(camera, gl.domElement);
-    controls.enableDamping = true;
+    controls.enableDamping = !reducedMotion;
     controls.dampingFactor = 0.075;
     controls.enablePan = false;
+    controls.enableRotate = true;
+    controls.enableZoom = true;
+    controls.touches.ONE = THREE.TOUCH.ROTATE;
+    controls.touches.TWO = THREE.TOUCH.DOLLY_PAN;
     controls.minDistance = 3.45;
     controls.maxDistance = 8;
     controls.minPolarAngle = 0.32;
@@ -169,24 +234,33 @@ function OrbitControlRig({ controlsRef }) {
     controls.update();
     controlsRef.current = controls;
     return () => { controlsRef.current = null; controls.dispose(); };
-  }, [camera, gl, controlsRef]);
+  }, [camera, gl, controlsRef, reducedMotion]);
   useFrame(() => controlsRef.current?.update());
   return null;
 }
 
-function CameraDirector({ view, resetKey, controlsRef }) {
+function CameraDirector({ view, resetKey, controlsRef, reducedMotion }) {
   const { camera } = useThree();
   const destination = useRef(new THREE.Vector3(0, 0.06, 5.05));
   const moving = useRef(true);
   useEffect(() => {
-    destination.current.set(0, 0.06, view === 'back' ? -5.05 : 5.05);
+    if (view === 'back') destination.current.set(0, 0.06, -5.05);
+    else if (view === 'side') destination.current.set(5.05, 0.06, 0);
+    else destination.current.set(0, 0.06, 5.05);
+    if (reducedMotion) {
+      camera.position.copy(destination.current);
+      controlsRef.current?.target?.set(0, 0, 0);
+      controlsRef.current?.update?.();
+      moving.current = false;
+      return;
+    }
     moving.current = true;
-  }, [view, resetKey]);
+  }, [view, resetKey, reducedMotion, camera, controlsRef]);
   useFrame((_, delta) => {
     if (!moving.current) return;
     const blend = 1 - Math.exp(-delta * 4.4);
     camera.position.lerp(destination.current, blend);
-    controlsRef.current?.target?.lerp(new THREE.Vector3(0, 0, 0), blend);
+    controlsRef.current?.target?.lerp(origin, blend);
     controlsRef.current?.update?.();
     if (camera.position.distanceTo(destination.current) < 0.015) moving.current = false;
   });
@@ -212,34 +286,39 @@ function ShadowBlob() {
   </mesh>;
 }
 
-function JerseySleeves({ frontTexture, backTexture }) {
+function JerseySleeves({ frontTexture, backTexture, teamColor }) {
   const sleeves = useMemo(() => [-1, 1].map((side) => ({
     side,
-    front: createSleevePanel(side),
-    back: createSleevePanel(side, true),
+    geometry: createSleeveGeometry(side),
     rotation: (() => {
       const axis = new THREE.Vector3(side * 0.755, -0.656, 0).normalize();
       return new THREE.Euler().setFromQuaternion(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 0, 1), axis));
     })()
   })), []);
-  useEffect(() => () => sleeves.forEach((sleeve) => { sleeve.front.dispose(); sleeve.back.dispose(); }), [sleeves]);
-  return sleeves.map(({ side, front, back, rotation }) => {
-    const [x, y] = sleevePoint(side, 1, 0);
-    const [shoulderX, shoulderY] = sleevePoint(side, 0, 0);
+  const backSleeveTexture = useMemo(() => {
+    const texture = backTexture.clone();
+    texture.repeat.x = -1;
+    texture.offset.x = 1;
+    texture.needsUpdate = true;
+    return texture;
+  }, [backTexture]);
+  useEffect(() => () => sleeves.forEach((sleeve) => sleeve.geometry.dispose()), [sleeves]);
+  useEffect(() => () => backSleeveTexture.dispose(), [backSleeveTexture]);
+  return sleeves.map(({ side, geometry, rotation }) => {
+    const [x, y, z] = sleeveCenter(side, 1);
+    const [shoulderX, shoulderY, shoulderZ] = sleeveCenter(side, 0);
     return <group key={side}>
-      <mesh geometry={front} castShadow receiveShadow>
-        <meshStandardMaterial map={frontTexture} roughness={0.84} metalness={0.005} side={THREE.DoubleSide} transparent alphaTest={0.035} />
+      <mesh geometry={geometry} castShadow receiveShadow>
+        <meshStandardMaterial attach="material-0" map={frontTexture} roughness={0.8} metalness={0} side={THREE.DoubleSide} transparent alphaTest={0.035} />
+        <meshStandardMaterial attach="material-1" map={backSleeveTexture} roughness={0.8} metalness={0} side={THREE.DoubleSide} transparent alphaTest={0.035} />
       </mesh>
-      <mesh geometry={back} castShadow receiveShadow>
-        <meshStandardMaterial map={backTexture} roughness={0.84} metalness={0.005} side={THREE.DoubleSide} transparent alphaTest={0.035} />
+      <mesh position={[x, y, z]} rotation={rotation}>
+        <torusGeometry args={[0.225, 0.012, 8, 48]} />
+        <meshStandardMaterial color={teamColor} roughness={0.72} />
       </mesh>
-      <mesh position={[x, y, 0]} rotation={rotation}>
-        <torusGeometry args={[0.215, 0.014, 8, 36]} />
-        <meshStandardMaterial color="#77716a" roughness={0.88} />
-      </mesh>
-      <mesh position={[shoulderX, shoulderY, 0]} rotation={rotation}>
-        <torusGeometry args={[0.285, 0.018, 10, 48]} />
-        <meshStandardMaterial color="#111213" roughness={0.92} />
+      <mesh position={[shoulderX, shoulderY, shoulderZ]} rotation={rotation}>
+        <torusGeometry args={[0.29, 0.012, 8, 56]} />
+        <meshStandardMaterial color={teamColor} roughness={0.72} />
       </mesh>
     </group>;
   });
@@ -253,8 +332,8 @@ function JerseyModel({ team, jersey, playerName, playerNumber, showIcon }) {
   const [frontLoaded, setFrontLoaded] = useState(null);
   const [backLoaded, setBackLoaded] = useState(null);
   const [backCustomizationTexture, setBackCustomizationTexture] = useState(null);
-  const frontPlaceholder = useMemo(() => makePlaceholderTexture(team, 'front'), [team.id, team.name, team.shortName, team.color, team.secondaryColor]);
-  const backPlaceholder = useMemo(() => makePlaceholderTexture(team, 'back'), [team.id, team.name, team.shortName, team.color, team.secondaryColor]);
+  const frontPlaceholder = useMemo(() => makeTeamDesignTexture(team, 'front'), [team.id, team.name, team.shortName, team.color, team.secondaryColor]);
+  const backPlaceholder = useMemo(() => makeTeamDesignTexture(team, 'back'), [team.id, team.name, team.shortName, team.color, team.secondaryColor]);
   const geometry = useMemo(() => ({ front: createTorsoPanel(), back: createTorsoPanel(true) }), []);
   useEffect(() => () => { geometry.front.dispose(); geometry.back.dispose(); }, [geometry]);
 
@@ -340,15 +419,15 @@ function JerseyModel({ team, jersey, playerName, playerNumber, showIcon }) {
     <mesh geometry={geometry.back} castShadow receiveShadow>
       <meshStandardMaterial map={backTexture} roughness={0.83} metalness={0.005} side={THREE.DoubleSide} transparent alphaTest={0.035} />
     </mesh>
-    <JerseySleeves frontTexture={frontTexture} backTexture={backTexture} />
+    <JerseySleeves frontTexture={frontTexture} backTexture={backTexture} teamColor={team.color || '#e11d2e'} />
 
     <mesh position={[0, 1.185, 0]} rotation={[Math.PI / 2, 0, 0]} scale={[1, 0.66, 1]}>
       <torusGeometry args={[0.285, 0.055, 14, 56]} />
-      <meshStandardMaterial color="#090909" roughness={0.88} />
+      <meshStandardMaterial color={team.secondaryColor || '#101013'} roughness={0.88} />
     </mesh>
     <mesh position={[0, 1.154, 0]} rotation={[Math.PI / 2, 0, 0]} scale={[1, 0.67, 1]}>
       <torusGeometry args={[0.275, 0.008, 8, 56]} />
-      <meshStandardMaterial color="#9c9a93" roughness={0.7} />
+      <meshStandardMaterial color={team.color || '#e11d2e'} roughness={0.7} />
     </mesh>
     <mesh position={[0, 0.915, 0.211]} castShadow>
       <boxGeometry args={[0.105, 0.38, 0.055]} />
@@ -356,65 +435,52 @@ function JerseyModel({ team, jersey, playerName, playerNumber, showIcon }) {
     </mesh>
     {[0.83, 0.97, 1.105].map((y) => <mesh key={y} position={[0, y, 0.247]}>
       <sphereGeometry args={[0.025, 14, 10]} />
-      <meshStandardMaterial color="#d4d0c8" roughness={0.38} metalness={0.1} />
+      <meshStandardMaterial color={team.color || '#e11d2e'} roughness={0.38} metalness={0.05} />
     </mesh>)}
     <mesh position={[0, -1.43, 0]} rotation={[Math.PI / 2, 0, 0]} scale={[1.18, 0.36, 1]}>
       <torusGeometry args={[0.5, 0.021, 8, 72]} />
-      <meshStandardMaterial color="#68635d" roughness={0.9} />
+      <meshStandardMaterial color={team.color || '#e11d2e'} roughness={0.78} />
     </mesh>
   </group>;
-}
-
-function StudioBackdrop() {
-  return <>
-    {[-1, 1].map((side) => <group key={side} position={[0, 0.03, side * 1.48]}>
-      <mesh rotation={side < 0 ? [0, 0, 0] : [0, Math.PI, 0]}>
-        <circleGeometry args={[2.05, 72]} />
-        <meshBasicMaterial color="#362913" transparent opacity={0.42} side={THREE.DoubleSide} />
-      </mesh>
-      <mesh>
-        <torusGeometry args={[1.78, 0.014, 8, 96]} />
-        <meshStandardMaterial color="#b78a35" emissive="#55370e" emissiveIntensity={0.7} roughness={0.55} />
-      </mesh>
-      <mesh>
-        <torusGeometry args={[1.9, 0.004, 6, 96]} />
-        <meshStandardMaterial color="#d9b662" emissive="#47300c" emissiveIntensity={0.6} />
-      </mesh>
-    </group>)}
-  </>;
 }
 
 export default function JerseyViewer({ team, jersey, playerName = 'VASITA', playerNumber = '22', showIcon = true }) {
   const [view, setView] = useState('front');
   const [resetKey, setResetKey] = useState(0);
   const controlsRef = useRef(null);
+  const reducedMotion = useReducedMotionPreference();
   if (!team) return <div className="jersey-stage jersey-stage--empty">Choose a team to preview its kit.</div>;
   const referenceKit = team.name?.trim().toLocaleLowerCase() === 'db xi';
-  const hasFront = Boolean(jersey?.frontImageUrl || referenceKit);
-  const hasBack = Boolean(jersey?.backImageUrl || referenceKit);
+  const hasCustomFront = Boolean(jersey?.frontImageUrl);
+  const hasCustomBack = Boolean(jersey?.backImageUrl);
+  const designStatus = referenceKit && !hasCustomFront
+    ? 'DB XI REFERENCE DESIGN'
+    : hasCustomFront && hasCustomBack
+      ? 'CUSTOM TEAM DESIGN'
+      : hasCustomFront || hasCustomBack
+        ? `CUSTOM ${hasCustomFront ? 'FRONT' : 'BACK'} · TEAM DESIGN`
+        : 'TEAM COLOUR DESIGN';
   const chooseView = (side) => setView(side);
   return <div className="jersey-stage">
     <Canvas shadows dpr={[1, 1.65]} camera={{ position: [0, 0.06, 5.05], fov: 34 }} gl={{ antialias: true, alpha: true, powerPreference: 'high-performance' }}>
-      <color attach="background" args={['#17130e']} />
-      <hemisphereLight args={['#fff2d5', '#312618', 1.5]} />
-      <ambientLight intensity={0.42} />
-      <directionalLight position={[-3.5, 4.8, 4.5]} intensity={3.2} castShadow shadow-mapSize={[1024, 1024]} />
-      <directionalLight position={[3.8, 1.2, 3.5]} intensity={1.5} color="#fff1d6" />
-      <pointLight position={[1.8, 1.5, -2.5]} intensity={28} color="#d5a341" distance={9} />
-      <StudioBackdrop />
+      <hemisphereLight args={['#f4f1ed', '#171014', 1.35]} />
+      <ambientLight intensity={0.45} />
+      <directionalLight position={[-3.5, 4.8, 4.5]} intensity={2.8} castShadow shadow-mapSize={[1024, 1024]} />
+      <directionalLight position={[3.8, 1.2, 3.5]} intensity={1.55} color="#fff4f2" />
+      <pointLight position={[1.8, 1.5, -2.5]} intensity={12} color="#e13245" distance={9} />
       <JerseyModel team={team} jersey={jersey} playerName={playerName} playerNumber={playerNumber} showIcon={showIcon} />
       <ShadowBlob />
-      <OrbitControlRig controlsRef={controlsRef} />
-      <CameraDirector view={view} resetKey={resetKey} controlsRef={controlsRef} />
+      <OrbitControlRig controlsRef={controlsRef} reducedMotion={reducedMotion} />
+      <CameraDirector view={view} resetKey={resetKey} controlsRef={controlsRef} reducedMotion={reducedMotion} />
     </Canvas>
     <span className="jersey-stage__hint">DRAG OR TOUCH TO ROTATE · SCROLL OR PINCH TO ZOOM</span>
     <span className="jersey-stage__stamp">MPL / FABRIC MODEL</span>
     <div className="jersey-stage__views" role="group" aria-label="Jersey camera controls">
       <button type="button" className={view === 'front' ? 'is-active' : ''} aria-pressed={view === 'front'} onClick={() => chooseView('front')}>FRONT</button>
       <button type="button" className={view === 'back' ? 'is-active' : ''} aria-pressed={view === 'back'} onClick={() => chooseView('back')}>BACK</button>
+      <button type="button" className={view === 'side' ? 'is-active' : ''} aria-pressed={view === 'side'} onClick={() => chooseView('side')}>SIDE</button>
       <button type="button" onClick={() => { setView('front'); setResetKey((value) => value + 1); }}>RESET</button>
     </div>
-    {(!hasFront || !hasBack) && <span className="jersey-stage__uploaded jersey-stage__uploaded--placeholder">{!hasFront && !hasBack ? 'TEAM KIT · OFFICIAL ARTWORK NEEDED' : `TEAM KIT · ${!hasFront ? 'FRONT' : 'BACK'} ARTWORK NEEDED`}</span>}
-    {hasFront && hasBack && <span className="jersey-stage__uploaded">{referenceKit && !jersey?.frontImageUrl ? 'DB XI REFERENCE KIT' : 'OFFICIAL TEAM ARTWORK'}</span>}
+    <span className="jersey-stage__uploaded" role="status">{designStatus}</span>
   </div>;
 }

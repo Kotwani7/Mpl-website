@@ -6,6 +6,7 @@ import {
 } from 'lucide-react';
 import SectionHeading from './components/SectionHeading';
 import SponsorCarousel from './components/SponsorCarousel';
+import SponsorsPage from './components/SponsorsPage';
 import RegistrationForm from './components/RegistrationForm';
 import AuctionRoom from './components/AuctionRoom';
 import { api } from './lib/api';
@@ -24,6 +25,7 @@ const navItems = [
   { id: 'home', path: '/', label: 'Home' },
   { id: 'tournaments', path: '/tournaments', label: 'Tournament' },
   { id: 'leaderboards', path: '/leaderboards', label: 'Leaderboards' },
+  { id: 'sponsors', path: '/sponsors', label: 'Sponsors' },
   { id: 'teams', path: '/teams', label: 'Teams' },
   { id: 'players', path: '/players', label: 'Players' },
   { id: 'jerseys', path: '/jerseys', label: '3D Jerseys' },
@@ -236,8 +238,6 @@ function HomePage({ data, onNavigate }) {
       <header className="home-preview-heading"><span className="eyebrow">THE FRANCHISES</span><h1 id="home-teams-title">Meet the <em>teams.</em></h1></header>
       {data.teams.length ? <TeamCards teams={data.teams} /> : <p className="empty-state">Teams will appear here when league data is available.</p>}
     </section>
-    <div className="home-partners"><SponsorCarousel sponsors={data.sponsors} /></div>
-    <MatchTicker matches={data.matches} onNavigate={onNavigate} />
     <HomeRecords players={data.players} teams={data.teams} onNavigate={onNavigate} />
     <section className="home-shortcuts section-shell" aria-labelledby="home-shortcuts-title">
       <div className="home-shortcuts__heading"><span className="eyebrow">THE LEAGUE, AT A GLANCE</span><h2 id="home-shortcuts-title">Pick your <em>next stop.</em></h2></div>
@@ -246,6 +246,8 @@ function HomePage({ data, onNavigate }) {
         <span className="home-shortcut__copy"><strong>{title}</strong><small>{description}</small></span><ArrowUpRight className="home-shortcut__arrow" size={16} aria-hidden="true" />
       </a>)}</nav>
     </section>
+    <div className="home-partners"><SponsorCarousel sponsors={data.sponsors} compact /></div>
+    <MatchTicker matches={data.matches} onNavigate={onNavigate} />
   </div>;
 }
 
@@ -333,7 +335,7 @@ function TeamsDirectory({ data, loading, activeTab = 'teams', onNavigate }) {
 }
 
 function StandingsTable({ standings = [] }) {
-  return <div className="table-wrap"><table className="standings-table"><thead><tr><th>POS</th><th>TEAM</th><th>PLAYED</th><th>W</th><th>L</th><th>PTS</th><th>NRR</th></tr></thead><tbody>{standings.map((team, index) => <tr key={team.id}><td><span className={`rank-number ${index === 0 ? 'rank-number--gold' : ''}`}>{String(team.rank || index + 1).padStart(2, '0')}</span></td><td><span className="table-team"><i style={{ background: team.color }} />{team.name}</span></td><td>{team.played}</td><td>{team.won}</td><td>{team.lost}</td><td className="points-cell">{team.points}</td><td>{team.nrr == null ? '—' : Number(team.nrr).toFixed(2)}</td></tr>)}</tbody></table>{standings.length === 0 && <div className="empty-state">Standings will appear when teams and results are added.</div>}</div>;
+  return <div className="table-wrap"><table className="standings-table"><thead><tr><th>POS</th><th>TEAM</th><th>PLAYED</th><th>W</th><th>L</th><th>PTS</th><th>NRR</th></tr></thead><tbody>{standings.map((team, index) => <tr key={team.id}><td><span className={`rank-number ${index === 0 ? 'rank-number--gold' : ''}`}>{String(team.rank || index + 1).padStart(2, '0')}</span></td><td><span className="table-team"><i style={{ background: team.color }} />{team.name}</span></td><td>{team.played}</td><td>{team.won}</td><td>{team.lost}</td><td className="points-cell">{team.points}</td><td>{team.nrr == null ? '—' : Number(team.nrr).toFixed(2)}</td></tr>)}</tbody></table>{standings.length === 0 && <div className="empty-state">Season table records will appear when teams and results are added.</div>}</div>;
 }
 
 function LeagueHub({ data, loading, initialFormat = 'turf', lockedFormat = '', initialView = 'matches' }) {
@@ -381,7 +383,7 @@ function LeagueHub({ data, loading, initialFormat = 'turf', lockedFormat = '', i
             {view === 'matches' && <div className="match-list">{(showAll ? matches : matches.slice(0, 4)).map((match) => <MatchCard key={match.id} match={match} />)}{matches.length === 0 && <div className="empty-state">No verified {format === 'ground' ? 'open-ground' : 'turf'} fixtures are published for {season || 'this season'} yet.</div>}</div>}
             {view === 'players' && <PlayerCards players={players} teams={teams} onSelect={setSelectedPlayer} />}
             {view === 'teams' && <TeamCards teams={teams} />}
-            {view === 'table' && (standingsLoading ? <div className="empty-state">Loading season standings...</div> : <StandingsTable standings={standings} />)}
+            {view === 'table' && (standingsLoading ? <div className="empty-state">Loading the season table...</div> : <StandingsTable standings={standings} />)}
             {view === 'matches' && matches.length > 4 && <button className="view-more" onClick={() => setShowAll((value) => !value)}>{showAll ? 'SHOW LESS' : 'VIEW ALL FIXTURES'} <ChevronDown size={15} className={showAll ? 'rotate-up' : ''} /></button>}
           </>}
         </div>
@@ -492,10 +494,10 @@ function Jerseys({ teams, jerseys = [], onJerseySaved, onNavigate }) {
   };
 
   return <section className="jersey-section section-shell" id="jerseys">
-    <div className="jersey-heading"><SectionHeading as="h1" eyebrow="WEAR YOUR COLOURS" title={<>THE MPL <em>KIT ROOM.</em></>} description="Explore a tailored 3D cricket shirt with separate curved torso and sleeve panels. Drag or touch to orbit, then use the view buttons to inspect each side." /><span className="edition-tag">2027 / OFFICIAL COLLECTION</span></div>
+    <div className="jersey-heading"><SectionHeading as="h1" eyebrow="WEAR YOUR COLOURS" title={<>THE MPL <em>KIT ROOM.</em></>} description="Explore the team kit in 3D. Drag or touch to rotate; use the view controls to inspect the front, back and side." /><span className="edition-tag">2027 / OFFICIAL COLLECTION</span></div>
     <div className="jersey-layout">
       <div className="jersey-stage-wrap"><Suspense fallback={<div className="jersey-model-loading">BUILDING THE 3D KIT…</div>}><JerseyViewer team={selected} jersey={selectedJersey} playerName={sampleName} playerNumber={jerseyNumber || '22'} showIcon={showIcon} /></Suspense><div className="jersey-stage-footer"><span><Sparkles size={15} /> INTERACTIVE 3D PREVIEW</span><span>360° MODEL · TOUCH READY</span></div></div>
-      <div className="jersey-detail"><span className="eyebrow">SELECT A TEAM KIT</span><h3>{selected?.name || 'MPL TEAM'}</h3><p className="jersey-detail__desc">{isReferenceKit && !selectedJersey?.frontImageUrl ? 'The supplied DB XI front and back design is the only reference kit currently available.' : selectedJersey ? 'Uploaded artwork is mapped to this team’s separate front and back garment panels.' : 'This team has no official jersey art yet. The viewer shows a clearly marked placeholder until the organiser uploads the real design.'}</p>
+      <div className="jersey-detail"><span className="eyebrow">SELECT A TEAM KIT</span><h3>{selected?.name || 'MPL TEAM'}</h3><p className="jersey-detail__desc">{isReferenceKit && !selectedJersey?.frontImageUrl ? 'The DB XI reference design is shown here. Add custom front or back art below to replace a side.' : selectedJersey ? 'Saved artwork appears on its matching side. Any side without a saved file keeps the team-colour design.' : 'A complete team-colour design keeps the preview ready. Add custom front and back panels below when they are available.'}</p>
         <div className="jersey-colour"><span>TEAM COLOURS</span><span className="colour-swatches"><i style={{ background: selected?.color }} /><i style={{ background: selected?.secondaryColor }} /></span></div>
         <label className="kit-select-label">CHOOSE TEAM<select value={selected?.id || ''} onChange={(event) => { setSelectedId(event.target.value); setFrontFile(null); setBackFile(null); }}><option value="" disabled>Select a team</option>{teams.map((team) => <option key={team.id} value={team.id}>{team.name} · {team.type === 'ground' ? 'Open Ground' : team.type === 'turf' ? 'Turf' : 'Both formats'}</option>)}</select></label>
         {isReferenceKit && <div className="jersey-customizer">
@@ -506,12 +508,12 @@ function Jerseys({ teams, jerseys = [], onJerseySaved, onNavigate }) {
           <p>These controls update the 3D preview immediately. The source artwork file stays unchanged.</p>
         </div>}
         <div className="jersey-upload-panel">
-          <span className="eyebrow">OFFICIAL FRONT / BACK ARTWORK</span>
+          <span className="eyebrow">TEAM JERSEY ARTWORK</span>
           <label className="kit-select-label">ORGANISER ACCESS KEY<input type="password" autoComplete="off" value={adminKey} onChange={(event) => setAdminKey(event.target.value)} placeholder="Enter organiser key" /></label>
-          <label className="jersey-file-field"><span>FRONT PANEL</span><small>{frontFile?.name || selectedJersey?.front?.originalName || (isReferenceKit ? 'Sultan Khan reference front' : 'No official front art')}</small><input type="file" accept="image/png,image/jpeg,image/webp" disabled={uploading || !adminKey.trim()} onChange={(event) => selectArtwork('front', event)} /></label>
-          <label className="jersey-file-field"><span>BACK PANEL</span><small>{backFile?.name || selectedJersey?.back?.originalName || (isReferenceKit ? 'Sultan Khan reference back' : 'No official back art')}</small><input type="file" accept="image/png,image/jpeg,image/webp" disabled={uploading || !adminKey.trim()} onChange={(event) => selectArtwork('back', event)} /></label>
+          <label className="jersey-file-field"><span>FRONT PANEL</span><small>{frontFile?.name || selectedJersey?.front?.originalName || (isReferenceKit ? 'DB XI reference front' : 'No saved front design')}</small><input type="file" accept="image/png,image/jpeg,image/webp" disabled={uploading || !adminKey.trim()} onChange={(event) => selectArtwork('front', event)} /></label>
+          <label className="jersey-file-field"><span>BACK PANEL</span><small>{backFile?.name || selectedJersey?.back?.originalName || (isReferenceKit ? 'DB XI reference back' : 'No saved back design')}</small><input type="file" accept="image/png,image/jpeg,image/webp" disabled={uploading || !adminKey.trim()} onChange={(event) => selectArtwork('back', event)} /></label>
           <button type="button" className={`jersey-upload-button ${uploading || !adminKey.trim() ? 'is-disabled' : ''}`} disabled={uploading || !adminKey.trim()} onClick={uploadArtwork}>{uploading ? 'SAVING ARTWORK…' : 'SAVE SELECTED SIDES'}</button>
-          <p className="jersey-upload-note">PNG, JPG or WebP · maximum 4 MB per side. Use separate front and back artwork; each side is stored and mapped independently.</p>
+          <p className="jersey-upload-note">PNG, JPG or WebP · maximum 4 MB per side. Upload front and back separately; a side without a saved file keeps the team-colour design.</p>
           {(selectedJersey?.front || selectedJersey?.back) && <span className="jersey-upload-status">SAVED SIDES: {selectedJersey?.front ? 'FRONT' : ''}{selectedJersey?.front && selectedJersey?.back ? ' + ' : ''}{selectedJersey?.back ? 'BACK' : ''}</span>}
           {uploadMessage && <span className="jersey-upload-success">{uploadMessage}</span>}
           {uploadError && <span className="jersey-upload-error" role="alert">{uploadError}</span>}
@@ -541,7 +543,7 @@ function CheckMark() { return <span className="check-mark">✓</span>; }
 
 function Footer({ site, onNavigate }) {
   const navigate = (event, path) => { if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return; event.preventDefault(); onNavigate(path); };
-  return <footer className="site-footer"><div className="footer-main"><div className="footer-brand"><div className="brand-lockup brand-lockup--footer"><span className="brand-emblem"><span>M</span></span><span className="brand-word">MAHAKAL <b>PREMIER LEAGUE</b></span></div><p>{site?.tagline || 'One league. Two formats. Unlimited passion.'}</p></div><div className="footer-nav"><span>EXPLORE</span><a href="/tournaments" onClick={(event) => navigate(event, '/tournaments')}>Tournament</a><a href="/teams" onClick={(event) => navigate(event, '/teams')}>Teams</a><a href="/players" onClick={(event) => navigate(event, '/players')}>Players</a><a href="/leaderboards" onClick={(event) => navigate(event, '/leaderboards')}>Leaderboards</a><a href="/auction" onClick={(event) => navigate(event, '/auction')}>Player auction</a><a href="/jerseys" onClick={(event) => navigate(event, '/jerseys')}>3D jerseys</a></div><div className="footer-nav"><span>CONTACT</span>{site?.contactEmail ? <a href={`mailto:${site.contactEmail}`}>{site.contactEmail}</a> : <span>Contact email to be announced</span>}{site?.contactPhone ? <a href={`tel:${site.contactPhone}`}>{site.contactPhone}</a> : <span>Contact number to be announced</span>}</div><div className="footer-mark"><img src="/assets/mpl-season-2-transparent.png" alt="MPL season 2 crest" /></div></div><div className="footer-bottom"><span>© {new Date().getFullYear()} MAHAKAL PREMIER LEAGUE. ALL RIGHTS RESERVED.</span><span>BUILT FOR THE LOVE OF THE GAME.</span></div></footer>;
+  return <footer className="site-footer"><div className="footer-main"><div className="footer-brand"><div className="brand-lockup brand-lockup--footer"><span className="brand-emblem"><span>M</span></span><span className="brand-word">MAHAKAL <b>PREMIER LEAGUE</b></span></div><p>{site?.tagline || 'One league. Two formats. Unlimited passion.'}</p></div><div className="footer-nav"><span>EXPLORE</span><a href="/tournaments" onClick={(event) => navigate(event, '/tournaments')}>Tournament</a><a href="/teams" onClick={(event) => navigate(event, '/teams')}>Teams</a><a href="/players" onClick={(event) => navigate(event, '/players')}>Players</a><a href="/leaderboards" onClick={(event) => navigate(event, '/leaderboards')}>Leaderboards</a><a href="/sponsors" onClick={(event) => navigate(event, '/sponsors')}>Sponsors</a><a href="/auction" onClick={(event) => navigate(event, '/auction')}>Player auction</a><a href="/jerseys" onClick={(event) => navigate(event, '/jerseys')}>3D jerseys</a></div><div className="footer-nav"><span>CONTACT</span>{site?.contactEmail ? <a href={`mailto:${site.contactEmail}`}>{site.contactEmail}</a> : <span>Contact email to be announced</span>}{site?.contactPhone ? <a href={`tel:${site.contactPhone}`}>{site.contactPhone}</a> : <span>Contact number to be announced</span>}</div><div className="footer-mark"><img src="/assets/mpl-season-2-transparent.png" alt="MPL season 2 crest" /></div></div><div className="footer-bottom"><span>© {new Date().getFullYear()} MAHAKAL PREMIER LEAGUE. ALL RIGHTS RESERVED.</span><span>BUILT FOR THE LOVE OF THE GAME.</span></div></footer>;
 }
 
 export default function App() {
@@ -565,7 +567,7 @@ export default function App() {
   }, []);
   return <>
     <Header page={page} onNavigate={navigate} />
-    {page !== 'home' && <MatchTicker matches={data.matches} onNavigate={navigate} />}
+    {page !== 'home' && page !== 'sponsors' && <MatchTicker matches={data.matches} onNavigate={navigate} />}
     <DatabaseConnectionStatus connection={connection} health={health} onRetry={retry} />
     <main className={`site-page site-page--${page}`}>
       {page === 'home' ? <HomePage data={data} onNavigate={navigate} /> : <>
@@ -574,6 +576,7 @@ export default function App() {
         {page === 'turf' && <LeagueHub data={data} loading={loading} initialFormat="turf" lockedFormat="turf" />}
         {(page === 'teams' || page === 'players') && <TeamsDirectory data={data} loading={loading} activeTab={page} onNavigate={navigate} />}
         {page === 'leaderboards' && <Leaderboards teams={data.teams} tournaments={data.tournaments} />}
+        {page === 'sponsors' && <SponsorsPage sponsors={data.sponsors} />}
         {page === 'jerseys' && <Jerseys teams={data.teams} jerseys={data.jerseys} onJerseySaved={saveJersey} onNavigate={navigate} />}
         {page === 'auction' && <AuctionRoom />}
         {page === 'register' && <Registration site={data.site} />}

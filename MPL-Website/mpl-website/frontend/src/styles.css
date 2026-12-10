@@ -1,5 +1,5 @@
 :root {
-  font-family: 'Inter', sans-serif;
+  font-family: 'Manrope', sans-serif;
   color: #f5f1e8;
   background: #0a0907;
   font-synthesis: none;
@@ -14,7 +14,7 @@
   --gold-dark: #a61120;
   --white: #f8f4eb;
   --heading: 'Barlow Condensed', Impact, sans-serif;
-  --body: 'Inter', Arial, sans-serif;
+  --body: 'Manrope', Arial, sans-serif;
 }
 * { box-sizing: border-box; }
 html { scroll-behavior: smooth; scroll-padding-top: 92px; }
@@ -438,7 +438,6 @@ button { color: inherit; }
 .jersey-stage { touch-action:none; }
 .jersey-stage__views { bottom:48px; }
 .jersey-stage__views button { min-width:59px; }
-.jersey-stage__uploaded--placeholder { border-color:rgba(223,177,72,.24); color:#c6ad72; background:rgba(35,28,16,.68); }
 .jersey-model-loading,.jersey-stage--empty { min-height:500px; display:grid; place-items:center; color:#c4a756; font:800 10px var(--body); letter-spacing:.16em; }
 .jersey-file-field { position:relative; display:grid; grid-template-columns:1fr; gap:5px; margin-top:12px; padding:11px; border:1px solid rgba(255,255,255,.11); background:rgba(0,0,0,.15); }
 .jersey-file-field > span { color:#cfb876; font:800 8px var(--body); letter-spacing:.1em; }

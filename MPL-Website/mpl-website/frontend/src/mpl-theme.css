@@ -378,6 +378,49 @@ textarea:focus-visible { outline: 3px solid var(--mpl-red-bright); outline-offse
 .jersey-stage__views button:hover,
 .jersey-stage__views button.is-active { color: #fff; border-color: var(--mpl-red); background: #351319; }
 
+/* Jersey viewer: keep the team controls familiar and let the full kit lead. */
+.jersey-stage-wrap {
+  background: radial-gradient(ellipse at 52% 42%, rgba(106, 17, 30, .18), transparent 55%), #09090b;
+}
+.jersey-stage__hint,
+.jersey-stage__stamp { color: #c3bbc0; font-size: 10px; line-height: 1.45; }
+.jersey-stage__stamp { color: #e7a0a8; }
+.jersey-stage__views { gap: 7px; }
+.jersey-stage__views button {
+  min-width: 64px;
+  min-height: 44px;
+  padding: 0 12px;
+  color: #f1ecee;
+  border-color: #484047;
+  background: #111014;
+  font-size: 10px;
+}
+.jersey-stage__views button:hover,
+.jersey-stage__views button.is-active { color: #fff; border-color: #e11d2e; background: #351319; }
+.jersey-stage__views button:focus-visible {
+  outline: 2px solid #ff6978;
+  outline-offset: 3px;
+}
+.jersey-stage__uploaded {
+  right: 20px;
+  bottom: 58px;
+  max-width: 48%;
+  padding: 8px 11px;
+  color: #f3e9eb;
+  border-color: rgba(255, 88, 102, .5);
+  background: rgba(24, 10, 13, .9);
+  font-size: 9px;
+  line-height: 1.4;
+  text-align: center;
+}
+@media (max-width: 520px) {
+  .jersey-stage__hint { top: 12px; left: 12px; max-width: 56%; font-size: 9px; }
+  .jersey-stage__stamp { top: 12px; right: 10px; font-size: 9px; }
+  .jersey-stage__views { left: 10px; bottom: 45px; gap: 5px; }
+  .jersey-stage__views button { min-width: 58px; min-height: 44px; padding: 0 8px; font-size: 9px; }
+  .jersey-stage__uploaded { right: 10px; bottom: 54px; max-width: 43%; padding: 7px 8px; font-size: 8px; }
+}
+
 /* Auction, registration and recovery states */
 .site-page--auction { color: var(--mpl-text); background: transparent; }
 .site-page--auction .auction-intro__season,
@@ -538,4 +581,117 @@ textarea:focus-visible { outline: 3px solid var(--mpl-red-bright); outline-offse
   .tournament-page__masthead p,
   .roster-page__masthead p { font-size: 12px; }
   .mobile-bottom-nav button { font-size: 9px; }
+}
+
+/* The sponsors area uses a muted metallic accent within Stadium Noir. */
+.sponsors-page {
+  --sponsor-bg: #101010;
+  --sponsor-surface: #181818;
+  --sponsor-red: #C1121F;
+  --sponsor-gold: #D4AF37;
+  --sponsor-text: #F5F5F5;
+  --sponsor-border: #303030;
+  padding-block: 50px 76px;
+}
+.sponsors-page__heading { max-width: 1190px; margin: 0 auto 26px; padding-bottom: 22px; border-bottom: 1px solid #303030; }
+.sponsors-page__heading .section-heading { margin: 0; }
+.sponsors-page__heading h1 { color: #F5F5F5; font: 800 clamp(38px, 6vw, 68px)/.98 var(--heading); letter-spacing: -.025em; }
+.sponsors-page__heading h1 em { color: #C1121F; font-style: normal; }
+.sponsors-page__heading p { max-width: 65ch; color: #d0d0d0; font: 500 15px/1.65 var(--body); }
+.sponsors-page .sponsor-strip--gallery { position: relative; display: flex; flex-direction: column; align-items: center; gap: 12px; min-height: 0; padding: 18px clamp(12px, 3vw, 30px) 16px; overflow: hidden; border: 1px solid #303030; background: #101010; }
+.sponsors-page .sponsor-strip__label, .home-partners .sponsor-strip__label { position: relative; display: flex; align-items: center; gap: 9px; color: #D4AF37; font: 800 11px/1.2 var(--body); letter-spacing: .15em; }
+.sponsor-preview-note { margin: 0; color: #e2d4a7; font: 600 11px/1.4 var(--body); text-align: center; }
+.sponsors-page .sponsor-carousel { display: grid; grid-template-columns: 48px minmax(0, 1fr) 48px; align-items: center; gap: clamp(8px, 2vw, 18px); width: min(100%, 1040px); min-height: 0; }
+.sponsors-page .sponsor-slide { display: grid; grid-template-columns: minmax(0, .85fr) minmax(0, 1.15fr); align-items: center; gap: clamp(18px, 4vw, 56px); width: 100%; min-height: 310px; padding: clamp(20px, 4vw, 48px); border: 1px solid #303030; background: #181818; animation: sponsor-slide-in .36s cubic-bezier(.2,.72,.28,1) both; }
+.sponsors-page .sponsor-slide--banner { position: relative; display: grid; min-height: 310px; padding: clamp(20px, 4vw, 48px); }
+.sponsors-page .sponsor-slide__image, .sponsors-page .sponsor-slide--banner .sponsor-slide__image { position: static; display: block; width: 100%; height: 230px; max-height: 230px; object-fit: contain; object-position: center; filter: none; }
+.sponsor-slide__copy { display: flex; flex-direction: column; align-items: flex-start; gap: 12px; min-width: 0; }
+.sponsor-tier { color: #D4AF37; font: 800 11px/1.35 var(--body); letter-spacing: .12em; text-transform: uppercase; }
+.sponsor-slide__copy strong { color: #F5F5F5; font: 800 clamp(27px, 4vw, 48px)/.98 var(--heading); letter-spacing: -.015em; overflow-wrap: anywhere; }
+.sponsor-slide__copy > span:not(.sponsor-tier) { color: #d0d0d0; font: 500 13px/1.55 var(--body); }
+.sponsor-website { display: inline-flex; align-items: center; gap: 6px; margin-top: 5px; padding: 10px 0; color: #F5F5F5; font: 800 10px/1 var(--body); letter-spacing: .12em; text-decoration: underline; text-decoration-color: #C1121F; text-underline-offset: 5px; }
+.sponsor-website:hover { color: #D4AF37; }
+.sponsor-artwork-fallback { display: grid; place-items: center; width: min(100%, 230px); height: 170px; margin-inline: auto; border: 1px solid #484848; color: var(--sponsor-mark-color, #D4AF37); background: #141414; font: 800 42px/1 var(--heading); letter-spacing: .04em; }
+.sponsors-page .sponsor-control, .home-partners .sponsor-control { display: grid; place-items: center; width: 46px; height: 46px; min-width: 44px; min-height: 44px; padding: 0; border: 1px solid #444; color: #F5F5F5; background: #161616; cursor: pointer; transition: color .2s, border-color .2s, background-color .2s; }
+.sponsors-page .sponsor-control:hover:not(:disabled), .home-partners .sponsor-control:hover:not(:disabled) { border-color: #D4AF37; color: #D4AF37; background: #202020; }
+.sponsor-control:disabled { cursor: default; opacity: .5; }
+.sponsor-carousel__footer { display: flex; align-items: center; justify-content: center; gap: 24px; width: min(100%, 1040px); min-height: 34px; }
+.sponsors-page .sponsor-dots, .home-partners .sponsor-dots { position: static; display: flex; align-items: center; justify-content: center; gap: 9px; }
+.sponsors-page .sponsor-dots button, .home-partners .sponsor-dots button { display: block; width: 9px; height: 9px; min-width: 9px; min-height: 9px; padding: 0; border: 1px solid #9e8a4a; border-radius: 50%; background: #303030; cursor: pointer; transition: width .2s, border-radius .2s, background-color .2s; }
+.sponsors-page .sponsor-dots button.is-active, .home-partners .sponsor-dots button.is-active { width: 25px; border-color: #D4AF37; border-radius: 8px; background: #D4AF37; }
+.sponsor-motion-control { display: inline-flex; align-items: center; justify-content: center; gap: 7px; min-width: 82px; min-height: 40px; padding: 7px 10px; border: 1px solid #444; color: #F5F5F5; background: #161616; font: 800 10px/1 var(--body); letter-spacing: .08em; cursor: pointer; }
+.sponsor-motion-control:hover { border-color: #D4AF37; color: #D4AF37; }
+.sponsor-progress { width: min(100%, 1040px); height: 2px; overflow: hidden; background: #373737; }
+.sponsor-progress > span { display: block; width: 100%; height: 100%; background: #D4AF37; transform: scaleX(0); transform-origin: left center; animation: sponsor-progress-fill 4s linear forwards; }
+.sponsor-progress.is-paused > span { animation-play-state: paused; }
+@keyframes sponsor-progress-fill { to { transform: scaleX(1); } }
+@keyframes sponsor-slide-in { from { opacity: .35; transform: translateY(5px); } to { opacity: 1; transform: translateY(0); } }
+.sponsor-view-all { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 42px; color: #F5F5F5; font: 800 10px/1 var(--body); letter-spacing: .13em; text-decoration: underline; text-decoration-color: #C1121F; text-underline-offset: 5px; }
+.sponsor-view-all:hover { color: #D4AF37; text-decoration-color: #D4AF37; }
+.sponsor-empty-state { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; width: min(100%, 1040px); min-height: 170px; border: 1px solid #303030; color: #F5F5F5; background: #181818; text-align: center; }
+.sponsor-empty-state strong { font: 800 22px/1.1 var(--heading); }
+.sponsor-empty-state span { max-width: 55ch; color: #d0d0d0; font: 500 13px/1.55 var(--body); }
+.sponsors-directory { margin-top: 42px; }
+.sponsors-directory__group { margin-top: 30px; }
+.sponsors-directory__group > h2, .sponsors-demo > h2 { margin: 0 0 12px; color: #F5F5F5; font: 800 25px/1.1 var(--heading); }
+.sponsors-directory__items, .sponsors-demo__items { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); border-top: 1px solid #303030; }
+.sponsor-directory-item { display: grid; grid-template-columns: minmax(110px, .65fr) minmax(0, 1.25fr) auto; align-items: center; gap: 20px; min-width: 0; min-height: 138px; padding: 16px 18px; border-bottom: 1px solid #303030; }
+.sponsor-directory-item:nth-child(odd) { border-right: 1px solid #303030; }
+.sponsor-directory-item__image { display: block; width: 100%; height: 98px; object-fit: contain; object-position: center; filter: none; }
+.sponsor-directory-item .sponsor-artwork-fallback { width: min(100%, 128px); height: 88px; font-size: 28px; }
+.sponsor-directory-item__copy { min-width: 0; }
+.sponsor-directory-item__copy h3 { margin: 0; color: #F5F5F5; font: 800 21px/1.05 var(--heading); overflow-wrap: anywhere; }
+.sponsor-directory-item__copy > span { display: block; margin-top: 7px; color: #d0d0d0; font: 600 10px/1.45 var(--body); }
+.sponsor-directory-item > a { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; padding: 8px; color: #F5F5F5; font: 800 9px/1 var(--body); letter-spacing: .1em; text-decoration: underline; text-decoration-color: #C1121F; text-underline-offset: 4px; }
+.sponsor-directory-item > a:hover { color: #D4AF37; }
+.sponsors-demo { margin-top: 46px; padding-top: 22px; border-top: 1px solid #303030; }
+.sponsors-demo > h2, .sponsor-directory-item--demo .sponsor-directory-item__copy h3 { color: #e2d4a7; }
+.sponsor-directory-item--demo { background: #141414; }
+.home-partners { margin-top: 0; }
+.home-partners .sponsor-strip--gallery { display: flex; flex-direction: column; align-items: center; gap: 10px; min-height: 0; padding: 21px clamp(12px, 3vw, 32px) 16px; border: 0; border-top: 1px solid #303030; background: #101010; }
+.home-partners .sponsor-strip--compact .sponsor-carousel { display: grid; grid-template-columns: 42px minmax(0, 1fr) 42px; align-items: center; gap: 12px; width: min(100%, 900px); min-height: 0; }
+.home-partners .sponsor-slide { display: grid; grid-template-columns: minmax(110px, .5fr) minmax(0, 1fr); align-items: center; gap: 20px; min-height: 125px; padding: 10px 18px; border: 1px solid #303030; color: #F5F5F5; background: #181818; }
+.home-partners .sponsor-slide--banner { position: relative; display: grid; min-height: 125px; padding: 10px 18px; }
+.home-partners .sponsor-slide__image, .home-partners .sponsor-slide--banner .sponsor-slide__image { position: static; width: 100%; height: 96px; max-height: 96px; object-fit: contain; }
+.home-partners .sponsor-slide__copy { display: flex; flex-direction: column; align-items: flex-start; gap: 7px; }
+.home-partners .sponsor-slide__copy strong { color: #F5F5F5; font: 800 clamp(19px, 3vw, 28px)/1 var(--heading); }
+.home-partners .sponsor-slide__copy > span:not(.sponsor-tier) { color: #d0d0d0; font: 500 11px/1.4 var(--body); }
+.home-partners .sponsor-progress { width: min(100%, 900px); }
+.home-partners .sponsor-motion-control { min-height: 36px; }
+.home-partners .sponsor-empty-state { min-height: 100px; }
+@media (max-width: 720px) {
+  .sponsors-page { padding-top: 30px; padding-bottom: 52px; }
+  .sponsors-page__heading { margin-bottom: 18px; padding-bottom: 15px; }
+  .sponsors-page__heading h1 { font-size: clamp(38px, 11vw, 54px); }
+  .sponsors-page__heading p { font-size: 13px; }
+  .sponsors-page .sponsor-strip--gallery { gap: 9px; padding: 14px 10px 12px; }
+  .sponsors-page .sponsor-carousel { grid-template-columns: 38px minmax(0, 1fr) 38px; gap: 6px; }
+  .sponsors-page .sponsor-control { width: 38px; height: 44px; min-width: 38px; }
+  .sponsors-page .sponsor-slide, .sponsors-page .sponsor-slide--banner { grid-template-columns: 1fr; gap: 10px; min-height: 0; padding: 12px; text-align: center; }
+  .sponsors-page .sponsor-slide__image, .sponsors-page .sponsor-slide--banner .sponsor-slide__image { width: 100%; height: 118px; max-height: 118px; }
+  .sponsor-slide__copy { align-items: center; gap: 8px; }
+  .sponsor-slide__copy strong { font-size: clamp(24px, 8vw, 34px); }
+  .sponsor-slide__copy > span:not(.sponsor-tier) { font-size: 11px; }
+  .sponsor-carousel__footer { gap: 14px; }
+  .sponsor-motion-control { min-width: 72px; padding-inline: 8px; }
+  .sponsors-directory { margin-top: 30px; }
+  .sponsors-directory__items, .sponsors-demo__items { grid-template-columns: 1fr; }
+  .sponsor-directory-item { grid-template-columns: 90px minmax(0, 1fr) auto; gap: 12px; min-height: 108px; padding: 10px; }
+  .sponsor-directory-item:nth-child(odd) { border-right: 0; }
+  .sponsor-directory-item__image { height: 76px; }
+  .sponsor-directory-item .sponsor-artwork-fallback { width: 84px; height: 68px; font-size: 24px; }
+  .sponsor-directory-item__copy h3 { font-size: 18px; }
+  .sponsor-directory-item > a { gap: 3px; padding: 4px; font-size: 8px; }
+  .home-partners .sponsor-strip--compact .sponsor-carousel { grid-template-columns: 36px minmax(0, 1fr) 36px; gap: 6px; }
+  .home-partners .sponsor-control { width: 36px; min-width: 36px; }
+  .home-partners .sponsor-slide, .home-partners .sponsor-slide--banner { grid-template-columns: 1fr; gap: 8px; min-height: 0; padding: 10px; text-align: center; }
+  .home-partners .sponsor-slide__image, .home-partners .sponsor-slide--banner .sponsor-slide__image { height: 75px; max-height: 75px; }
+  .home-partners .sponsor-slide__copy { align-items: center; }
+  .home-partners .sponsor-slide__copy strong { font-size: 20px; }
+  .home-partners .sponsor-slide__copy > span:not(.sponsor-tier) { font-size: 10px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .sponsor-progress > span { animation: none; transform: scaleX(0); }
+  .sponsors-page .sponsor-slide, .home-partners .sponsor-slide { animation: none; }
+  .sponsors-page .sponsor-control, .home-partners .sponsor-control, .sponsors-page .sponsor-dots button, .home-partners .sponsor-dots button { transition: none; }
 }

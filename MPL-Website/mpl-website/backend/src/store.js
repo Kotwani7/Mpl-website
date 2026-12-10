@@ -237,6 +237,24 @@ function migrateLegacyRegistrations() {
   }
 }
 
+function ensureSponsorColumns() {
+  const db = getDb();
+  const columns = db.prepare('PRAGMA table_info(sponsors)').all().map((item) => item.name);
+  const additions = [
+    ['banner_image_url', "ALTER TABLE sponsors ADD COLUMN banner_image_url TEXT NOT NULL DEFAULT ''"],
+    ['display_order', 'ALTER TABLE sponsors ADD COLUMN display_order INTEGER NOT NULL DEFAULT 0']
+  ];
+  for (const [column, statement] of additions) {
+    if (columns.includes(column)) continue;
+    db.exec(statement);
+    columns.push(column);
+  }
+  const previewOrder = db.prepare('UPDATE sponsors SET display_order=? WHERE id=? AND name=? AND display_order=0');
+  previewOrder.run(0, 'demo-sponsor-title', 'SAMPLE TITLE PARTNER');
+  previewOrder.run(1, 'demo-sponsor-kit', 'SAMPLE KIT PARTNER');
+  previewOrder.run(2, 'demo-sponsor-banner', 'SAMPLE MATCHDAY PROMOTION');
+}
+
 function migrateSchema() {
   const db = getDb();
   const version = one('PRAGMA user_version')?.user_version || 0;
@@ -306,10 +324,10 @@ function seedDemoSponsors() {
   transaction(() => {
     if (!one('SELECT id FROM sponsors LIMIT 1')) {
       const insert = getDb().prepare(`INSERT INTO sponsors
-        (id,name,tag,tier,initials,color,image_url,link_url,slide_kind,active)
-        VALUES (?,?,?,?,?,?,?,?,?,?)`);
-      for (const sponsor of sponsors) insert.run(sponsor.id,sponsor.name,sponsor.tag,sponsor.tier,
-        sponsor.initials,sponsor.color,sponsor.imageUrl,sponsor.linkUrl,sponsor.slideKind,sponsor.active?1:0);
+        (id,name,tag,tier,initials,color,image_url,banner_image_url,link_url,slide_kind,display_order,active)
+        VALUES (?,?,?,?,?,?,?,?,?,?,?,?)`);
+      sponsors.forEach((sponsor, index) => insert.run(sponsor.id,sponsor.name,sponsor.tag,sponsor.tier,
+        sponsor.initials,sponsor.color,sponsor.imageUrl,sponsor.bannerImageUrl || '',sponsor.linkUrl,sponsor.slideKind,Number.isInteger(sponsor.displayOrder) ? sponsor.displayOrder : index,sponsor.active?1:0));
     }
     run("INSERT OR REPLACE INTO site_settings(key,value) VALUES ('demo_sponsors_seeded','true')");
   });
@@ -320,6 +338,7 @@ export async function initStore() {
   database = new DatabaseSync(databaseFile);
   database.exec('PRAGMA foreign_keys = ON; PRAGMA journal_mode = WAL; PRAGMA synchronous = NORMAL; PRAGMA busy_timeout = 5000;');
   database.exec(fs.readFileSync(schemaFile, 'utf8'));
+  ensureSponsorColumns();
   migrateSchema();
   const count = one('SELECT COUNT(*) AS total FROM teams')?.total || 0;
   if (!count) seedDatabase();

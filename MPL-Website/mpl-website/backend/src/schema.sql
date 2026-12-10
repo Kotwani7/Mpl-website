@@ -13,8 +13,10 @@ CREATE TABLE IF NOT EXISTS sponsors (
   initials TEXT NOT NULL DEFAULT '',
   color TEXT NOT NULL DEFAULT '#d9a21b',
   image_url TEXT NOT NULL DEFAULT '',
+  banner_image_url TEXT NOT NULL DEFAULT '',
   link_url TEXT NOT NULL DEFAULT '',
   slide_kind TEXT NOT NULL DEFAULT 'logo' CHECK (slide_kind IN ('logo','banner')),
+  display_order INTEGER NOT NULL DEFAULT 0,
   active INTEGER NOT NULL DEFAULT 1 CHECK (active IN (0,1)),
   created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
 );

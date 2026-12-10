@@ -71,8 +71,10 @@ const sponsorSchema = z.object({
   initials: z.string().trim().max(5).optional().default(''),
   color: z.string().regex(/^#[0-9a-fA-F]{6}$/).optional().default('#d9a21b'),
   imageUrl: z.string().trim().max(500).optional().default('').refine((value) => !value || value.startsWith('/assets/') || value.startsWith('/uploads/') || /^https:\/\//i.test(value)),
+  bannerImageUrl: z.string().trim().max(500).optional().default('').refine((value) => !value || value.startsWith('/assets/') || value.startsWith('/uploads/') || /^https:\/\//i.test(value)),
   linkUrl: z.string().trim().max(500).optional().default('').refine((value) => !value || /^https:\/\//i.test(value)),
   slideKind: z.enum(['logo','banner']).optional().default('logo'),
+  displayOrder: z.coerce.number().int().min(0).max(10000).optional().default(0),
   active: z.boolean().optional().default(true)
 });
 const jerseySideSchema = z.object({
@@ -270,7 +272,8 @@ function mapTournament(row) {
 }
 function mapSponsor(row) {
   return { id:row.id,name:row.name,tag:row.tag,tier:row.tier,initials:row.initials,color:row.color,
-    imageUrl:row.image_url || '',linkUrl:row.link_url || '',slideKind:row.slide_kind || 'logo',active:Boolean(row.active) };
+    imageUrl:row.image_url || '',bannerImageUrl:row.banner_image_url || '',linkUrl:row.link_url || '',
+    slideKind:row.slide_kind || 'logo',displayOrder:Number(row.display_order || 0),active:Boolean(row.active) };
 }
 function getJerseys(teamId = '') {
   const rows=all(`SELECT team_id,side,image_url,file_name,original_name,mime_type,uploaded_at
@@ -342,10 +345,10 @@ app.get('/api/health', (_req, res, next) => {
   } catch (error) { next(error); }
 });
 app.get('/api/site', (_req,res) => {
-  res.json({ site:parseSite(),sponsors:all('SELECT * FROM sponsors WHERE active=1 ORDER BY created_at DESC').map(mapSponsor),
+  res.json({ site:parseSite(),sponsors:all('SELECT * FROM sponsors WHERE active=1 ORDER BY display_order ASC,created_at DESC,name COLLATE NOCASE').map(mapSponsor),
     tournaments:all('SELECT * FROM tournaments ORDER BY year DESC, id').map(mapTournament) });
 });
-app.get('/api/sponsors', (_req,res) => res.json(all('SELECT * FROM sponsors WHERE active=1 ORDER BY created_at DESC').map(mapSponsor)));
+app.get('/api/sponsors', (_req,res) => res.json(all('SELECT * FROM sponsors WHERE active=1 ORDER BY display_order ASC,created_at DESC,name COLLATE NOCASE').map(mapSponsor)));
 app.get('/api/tournaments', (req,res) => {
   const {type}=req.query;
   if(type && !['ground','turf','overall'].includes(type))return res.status(400).json({error:'Type must be ground, turf, or overall.'});
@@ -663,20 +666,20 @@ app.post('/api/admin/teams/:id/jersey', adminOnly, (req,res,next) => {
     res.status(201).json({message:'Team jersey artwork saved.',jersey:getJerseys(team.id)[0]});
   } catch(error) { next(error); }
 });
-app.get('/api/admin/sponsors', adminOnly, (_req,res) => res.json(all('SELECT * FROM sponsors ORDER BY created_at DESC').map(mapSponsor)));
+app.get('/api/admin/sponsors', adminOnly, (_req,res) => res.json(all('SELECT * FROM sponsors ORDER BY display_order ASC,created_at DESC,name COLLATE NOCASE').map(mapSponsor)));
 app.post('/api/admin/sponsors', adminOnly, (req,res) => {
   const parsed=sponsorSchema.safeParse(req.body);
   if(!parsed.success)return res.status(400).json({error:'Invalid sponsor details.',details:parsed.error.flatten().fieldErrors});
   const input=parsed.data;const id=`s-${randomUUID()}`;
-  run(`INSERT INTO sponsors(id,name,tag,tier,initials,color,image_url,link_url,slide_kind,active)
-    VALUES (?,?,?,?,?,?,?,?,?,?)`,[id,input.name,input.tag,input.tier,input.initials||input.name.slice(0,2).toUpperCase(),
-    input.color,input.imageUrl,input.linkUrl,input.slideKind,input.active?1:0]);
+  run(`INSERT INTO sponsors(id,name,tag,tier,initials,color,image_url,banner_image_url,link_url,slide_kind,display_order,active)
+    VALUES (?,?,?,?,?,?,?,?,?,?,?,?)`,[id,input.name,input.tag,input.tier,input.initials||input.name.slice(0,2).toUpperCase(),
+    input.color,input.imageUrl,input.bannerImageUrl,input.linkUrl,input.slideKind,input.displayOrder,input.active?1:0]);
   res.status(201).json(mapSponsor(one('SELECT * FROM sponsors WHERE id=?',[id])));
 });
 app.patch('/api/admin/sponsors/:id', adminOnly, (req,res) => {
   const parsed=sponsorSchema.partial().safeParse(req.body);
   if(!parsed.success)return res.status(400).json({error:'Invalid sponsor details.',details:parsed.error.flatten().fieldErrors});
-  const fields={name:'name',tag:'tag',tier:'tier',initials:'initials',color:'color',imageUrl:'image_url',linkUrl:'link_url',slideKind:'slide_kind',active:'active'};
+  const fields={name:'name',tag:'tag',tier:'tier',initials:'initials',color:'color',imageUrl:'image_url',bannerImageUrl:'banner_image_url',linkUrl:'link_url',slideKind:'slide_kind',displayOrder:'display_order',active:'active'};
   const entries=Object.entries(parsed.data).filter(([key])=>fields[key]);
   if(!entries.length)return res.status(400).json({error:'No sponsor fields provided.'});
   if(!one('SELECT id FROM sponsors WHERE id=?',[req.params.id]))return res.status(404).json({error:'Sponsor not found.'});
