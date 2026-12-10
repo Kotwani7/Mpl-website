@@ -1,0 +1,273 @@
+:root {
+  color-scheme: dark;
+  --background-primary: #0A0A0A;
+  --background-secondary: #111111;
+  --surface-primary: #191919;
+  --surface-elevated: #222222;
+  --crimson-primary: #700D19;
+  --crimson-secondary: #9E1425;
+  --crimson-hover: #B31B2C;
+  --gold-primary: #C6A15B;
+  --gold-light: #E3C88D;
+  --gold-muted: #8C713D;
+  --text-primary: #F2EDE3;
+  --text-secondary: #B0ABA3;
+  --text-muted: #8A857E;
+  --border-primary: #303030;
+  --border-gold: #514329;
+  --success: #3D9A68;
+  --error: #D94B4B;
+  --mpl-brand-font: 'Cinzel', Georgia, serif;
+  --mpl-sport-font: 'Barlow Condensed', 'Arial Narrow', sans-serif;
+  --mpl-ui-font: 'Manrope', Arial, sans-serif;
+  --mpl-data-font: 'IBM Plex Mono', Consolas, monospace;
+}
+
+.site-header:not(.site-header--sponsors) :focus-visible,
+.site-page:not(.site-page--sponsors) :is(button, input, select, textarea):not(.sponsor-control):not(.sponsor-motion-control):not(.sponsor-dots button):focus-visible,
+.api-notice button:focus-visible { outline: 2px solid var(--gold-primary); outline-offset: 3px; }
+
+.site-header:not(.site-header--sponsors) { height: 82px; border-bottom: 1px solid var(--border-primary); background: var(--background-primary); backdrop-filter: none; }
+.site-header:not(.site-header--sponsors) .header-inner { width: min(1440px, calc(100% - 64px)); gap: 24px; }
+.site-header:not(.site-header--sponsors) .brand-emblem { border-color: var(--crimson-secondary); color: var(--text-primary); background: var(--crimson-primary); box-shadow: none; }
+.site-header:not(.site-header--sponsors) .brand-word { color: var(--text-primary); font-family: var(--mpl-brand-font); font-weight: 700; }
+.site-header:not(.site-header--sponsors) .brand-word b { color: var(--gold-primary); font: 700 9px/1.2 var(--mpl-ui-font); letter-spacing: .2em; }
+.site-header:not(.site-header--sponsors) .main-nav { gap: clamp(12px, 1.5vw, 24px); }
+.site-header:not(.site-header--sponsors) .nav-link { color: var(--text-secondary); font: 700 11px/1 var(--mpl-ui-font); letter-spacing: .06em; }
+.site-header:not(.site-header--sponsors) .nav-link::after { background: var(--crimson-hover); }
+.site-header:not(.site-header--sponsors) .nav-link:hover, .site-header:not(.site-header--sponsors) .nav-link.is-active { color: var(--text-primary); }
+.site-header:not(.site-header--sponsors) .header-cta { min-height: 42px; border: 1px solid var(--crimson-secondary); color: var(--text-primary); background: var(--crimson-secondary); }
+.site-header:not(.site-header--sponsors) .header-cta:hover { border-color: var(--crimson-hover); background: var(--crimson-hover); }
+.site-header:not(.site-header--sponsors) .mobile-menu { color: var(--text-primary); }
+
+.site-page:not(.site-page--sponsors) { min-height: 65vh; color: var(--text-primary); background: var(--background-primary); font-family: var(--mpl-ui-font); }
+.site-page:not(.site-page--sponsors) .section-shell { width: min(1440px, calc(100% - 72px)); }
+.site-page:not(.site-page--sponsors) :is(h1, h2, h3, h4) { color: var(--text-primary); font-family: var(--mpl-sport-font); font-weight: 700; letter-spacing: -.015em; }
+.site-page:not(.site-page--sponsors) :is(p, label, small):not(.sponsor-preview-note) { color: var(--text-secondary); }
+.site-page:not(.site-page--sponsors) :is(button, input, select, textarea):not(.sponsor-control):not(.sponsor-motion-control):not(.sponsor-dots button) { border-radius: 2px; }
+
+/* The homepage opens with the MPL crest and its full league name. */
+.home-brand-hero { width: min(1440px, calc(100% - 72px)); min-height: clamp(260px, 32vw, 420px); margin: 0 auto; display: grid; grid-template-columns: minmax(0, 39%) minmax(0, 1fr); align-items: center; gap: clamp(20px, 5vw, 76px); padding: 24px clamp(8px, 3vw, 44px); border-bottom: 1px solid var(--border-primary); background: var(--background-primary); }
+.home-brand-hero__logo { width: min(100%, 380px); height: auto; aspect-ratio: 1; justify-self: center; }
+.home-brand-hero__rotator, .home-brand-hero__stack { width: 100%; height: 100%; }
+.home-brand-hero__stack img { width: 100%; height: 100%; object-fit: contain; }
+.home-brand-hero__title { display: flex; flex-direction: column; align-items: flex-start; gap: 0; margin: 0; padding-left: clamp(18px, 3vw, 48px); border-left: 1px solid var(--gold-muted); color: var(--text-primary); font: 700 clamp(46px, 7vw, 96px)/.98 var(--mpl-brand-font); letter-spacing: -.035em; }
+.home-brand-hero__title span { color: var(--text-primary); font-size: inherit; font-weight: inherit; letter-spacing: inherit; }
+.home-brand-hero__title span:last-child { color: var(--gold-light); }
+
+.home-team-preview, .home-records, .home-shortcuts { margin-top: clamp(54px, 7vw, 96px); }
+.home-preview-heading, .home-records__heading, .home-shortcuts__heading { margin-bottom: 20px; }
+.home-preview-heading h2, .home-records__heading h2, .home-shortcuts__heading h2 { margin: 0; font-size: clamp(30px, 4vw, 48px); line-height: 1; }
+.home-preview-heading h2 em, .home-records__heading h2 em { color: var(--gold-primary); font-style: normal; }
+.home-records__heading { padding-bottom: 18px; border-bottom: 1px solid var(--border-primary); }
+.home-records__heading > button { min-height: 42px; padding: 0 14px; border: 1px solid var(--border-primary); color: var(--text-primary); background: transparent; font-size: 10px; letter-spacing: .08em; }
+.home-records__heading > button:hover { border-color: var(--border-gold); color: var(--gold-light); }
+.home-records__leaders { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); border-top: 1px solid var(--border-primary); }
+.home-record-leader { min-height: 94px; gap: 16px; padding: 14px 18px; border-bottom: 1px solid var(--border-primary); background: transparent; }
+.home-record-leader:nth-child(odd) { border-right: 1px solid var(--border-primary); }
+.home-record-leader__category { color: var(--gold-light); font: 700 10px/1 var(--mpl-ui-font); letter-spacing: .12em; }
+.home-record-leader__initials, .home-record-leader__portrait { border-radius: 50%; }
+.home-record-leader__initials { color: var(--text-primary); background: var(--surface-elevated); }
+.home-record-leader__identity strong { color: var(--text-primary); font: 700 17px/1.15 var(--mpl-sport-font); }
+.home-record-leader__identity small { color: var(--text-secondary); font-size: 11px; }
+.home-record-leader__value { color: var(--gold-light); font: 600 23px/1 var(--mpl-data-font); }
+.home-record-leader__value small { color: var(--text-muted); font: 500 9px/1.3 var(--mpl-ui-font); letter-spacing: .08em; }
+.home-shortcuts__grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); border-top: 1px solid var(--border-primary); border-left: 1px solid var(--border-primary); }
+.home-shortcut { min-height: 104px; padding: 18px; border: 0; border-right: 1px solid var(--border-primary); border-bottom: 1px solid var(--border-primary); background: transparent; }
+.home-shortcut:hover { background: var(--surface-primary); }
+.home-shortcut__icon { width: 38px; height: 38px; color: var(--gold-primary); background: transparent; border: 1px solid var(--border-primary); }
+.home-shortcut__copy strong { color: var(--text-primary); font: 700 19px/1.05 var(--mpl-sport-font); }
+.home-shortcut__copy small { color: var(--text-secondary); font-size: 12px; line-height: 1.5; }
+.home-shortcut__index { color: var(--text-muted); font: 500 10px var(--mpl-data-font); }
+.home-shortcut__arrow { color: var(--gold-primary); }
+
+.tournament-page, .roster-page, .leaderboard-section, .registration-section { padding-top: clamp(36px, 5vw, 72px); padding-bottom: clamp(54px, 7vw, 96px); }
+.tournament-page__masthead, .roster-page__masthead { align-items: end; margin-bottom: 28px; padding-bottom: 24px; border-bottom: 1px solid var(--border-primary); }
+.tournament-page__masthead h1, .roster-page__masthead h1, .leaderboard-section > h1 { margin: 0; font-size: clamp(44px, 6vw, 76px); line-height: .98; }
+.tournament-page__masthead h1 em, .roster-page__masthead h1 em { color: var(--gold-light); font-style: normal; }
+.tournament-page__masthead p, .roster-page__masthead p { max-width: 58ch; margin: 14px 0 0; color: var(--text-secondary); font-size: 14px; line-height: 1.7; }
+.tournament-page__seal { display: flex; align-items: center; gap: 14px; min-width: 190px; padding: 14px 0 6px 20px; border: 0; border-left: 1px solid var(--gold-muted); border-radius: 0; color: var(--gold-light); background: transparent; }
+.tournament-page__seal strong { color: var(--text-primary); font: 600 20px/1 var(--mpl-data-font); }
+.tournament-page__seal small { display: block; margin-top: 5px; color: var(--text-secondary); font: 500 9px var(--mpl-ui-font); }
+.tournament-card { padding: clamp(20px, 3vw, 34px); border: 1px solid var(--border-primary); border-radius: 0; color: var(--text-primary); background: var(--background-secondary); box-shadow: none; }
+.tournament-card:hover { border-color: var(--border-gold); transform: none; }
+.tournament-card__top { padding-bottom: 12px; border-bottom: 1px solid var(--border-primary); color: var(--text-muted); }
+.tournament-card h3 { margin: 12px 0; font: 700 clamp(32px, 4vw, 46px)/.95 var(--mpl-sport-font); }
+.tournament-card .eyebrow { color: var(--gold-light); }
+.tournament-card p, .tournament-facts span { color: var(--text-secondary); line-height: 1.65; }
+.status-pill { border: 1px solid var(--border-primary); border-radius: 2px; color: var(--text-secondary); }
+.status-pill i { background: var(--success); box-shadow: none; }
+.format-circle, .tournament-card--turf .format-circle, .tournament-card--ground .format-circle { border-color: var(--gold-muted); box-shadow: none; }
+.tournament-facts { gap: 12px 20px; border-color: var(--border-primary); }
+.tournament-facts svg, .text-link { color: var(--gold-light); }
+.text-link { font-weight: 700; }
+
+.format-masthead, .format-page--ground .format-masthead { padding: clamp(20px, 3vw, 36px); border: 1px solid var(--border-primary); border-radius: 0; color: var(--text-primary); background: var(--background-secondary); }
+.format-masthead h1 { color: var(--text-primary); font: 700 clamp(40px, 5vw, 62px)/.95 var(--mpl-sport-font); }
+.league-console { border: 1px solid var(--border-primary); border-radius: 0; background: var(--background-secondary); box-shadow: none; }
+.console-sidebar { border-color: var(--border-primary); background: #0D0D0D; }
+.console-content { background: var(--background-secondary); }
+.format-switch, .roster-format-tabs, .roster-view-tabs, .metric-tabs { border-color: var(--border-primary); border-radius: 0; background: #101010; }
+.format-switch button, .roster-format-tabs button, .roster-view-tabs button, .metric-tab { border-radius: 0; color: var(--text-secondary); }
+.format-switch button.is-active, .roster-format-tabs button.is-active, .roster-view-tabs button.is-active, .metric-tab.is-active { color: var(--text-primary); background: var(--crimson-primary); }
+.match-card { border: 1px solid var(--border-primary); border-radius: 0; background: var(--surface-primary); box-shadow: none; }
+.match-meta { color: var(--text-muted); }
+.match-team strong { color: var(--text-primary); font: 700 21px/1.1 var(--mpl-sport-font); }
+.match-team small { color: var(--text-secondary); font-family: var(--mpl-data-font); font-variant-numeric: tabular-nums; }
+.standings-table th, .league-table th, table th { color: var(--text-secondary); background: #141414; font: 700 10px/1.2 var(--mpl-ui-font); letter-spacing: .1em; text-transform: uppercase; }
+.standings-table td, .league-table td, table td { color: var(--text-primary); border-color: var(--border-primary); }
+
+.roster-teams { border: 1px solid var(--border-primary); border-radius: 0; background: var(--background-secondary); }
+.team-card, .player-card { border: 1px solid var(--border-primary); border-radius: 0; background: var(--background-secondary); box-shadow: none; }
+.team-card:hover, .player-card:hover { border-color: var(--border-gold); transform: translateY(-2px); }
+.team-card__body h4, .player-card__info strong { color: var(--text-primary); font-family: var(--mpl-sport-font); font-size: 21px; }
+.team-mini-mark, .team-crest { border-radius: 50%; }
+.roster-count strong { color: var(--gold-light); font-family: var(--mpl-data-font); }
+.roster-view-tabs button { border: 1px solid var(--border-primary); background: transparent; }
+
+.leaderboard-panel { border: 1px solid var(--border-primary); border-radius: 0; background: var(--background-secondary); box-shadow: none; }
+.leaderboard-panel__head { border-bottom: 1px solid var(--border-primary); background: #141414; }
+.leaderboard-feature { border: 1px solid var(--border-primary); border-radius: 0; background: var(--surface-primary); box-shadow: none; }
+.leaderboard-feature__value, .leaderboard-row__value { color: var(--gold-light); font-family: var(--mpl-data-font); font-variant-numeric: tabular-nums; }
+.leaderboard-feature__badge { color: var(--gold-light); }
+.leaderboard-table-head { border-bottom: 1px solid var(--border-primary); background: #141414; }
+.leaderboard-row { border-bottom: 1px solid var(--border-primary); background: transparent; }
+.leaderboard-row:hover { background: var(--surface-primary); }
+.edition-tag { border: 1px solid var(--border-primary); border-radius: 2px; background: transparent; }
+
+.jersey-layout { border: 1px solid var(--border-primary); border-radius: 0; background: var(--background-secondary); box-shadow: none; }
+.jersey-detail, .jersey-upload-panel, .jersey-customizer { border-color: var(--border-primary); border-radius: 0; background: #111111; box-shadow: none; }
+.jersey-file-field, .jersey-customizer__check { border-color: var(--border-primary); border-radius: 0; background: var(--surface-primary); }
+
+.auction-room, .auction-console { border: 1px solid var(--border-primary); border-radius: 0; background: var(--background-secondary); box-shadow: none; }
+.auction-table th { color: var(--text-secondary); background: #141414; }
+.auction-table td { color: var(--text-primary); border-color: var(--border-primary); }
+.auction-table tr:hover td { background: #1A1515; }
+.auction-wallet__top strong, .auction-current-bid, .auction-price, .auction-timer, .auction-bid-value { font-family: var(--mpl-data-font); font-variant-numeric: tabular-nums; }
+.auction-wallet__bar, .auction-wallet__bar span { border-radius: 0; }
+
+.registration-top { align-items: center; padding-bottom: clamp(28px, 4vw, 48px); border-bottom: 1px solid var(--border-primary); }
+.registration-top h1 { margin: 0; font: 700 clamp(48px, 7vw, 88px)/.9 var(--mpl-sport-font); }
+.registration-top h1 em, .registration-form-title h3 em, .contact-row h3 em { color: var(--gold-light); font-style: normal; }
+.registration-top p { max-width: 58ch; line-height: 1.7; }
+.registration-seal { border: 1px solid var(--border-gold); border-radius: 0; background: var(--background-secondary); }
+.registration-main { margin-top: 34px; border: 1px solid var(--border-primary); border-radius: 0; background: var(--background-secondary); box-shadow: none; }
+.registration-form-title { border-bottom: 1px solid var(--border-primary); }
+.registration-main :is(input, select, textarea) { min-height: 44px; border: 1px solid #45413A; border-radius: 2px; color: var(--text-primary); background: #101010; }
+.registration-main :is(input, select, textarea):focus { border-color: var(--gold-muted); box-shadow: none; }
+.registration-main :is(button[type="submit"], .button--gold) { min-height: 46px; border: 1px solid var(--crimson-secondary); border-radius: 2px; color: var(--text-primary); background: var(--crimson-secondary); box-shadow: none; }
+.registration-main :is(button[type="submit"], .button--gold):hover { border-color: var(--crimson-hover); background: var(--crimson-hover); }
+.contact-row { margin-top: 36px; padding-top: 26px; border-top: 1px solid var(--border-primary); }
+
+.site-page:not(.site-page--sponsors) .site-footer { padding: 50px max(36px, calc((100% - 1440px)/2)) 18px; border-top: 1px solid var(--border-primary); color: var(--text-primary); background: #080808; }
+.site-page:not(.site-page--sponsors) .site-footer .brand-word { color: var(--text-primary); font-family: var(--mpl-brand-font); }
+.site-page:not(.site-page--sponsors) .site-footer .brand-word b, .site-page:not(.site-page--sponsors) .site-footer .footer-nav > span { color: var(--gold-light); }
+.site-page:not(.site-page--sponsors) .site-footer .footer-nav a, .site-page:not(.site-page--sponsors) .site-footer .footer-brand p { color: var(--text-secondary); }
+.site-page:not(.site-page--sponsors) .site-footer .footer-nav a:hover { color: var(--text-primary); }
+.site-page:not(.site-page--sponsors) .site-footer .footer-bottom { border-color: var(--border-primary); color: var(--text-muted); }
+
+.mobile-bottom-nav:not(.mobile-bottom-nav--sponsors) { border-top: 1px solid var(--border-primary); background: #0A0A0A; }
+.mobile-bottom-nav:not(.mobile-bottom-nav--sponsors) button { color: var(--text-secondary); }
+.mobile-bottom-nav:not(.mobile-bottom-nav--sponsors) button.is-active { color: var(--text-primary); }
+.mobile-more-menu { border: 1px solid var(--border-primary); border-radius: 0; background: var(--background-secondary); box-shadow: 0 18px 40px rgba(0, 0, 0, .45); }
+.mobile-more-menu__heading { border-color: var(--border-primary); color: var(--gold-light); }
+.mobile-more-menu__links button { border-bottom: 1px solid var(--border-primary); color: var(--text-primary); background: transparent; }
+.mobile-more-menu__links button[aria-current="page"] { color: var(--gold-light); }
+.api-notice { display: flex; align-items: center; gap: 12px; color: var(--text-primary); border: 1px solid #593037; border-radius: 2px; background: #1D1113; box-shadow: 0 10px 28px rgba(0, 0, 0, .35); }
+.api-notice button { min-height: 38px; padding: 0 14px; border: 1px solid var(--crimson-secondary); color: var(--text-primary); background: var(--crimson-primary); font-weight: 700; cursor: pointer; }
+.api-notice button:hover { background: var(--crimson-secondary); }
+.api-notice__dot { background: var(--error); }
+.back-to-top { border: 1px solid var(--border-gold); border-radius: 2px; color: var(--text-primary); background: var(--surface-primary); }
+.match-ticker { border-bottom: 1px solid var(--border-primary); background: #101010; }
+.match-ticker__status, .match-ticker__stage { color: var(--gold-light); }
+.match-ticker__side b { color: var(--text-primary); font-family: var(--mpl-sport-font); }
+.match-ticker__side strong { color: var(--text-primary); font-family: var(--mpl-data-font); font-variant-numeric: tabular-nums; }
+
+/* Outrank the older red/black compatibility layer on non-sponsor routes. */
+.site-page:not(.site-page--sponsors) :is(.home-shortcut, .home-record-leader, .match-card, .team-card, .player-card, .tournament-card, .league-console, .console-sidebar, .console-content, .roster-teams, .leaderboard-panel, .leaderboard-feature, .jersey-layout, .jersey-detail, .jersey-upload-panel, .jersey-customizer, .registration-main, .auction-console, .auction-feature-panel, .auction-purse-panel, .auction-pool-panel, .auction-history-panel) { border-radius: 0; box-shadow: none; }
+.site-page:not(.site-page--sponsors) :is(.home-shortcut, .home-record-leader, .leaderboard-row) { background: transparent; border-color: var(--border-primary); }
+.site-page:not(.site-page--sponsors) :is(.home-shortcut__copy strong, .home-record-leader__identity strong, .team-card__body h4, .player-card__info strong, .match-team strong, .leader-player strong) { color: var(--text-primary); }
+.site-page:not(.site-page--sponsors) :is(.home-record-leader__category, .home-record-leader__value, .home-shortcut__index, .home-shortcut__arrow, .home-records__heading h2 em, .home-preview-heading h2 em, .leaderboard-feature__badge, .leaderboard-feature__value, .leader-value, .roster-count strong, .roster-view-tabs button.is-active, .text-link) { color: var(--gold-light); }
+.site-page:not(.site-page--sponsors) :is(.home-shortcut__copy small, .home-record-leader__identity small, .tournament-page__masthead p, .roster-page__masthead p, .section-heading > p, .leaderboard-foot, .team-city, .player-card__info small) { color: var(--text-secondary); }
+.site-page:not(.site-page--sponsors) :is(.home-record-leader__identity strong, .team-card__body h4, .player-card__info strong, .match-team strong, .leader-player strong) { font-family: var(--mpl-sport-font); }
+.site-page:not(.site-page--sponsors) :is(.home-record-leader__value, .leaderboard-feature__value, .leader-value, .leader-rank, .points-cell, .rank-number, .player-mini-stats b, .match-team small, .auction-kpis article > strong, .auction-wallet__top b, .auction-history-row > b, .auction-history-row time) { font-family: var(--mpl-data-font); font-variant-numeric: tabular-nums; }
+.site-page:not(.site-page--sponsors) .home-shortcut:hover { background: var(--surface-primary); border-color: var(--border-primary); }
+.site-page:not(.site-page--sponsors) .tournament-card { border: 1px solid var(--border-primary); background: var(--background-secondary); }
+.site-page:not(.site-page--sponsors) .tournament-card h3 { color: var(--text-primary); }
+.site-page:not(.site-page--sponsors) .league-console, .site-page:not(.site-page--sponsors) .console-content, .site-page:not(.site-page--sponsors) .leaderboard-panel, .site-page:not(.site-page--sponsors) .registration-main, .site-page:not(.site-page--sponsors) .auction-console { border: 1px solid var(--border-primary); background: var(--background-secondary); }
+.site-page:not(.site-page--sponsors) .console-sidebar, .site-page:not(.site-page--sponsors) .leaderboard-panel__head, .site-page:not(.site-page--sponsors) .leaderboard-table-head { border-color: var(--border-primary); background: #141414; }
+.site-page:not(.site-page--sponsors) .team-card, .site-page:not(.site-page--sponsors) .player-card { border: 1px solid var(--border-primary); background: var(--background-secondary); }
+.site-page:not(.site-page--sponsors) .roster-teams .team-grid { grid-template-columns: 1fr; gap: 0; border-top: 1px solid var(--border-primary); }
+.site-page:not(.site-page--sponsors) .roster-teams .team-card { display: grid; grid-template-columns: minmax(92px, 140px) minmax(0, 1fr); border: 0; border-bottom: 1px solid var(--border-primary); }
+.site-page:not(.site-page--sponsors) .roster-teams .team-card__top { min-height: 80px; justify-content: center; border: 0; background: transparent; }
+.site-page:not(.site-page--sponsors) .roster-teams .team-card__body { align-items: center; padding: 14px 18px; border-left: 1px solid var(--border-primary); }
+.site-page:not(.site-page--sponsors) .roster-teams .team-card__body h4 { font-size: 22px; }
+.site-page:not(.site-page--sponsors) .roster-players .player-grid { grid-template-columns: 1fr; gap: 0; border-top: 1px solid var(--border-primary); }
+.site-page:not(.site-page--sponsors) .roster-players .player-card { grid-template-columns: 42px 48px minmax(0, 1fr) auto; padding: 12px; border: 0; border-bottom: 1px solid var(--border-primary); text-align: left; }
+.site-page:not(.site-page--sponsors) .roster-players .player-mini-stats { display: flex; }
+.site-page:not(.site-page--sponsors) .jersey-layout, .site-page:not(.site-page--sponsors) .jersey-detail, .site-page:not(.site-page--sponsors) .jersey-upload-panel, .site-page:not(.site-page--sponsors) .jersey-customizer { border-color: var(--border-primary); background: #111111; }
+.site-page:not(.site-page--sponsors) .jersey-stage { border-radius: 0; }
+.site-page:not(.site-page--sponsors) .auction-section { padding-top: clamp(34px, 5vw, 68px); padding-bottom: clamp(48px, 7vw, 90px); }
+.site-page:not(.site-page--sponsors) .auction-kpis article { border-color: var(--border-primary); border-radius: 0; background: transparent; box-shadow: none; }
+.site-page:not(.site-page--sponsors) :is(.auction-feature-panel, .auction-purse-panel, .auction-pool-panel, .auction-history-panel, .auction-settings-panel) { border: 1px solid var(--border-primary); border-radius: 0; background: var(--background-secondary); box-shadow: none; }
+.site-page:not(.site-page--sponsors) .auction-console :is(input, select) { border-color: #45413A; color: var(--text-primary); background: #101010; }
+.site-page:not(.site-page--sponsors) .auction-table th { color: var(--text-secondary); background: #141414; }
+.site-page:not(.site-page--sponsors) .auction-table td { color: var(--text-primary); border-color: var(--border-primary); }
+.site-page:not(.site-page--sponsors) .auction-table tr:hover td { background: #1A1515; }
+.site-page:not(.site-page--sponsors) .section-heading h1 { font-family: var(--mpl-sport-font); }
+
+@media (max-width: 1080px) {
+  .site-header:not(.site-header--sponsors) .header-inner { width: calc(100% - 40px); }
+  .site-header:not(.site-header--sponsors) .main-nav { gap: 12px; }
+  .site-header:not(.site-header--sponsors) .nav-link { font-size: 10px; letter-spacing: .04em; }
+  .site-header:not(.site-header--sponsors) .header-cta { padding-inline: 10px; font-size: 9px; }
+}
+@media (max-width: 900px) {
+  .site-header:not(.site-header--sponsors) { height: 70px; }
+  .site-header:not(.site-header--sponsors) .main-nav { display: none; }
+  .site-header:not(.site-header--sponsors) .header-cta { margin-left: auto; }
+  .site-header:not(.site-header--sponsors) .mobile-menu { display: inline-flex; align-items: center; justify-content: center; min-width: 44px; min-height: 44px; }
+  .home-brand-hero { width: calc(100% - 40px); }
+  .site-page:not(.site-page--sponsors) .section-shell { width: calc(100% - 40px); }
+}
+@media (max-width: 600px) {
+  .site-page:not(.site-page--sponsors) { padding-bottom: calc(76px + env(safe-area-inset-bottom)); }
+  .site-header:not(.site-header--sponsors) .header-inner { width: calc(100% - 28px); gap: 8px; }
+  .site-header:not(.site-header--sponsors) .brand-emblem { width: 32px; height: 32px; }
+  .site-header:not(.site-header--sponsors) .brand-word { font-size: 15px; }
+  .site-header:not(.site-header--sponsors) .header-cta { min-height: 38px; padding-inline: 9px; font-size: 8px; }
+  .home-brand-hero { width: calc(100% - 24px); min-height: 224px; grid-template-columns: minmax(104px, 37%) minmax(0, 1fr); gap: 12px; padding: 14px 2px; }
+  .home-brand-hero__title { padding-left: 12px; font-size: clamp(27px, 8.2vw, 40px); letter-spacing: -.04em; }
+  .site-page:not(.site-page--sponsors) .section-shell { width: calc(100% - 28px); }
+  .home-team-preview, .home-records, .home-shortcuts { margin-top: 48px; }
+  .site-page:not(.site-page--sponsors) .home-team-preview .team-grid { grid-template-columns: 1fr; gap: 0; border-top: 1px solid var(--border-primary); }
+  .site-page:not(.site-page--sponsors) .home-team-preview .team-card { display: grid; grid-template-columns: 70px minmax(0, 1fr); border: 0; border-bottom: 1px solid var(--border-primary); }
+  .site-page:not(.site-page--sponsors) .home-team-preview .team-card__top { min-height: 70px; justify-content: center; border: 0; background: transparent; }
+  .site-page:not(.site-page--sponsors) .home-team-preview .team-card__body { align-items: center; padding: 12px; border-left: 1px solid var(--border-primary); }
+  .home-records__leaders, .home-shortcuts__grid { grid-template-columns: 1fr; }
+  .home-record-leader:nth-child(odd) { border-right: 0; }
+  .home-shortcut { min-height: 86px; }
+  .tournament-page__masthead, .roster-page__masthead { align-items: flex-start; gap: 18px; }
+  .tournament-page__seal { min-width: 0; padding-left: 12px; }
+  .tournament-grid { grid-template-columns: 1fr; }
+  .registration-top { grid-template-columns: 1fr; }
+  .registration-seal { display: none; }
+  .contact-row { align-items: flex-start; flex-direction: column; gap: 18px; }
+  .site-page:not(.site-page--sponsors) .site-footer { padding: 38px 18px 18px; }
+  .site-page:not(.site-page--sponsors) .footer-main { grid-template-columns: 1fr 1fr; gap: 24px 16px; }
+  .site-page:not(.site-page--sponsors) .footer-mark { display: none; }
+  .site-page:not(.site-page--sponsors) .roster-teams .team-card { grid-template-columns: 70px minmax(0, 1fr); }
+  .site-page:not(.site-page--sponsors) .roster-teams .team-card__body { padding: 12px; }
+  .site-page:not(.site-page--sponsors) .roster-players .player-card { grid-template-columns: 30px 40px minmax(0, 1fr); }
+  .site-page:not(.site-page--sponsors) .roster-players .player-mini-stats { display: none; }
+  .api-notice { left: 12px; right: 12px; bottom: calc(78px + env(safe-area-inset-bottom)); flex-wrap: wrap; }
+}
+@media (max-width: 360px) {
+  .home-brand-hero { grid-template-columns: 1fr; gap: 0; padding-block: 8px 18px; }
+  .home-brand-hero__logo { width: 108px; }
+  .home-brand-hero__title { justify-self: center; align-items: center; padding: 0; border: 0; font-size: 27px; text-align: center; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .home-brand-hero__rotator { animation: none !important; }
+  .site-header:not(.site-header--sponsors) *, .site-page:not(.site-page--sponsors) .home-brand-hero, .site-page:not(.site-page--sponsors) .team-card, .site-page:not(.site-page--sponsors) .player-card { scroll-behavior: auto !important; transition-duration: .01ms !important; }
+}

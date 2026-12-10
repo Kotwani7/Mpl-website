@@ -44,8 +44,8 @@ export default function AuctionRoom() {
       setBasePrice(nextSummary.settings.basePrice);
       if (!selectedTeamId && nextSummary.teams.length) setSelectedTeamId(nextSummary.teams[0].teamId);
       if (nextSummary.currentPlayer) setSoldPrice(Math.max(nextSummary.currentPlayer.basePrice, nextSummary.settings.basePrice));
-    } catch (e) {
-      setError(e.message || 'Unable to load auction data. Start the backend and try again.');
+    } catch {
+      setError('Auction data is temporarily unavailable. Select Refresh to try again.');
     } finally {
       setLoading(false);
     }
@@ -80,7 +80,7 @@ export default function AuctionRoom() {
   const isAdminReady = adminKey.trim().length > 0;
 
   const runAction = async (fn, successMessage) => {
-    if (!isAdminReady) { setError('Enter the organiser key from backend/.env to perform auction actions.'); return; }
+    if (!isAdminReady) { setError('Enter the organiser access key to perform auction actions.'); return; }
     setBusy(true); setError(''); setNotice('');
     try {
       await fn();
@@ -123,13 +123,13 @@ export default function AuctionRoom() {
 
   return <section className="auction-section section-shell" id="auction">
     <div className="auction-intro">
-      <SectionHeading as="h1" eyebrow="THE PLAYER MARKET · SEASON 2" title={<>THE MPL <em>AUCTION ROOM.</em></>} description="A live player auction centre for organisers and teams. Track every nomination, sale, remaining purse and player status in one place." />
+      <SectionHeading as="h1" title={<>The MPL <em>auction room.</em></>} description="A live player auction centre for organisers and teams. Track every nomination, sale, remaining purse and player status in one place." />
       <div className="auction-intro__side"><span className="auction-live-indicator"><i /> {currentSettings?.status?.toUpperCase() || 'CONNECTING'}</span><span className="auction-intro__season">{currentSettings?.season || 'SEASON 2 / 2027'}</span></div>
     </div>
 
     <div className="auction-console">
       <div className="auction-console__top">
-        <div className="auction-console__identity"><div className="auction-console__crest"><Gavel size={24} /></div><div><span className="eyebrow">MAHAKAL PREMIER LEAGUE</span><h3>PLAYER <em>AUCTION.</em></h3></div></div>
+        <div className="auction-console__identity"><div className="auction-console__crest"><Gavel size={24} /></div><div><h3>Player <em>auction.</em></h3></div></div>
         <div className="auction-console__actions">
           <button className="auction-utility-button" onClick={load} disabled={busy}><RefreshCw size={15} /> REFRESH</button>
           <button className={`auction-utility-button ${settingsOpen ? 'is-active' : ''}`} onClick={() => setSettingsOpen((v) => !v)}><Settings2 size={15} /> SETTINGS</button>
@@ -138,7 +138,7 @@ export default function AuctionRoom() {
 
       <div className="auction-admin-bar">
         <div className="auction-admin-copy"><LockKeyhole size={16} /><span><strong>ORGANISER ACCESS</strong><small>Required to nominate, sell and update auction rules.</small></span></div>
-        <label className="auction-key-field"><span>ADMIN KEY</span><input type="password" value={adminKey} onChange={(e) => setAdminKey(e.target.value)} placeholder="Enter key from backend/.env" autoComplete="off" /></label>
+        <label className="auction-key-field"><span>ADMIN KEY</span><input type="password" value={adminKey} onChange={(e) => setAdminKey(e.target.value)} placeholder="Enter organiser access key" autoComplete="off" /></label>
       </div>
 
       {error && <div className="auction-message auction-message--error"><XCircle size={16} /> {error}</div>}

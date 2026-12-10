@@ -102,7 +102,7 @@ function DatabaseConnectionStatus({ connection, health, onRetry }) {
 function Header({ page, onNavigate }) {
   const [open, setOpen] = useState(false);
   const goTo = (path) => { onNavigate(path); setOpen(false); };
-  return <header className="site-header">
+  return <header className={`site-header${page === 'sponsors' ? ' site-header--sponsors' : ''}`}>
     <div className="header-inner">
       <button className="brand-lockup" onClick={() => goTo('/')} aria-label="MPL home">
         <span className="brand-emblem"><span>M</span></span><span className="brand-word">MAHAKAL <b>PREMIER LEAGUE</b></span>
@@ -181,7 +181,7 @@ function MobileNavigation({ page, onNavigate }) {
         <div className="mobile-more-menu__links">{moreLinks.map((item) => <button key={item.id} type="button" onClick={() => goTo(item.path)} aria-current={page === item.id ? 'page' : undefined}>{item.label}<ArrowUpRight size={15} /></button>)}</div>
       </nav>
     </div>}
-    <nav className="mobile-bottom-nav" aria-label="Quick navigation">
+    <nav className={`mobile-bottom-nav${page === 'sponsors' ? ' mobile-bottom-nav--sponsors' : ''}`} aria-label="Quick navigation">
       {quickLinks.map(({ id, label, path, icon: Icon }) => {
         const active = id === 'matches' ? matchesActive : id === 'stats' ? page === 'leaderboards' : page === id;
         return <button key={id} type="button" className={active ? 'is-active' : ''} aria-current={active ? 'page' : undefined} onClick={() => goTo(path)}><Icon size={19} strokeWidth={1.9} /><span>{label}</span></button>;
@@ -225,29 +225,30 @@ function HomePage({ data, onNavigate }) {
   };
   return <div className="scoreboard-home">
     <section className="home-brand-hero" aria-label="Mahakal Premier League">
-      <div className="home-brand-hero__logo" role="img" aria-label="Mahakal Premier League Season 2 logo">
+      <div className="home-brand-hero__logo" role="img" aria-label="MPL season 2 crest">
         <div className="home-brand-hero__rotator">
           <div className="home-brand-hero__stack" aria-hidden="true">
             {Array.from({ length: 60 }, (_, layer) => <img key={layer} src="/assets/mpl-season-2-transparent.png" alt="" style={{ transform: `translateZ(${-layer * 0.55}px)` }} />)}
           </div>
-          <span className="home-brand-hero__caption">MAHAKAL PREMIER LEAGUE · SEASON 02</span>
         </div>
       </div>
+      <h1 className="home-brand-hero__title" aria-label="Mahakal Premier League"><span>MAHAKAL</span><span>PREMIER</span><span>LEAGUE</span></h1>
     </section>
+    <div className="home-partners"><SponsorCarousel sponsors={data.sponsors} compact /></div>
     <section className="home-team-preview section-shell" aria-labelledby="home-teams-title">
-      <header className="home-preview-heading"><span className="eyebrow">THE FRANCHISES</span><h1 id="home-teams-title">Meet the <em>teams.</em></h1></header>
+      <header className="home-preview-heading"><h2 id="home-teams-title">Meet the <em>teams.</em></h2></header>
       {data.teams.length ? <TeamCards teams={data.teams} /> : <p className="empty-state">Teams will appear here when league data is available.</p>}
     </section>
     <HomeRecords players={data.players} teams={data.teams} onNavigate={onNavigate} />
     <section className="home-shortcuts section-shell" aria-labelledby="home-shortcuts-title">
-      <div className="home-shortcuts__heading"><span className="eyebrow">THE LEAGUE, AT A GLANCE</span><h2 id="home-shortcuts-title">Pick your <em>next stop.</em></h2></div>
+      <div className="home-shortcuts__heading"><h2 id="home-shortcuts-title">Explore the league.</h2></div>
       <nav className="home-shortcuts__grid" aria-label="Explore MPL pages">{homeDestinations.map(({ path, number, title, description, label, icon: Icon, art }) => <a key={path} className={`home-shortcut home-shortcut--${art}`} href={path} onClick={(event) => followLink(event, path)}>
         <span className="home-shortcut__index">{number}</span><span className="home-shortcut__icon"><Icon size={20} strokeWidth={1.8} aria-hidden="true" /></span>
         <span className="home-shortcut__copy"><strong>{title}</strong><small>{description}</small></span><ArrowUpRight className="home-shortcut__arrow" size={16} aria-hidden="true" />
       </a>)}</nav>
     </section>
-    <div className="home-partners"><SponsorCarousel sponsors={data.sponsors} compact /></div>
     <MatchTicker matches={data.matches} onNavigate={onNavigate} />
+    <Footer site={data.site} onNavigate={onNavigate} />
   </div>;
 }
 
@@ -273,7 +274,7 @@ function HomeRecords({ players = [], teams = [], onNavigate }) {
   };
 
   return <section className="home-records section-shell" aria-labelledby="home-records-title">
-    <header className="home-records__heading"><div><span className="eyebrow">SEASON 1 · SCORECARD ARCHIVE</span><h2 id="home-records-title">Leaderboard <em>highlights.</em></h2></div><button type="button" onClick={() => onNavigate('/leaderboards')}>FULL LEADERBOARDS <ArrowUpRight size={15} /></button></header>
+    <header className="home-records__heading"><div><h2 id="home-records-title">Season 1 leaderboard <em>highlights.</em></h2></div><button type="button" onClick={() => onNavigate('/leaderboards')}>FULL LEADERBOARDS <ArrowUpRight size={15} /></button></header>
     <section className="home-records__leaders" aria-label="Top season leaders">
       {leaders.map(({ label, player, stat, unit }) => player ? renderLeader(player, label, player[stat], unit) : <article className="home-record-leader home-record-leader--unavailable" key={label}><span className="home-record-leader__category">{label}</span><span className="home-record-leader__identity"><strong>To be announced</strong><small>Verified records are not available yet</small></span><span className="home-record-leader__value">—</span></article>)}
     </section>
@@ -421,7 +422,7 @@ function Leaderboards({ teams, tournaments = [] }) {
     : <>{player.value}<small>{metric === 'mvp' ? 'MVP' : selectedMetric?.unit}</small></>;
 
   return <section className="leaderboard-section section-shell" id="leaderboards">
-    <SectionHeading as="h1" eyebrow="NUMBERS NEVER LIE" title={<>BUILT ON <em>PERFORMANCE.</em></>} description="Verified individual records, calculated from match-by-match batting and bowling performances." />
+    <SectionHeading as="h1" title={<>Built on <em>performance.</em></>} description="Verified individual records, calculated from match-by-match batting and bowling performances." />
     <div className="leaderboard-panel">
       <div className="leaderboard-panel__head"><div className="leaderboard-selects"><div className="format-pills"><button className={format === 'overall' ? 'is-selected' : ''} onClick={() => setFormat('overall')}>OVERALL</button><button className={format === 'ground' ? 'is-selected' : ''} onClick={() => setFormat('ground')}>OPEN GROUND</button><button className={format === 'turf' ? 'is-selected' : ''} onClick={() => setFormat('turf')}>TURF</button></div><label className="leaderboard-season">SEASON<select value={season} onChange={(event) => setSeason(event.target.value)}><option value="overall">ALL SEASONS</option>{seasonOptions.map((item) => <option value={item.season} key={item.season}>{item.season}</option>)}</select></label></div><span className="leaderboard-updated"><Activity size={14} /> MATCH-DERIVED RECORDS</span></div>
       <div className="metric-tabs">{metrics.map(({ id, label, icon: Icon }) => <button key={id} className={metric === id ? 'metric-tab is-selected' : 'metric-tab'} onClick={() => setMetric(id)}><Icon size={17} /><span>{label}</span></button>)}</div>
@@ -568,7 +569,7 @@ export default function App() {
   return <>
     <Header page={page} onNavigate={navigate} />
     {page !== 'home' && page !== 'sponsors' && <MatchTicker matches={data.matches} onNavigate={navigate} />}
-    <DatabaseConnectionStatus connection={connection} health={health} onRetry={retry} />
+    {page === 'sponsors' && <DatabaseConnectionStatus connection={connection} health={health} onRetry={retry} />}
     <main className={`site-page site-page--${page}`}>
       {page === 'home' ? <HomePage data={data} onNavigate={navigate} /> : <>
         {page === 'tournaments' && <section className="tournament-page section-shell"><header className="tournament-page__masthead"><div><span className="eyebrow">THE SEASON GUIDE · TWO FORMATS</span><h1>Choose your <em>ground.</em></h1><p>Pick the kind of cricket you want to play. Each format keeps its own fixtures, records and season table.</p></div><div className="tournament-page__seal"><Trophy size={28} /><strong>01<br /><small>LEAGUE</small></strong><span>·</span><strong>02<br /><small>FORMATS</small></strong></div></header><TournamentCards tournaments={data.tournaments} registrationOpen={data.site?.registrationOpen} onNavigate={navigate} /></section>}
@@ -584,7 +585,7 @@ export default function App() {
       </>}
     </main>
     <MobileNavigation page={page} onNavigate={navigate} />
-    {error && <div className="api-notice" role="status"><span className="api-notice__dot" /> API connection issue: {error} <small>Start the backend to load live league data.</small></div>}
+    {error && <div className="api-notice" role="alert"><span className="api-notice__dot" /><span>Live league information is temporarily unavailable.</span><button type="button" onClick={retry}>Try again</button></div>}
     {showTop && <button className="back-to-top" onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })} aria-label="Back to top"><ChevronLeft size={18} /></button>}
   </>;
 }
