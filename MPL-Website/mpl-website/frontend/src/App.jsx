@@ -19,7 +19,8 @@ const metrics = [
   { id: 'mostFours', label: 'Most Fours', short: 'FOURS', icon: Target, unit: 'fours' },
   { id: 'highestIndividualScore', label: 'Highest Score', short: 'HIGH SCORE', icon: Award, unit: 'runs' },
   { id: 'bestBowlingFigures', label: 'Best Bowling', short: 'BEST BOWLING', icon: Shield, unit: 'wickets' },
-  { id: 'mvp', label: 'MVP', short: 'MVP', icon: Award, unit: 'awards' }
+  { id: 'mvp', label: 'MVP Points', short: 'MVP PTS', icon: Award, unit: 'pts' },
+  { id: 'fielding', label: 'Fielding Points', short: 'FIELDING', icon: Shield, unit: 'pts' }
 ];
 const navItems = [
   { id: 'home', path: '/', label: 'Home' },
@@ -105,7 +106,7 @@ function Header({ page, onNavigate }) {
   return <header className={`site-header${page === 'sponsors' ? ' site-header--sponsors' : ''}`}>
     <div className="header-inner">
       <button className="brand-lockup" onClick={() => goTo('/')} aria-label="MPL home">
-        <span className="brand-emblem"><span>M</span></span><span className="brand-word">MAHAKAL <b>PREMIER LEAGUE</b></span>
+        <span className="brand-emblem"><img src="/assets/mpl-season-2-transparent.png" alt="" aria-hidden="true" /></span><span className="brand-word">MAHAKAL <b>PREMIER LEAGUE</b></span>
       </button>
       <nav id="primary-navigation" aria-label="Primary navigation" className={`main-nav ${open ? 'main-nav--open' : ''}`}>
         {navItems.map((item) => <button key={item.id} aria-current={page === item.id ? 'page' : undefined} className={page === item.id ? 'nav-link is-active' : 'nav-link'} onClick={() => goTo(item.path)}>{item.label}</button>)}
@@ -208,13 +209,13 @@ function TournamentCards({ tournaments = [], onNavigate, registrationOpen = true
 }
 
 const homeDestinations = [
-  { path: '/tournaments', number: '01', title: 'Tournament', description: 'Choose Ground or Turf and find the season details for each format.', label: 'THE SEASON GUIDE', icon: Trophy, art: 'tournament' },
-  { path: '/leaderboards', number: '02', title: 'Leaderboards', description: 'Compare verified batting, bowling and MVP performances.', label: 'PLAYER RECORDS', icon: BarChart3, art: 'leaderboards' },
-  { path: '/teams', number: '03', title: 'Teams', description: 'Explore team lineups across the league.', label: 'THE MPL TEAMS', icon: Users, art: 'teams' },
-  { path: '/players', number: '04', title: 'Players', description: 'Browse player profiles and season records.', label: 'PLAYER DIRECTORY', icon: Users, art: 'teams' },
-  { path: '/jerseys', number: '05', title: '3D Jerseys', description: 'Inspect the official kits in an interactive 3D product viewer.', label: 'THE KIT ROOM', icon: Shirt, art: 'jerseys' },
-  { path: '/auction', number: '06', title: 'Player Auction', description: 'View the player pool, team purses and auction results.', label: 'THE AUCTION ROOM', icon: Gavel, art: 'auction' },
-  { path: '/register', number: '07', title: 'Player Registration', description: 'Choose a format and send your player registration to MPL.', label: 'JOIN THE LEAGUE', icon: UserPlus, art: 'register' }
+  { path: '/tournaments', number: '01', title: 'Tournament', description: 'Choose a format. See fixtures, results and the table.', label: 'THE SEASON GUIDE', icon: Trophy, art: 'tournament' },
+  { path: '/leaderboards', number: '02', title: 'Leaderboards', description: 'Track runs, wickets, MVP points and fielding.', label: 'PLAYER RECORDS', icon: BarChart3, art: 'leaderboards' },
+  { path: '/teams', number: '03', title: 'Teams', description: 'Meet the squads and find your side.', label: 'THE MPL TEAMS', icon: Users, art: 'teams' },
+  { path: '/players', number: '04', title: 'Players', description: 'Browse player profiles and season stats.', label: 'PLAYER DIRECTORY', icon: Users, art: 'teams' },
+  { path: '/jerseys', number: '05', title: '3D Jerseys', description: 'Explore every official kit in 3D.', label: 'THE KIT ROOM', icon: Shirt, art: 'jerseys' },
+  { path: '/auction', number: '06', title: 'Player Auction', description: 'Follow the player pool, bids and team purses.', label: 'THE AUCTION ROOM', icon: Gavel, art: 'auction' },
+  { path: '/register', number: '07', title: 'Player Registration', description: 'Choose Ground or Turf and register to play.', label: 'JOIN THE LEAGUE', icon: UserPlus, art: 'register' }
 ];
 
 function HomePage({ data, onNavigate }) {
@@ -223,27 +224,40 @@ function HomePage({ data, onNavigate }) {
     event.preventDefault();
     onNavigate(path);
   };
+  const latestTournament = [...data.tournaments].sort((a, b) => Number(b.year || 0) - Number(a.year || 0))[0];
+  const seasonLabel = latestTournament ? `${latestTournament.season} · ${latestTournament.year}` : 'SEASON TO BE ANNOUNCED';
   return <div className="scoreboard-home">
     <section className="home-brand-hero" aria-label="Mahakal Premier League">
-      <div className="home-brand-hero__logo" role="img" aria-label="MPL season 2 crest">
-        <div className="home-brand-hero__rotator">
-          <div className="home-brand-hero__stack" aria-hidden="true">
-            {Array.from({ length: 60 }, (_, layer) => <img key={layer} src="/assets/mpl-season-2-transparent.png" alt="" style={{ transform: `translateZ(${-layer * 0.55}px)` }} />)}
-          </div>
+      <span className="reference-page-label" aria-hidden="true">HOME</span>
+      <div className="home-brand-hero__copy">
+        <span className="eyebrow">{seasonLabel}</span>
+        <h1 className="home-brand-hero__title" aria-label="Mahakal Premier League"><span>MAHAKAL</span><span>PREMIER</span><span>LEAGUE</span></h1>
+        <p>{data.site?.tagline || 'One league. Two formats. Unlimited passion.'}</p>
+        <div className="home-brand-hero__actions">
+          <button className="button--gold" type="button" onClick={() => onNavigate('/tournaments')}>VIEW MATCHES <ArrowRight size={15} /></button>
+          <button className="button--ghost" type="button" onClick={() => onNavigate('/leaderboards')}>LEADERBOARD</button>
         </div>
       </div>
-      <h1 className="home-brand-hero__title" aria-label="Mahakal Premier League"><span>MAHAKAL</span><span>PREMIER</span><span>LEAGUE</span></h1>
+      <div className="home-brand-hero__logo">
+        <img src="/assets/mpl-season-2-transparent.png" alt="Mahakal Premier League crest" />
+      </div>
     </section>
-    <div className="home-partners"><SponsorCarousel sponsors={data.sponsors} compact /></div>
+    <div className="home-dashboard-overview section-shell">
+      <div className="home-partners"><SponsorCarousel sponsors={data.sponsors} compact /></div>
+      <HomeSeasonStats matches={data.matches} teams={data.teams} players={data.players} />
+    </div>
     <section className="home-team-preview section-shell" aria-labelledby="home-teams-title">
-      <header className="home-preview-heading"><h2 id="home-teams-title">Meet the <em>teams.</em></h2></header>
-      {data.teams.length ? <TeamCards teams={data.teams} /> : <p className="empty-state">Teams will appear here when league data is available.</p>}
+      <header className="home-preview-heading"><h2 id="home-teams-title">Meet the <em>teams.</em></h2><button type="button" onClick={() => onNavigate('/teams')}>VIEW ALL TEAMS <ArrowRight size={14} /></button></header>
+      {data.teams.length ? <HomeTeamColumns teams={data.teams} onNavigate={onNavigate} /> : <p className="empty-state">Teams will appear here when league data is available.</p>}
     </section>
-    <HomeRecords players={data.players} teams={data.teams} onNavigate={onNavigate} />
+    <div className="home-dashboard-lower section-shell">
+      <HomeRecords players={data.players} teams={data.teams} onNavigate={onNavigate} />
+      <HomeMatchCenter matches={data.matches} onNavigate={onNavigate} />
+    </div>
     <section className="home-shortcuts section-shell" aria-labelledby="home-shortcuts-title">
       <div className="home-shortcuts__heading"><h2 id="home-shortcuts-title">Explore the league.</h2></div>
       <nav className="home-shortcuts__grid" aria-label="Explore MPL pages">{homeDestinations.map(({ path, number, title, description, label, icon: Icon, art }) => <a key={path} className={`home-shortcut home-shortcut--${art}`} href={path} onClick={(event) => followLink(event, path)}>
-        <span className="home-shortcut__index">{number}</span><span className="home-shortcut__icon"><Icon size={20} strokeWidth={1.8} aria-hidden="true" /></span>
+        <span className="home-shortcut__index">{number}</span><span className="home-shortcut__icon home-shortcut__icon--3d"><Icon size={20} strokeWidth={1.8} aria-hidden="true" /></span>
         <span className="home-shortcut__copy"><strong>{title}</strong><small>{description}</small></span><ArrowUpRight className="home-shortcut__arrow" size={16} aria-hidden="true" />
       </a>)}</nav>
     </section>
@@ -252,32 +266,90 @@ function HomePage({ data, onNavigate }) {
   </div>;
 }
 
+function HomeSportIcon({ icon: Icon, kind, tone = 'copper', small = false }) {
+  return <span className={`raised-icon raised-icon--${tone}${small ? ' raised-icon--small' : ''}`} aria-hidden="true">
+    {kind ? <SportGlyph kind={kind} /> : Icon ? <Icon size={small ? 13 : 17} strokeWidth={2.1} /> : null}
+  </span>;
+}
+
+function SportGlyph({ kind }) {
+  if (kind === 'bat') return <svg viewBox="0 0 48 48" focusable="false"><g transform="rotate(36 24 24)"><path d="M20 4a4 4 0 0 1 8 0v8l7 5v19a8 8 0 0 1-8 8h-6a8 8 0 0 1-8-8V17l7-5V4Z" fill="currentColor" /><path d="M20 5h8M15 19h18M17 35h14" fill="none" stroke="rgba(255,255,255,.58)" strokeLinecap="round" strokeWidth="1.5" /></g></svg>;
+  if (kind === 'wickets') return <svg viewBox="0 0 48 48" focusable="false"><path d="M11 12h26v4H11z" fill="currentColor" /><rect x="12" y="16" width="6" height="25" rx="2" fill="currentColor" /><rect x="21" y="16" width="6" height="25" rx="2" fill="currentColor" /><rect x="30" y="16" width="6" height="25" rx="2" fill="currentColor" /><path d="M14 20v16M23 20v16M32 20v16" stroke="rgba(255,255,255,.52)" strokeLinecap="round" strokeWidth="1.3" /></svg>;
+  if (kind === 'ball') return <svg viewBox="0 0 48 48" focusable="false"><circle cx="24" cy="24" r="17" fill="currentColor" /><path d="M14 10c8 5 13 15 20 28M10 18c9 3 18 2 28-3" fill="none" stroke="rgba(11,21,34,.78)" strokeLinecap="round" strokeWidth="2.3" /><path d="M16 13l2 1m1 3 2 1m1 3 2 1m1 3 2 1m1 3 2 1m1 3 2 1" stroke="#ECEAE3" strokeLinecap="round" strokeWidth="1.35" /></svg>;
+  return null;
+}
+
+function HomeTeamColumns({ teams = [], onNavigate }) {
+  const columns = [
+    { id: 'ground', title: 'GROUND TEAMS', detail: 'Open-ground format', icon: MapPin, tone: 'copper', teams: teams.filter((team) => team.type === 'ground' || team.type === 'both') },
+    { id: 'turf', title: 'TURF TEAMS', detail: 'Turf format', icon: Target, tone: 'jade', teams: teams.filter((team) => team.type === 'turf' || team.type === 'both') }
+  ];
+  return <div className="home-team-columns">{columns.map(({ id, title, detail, icon, tone, teams: formatTeams }) => <section className={`home-team-column home-team-column--${id}`} aria-label={title} key={id}>
+    <header className="home-team-column__head"><HomeSportIcon icon={icon} tone={tone} /><span className="home-team-column__title"><strong>{title}</strong><small>{formatTeams.length} {formatTeams.length === 1 ? 'team' : 'teams'} · {detail}</small></span><span className="home-team-column__hint">SWIPE <ArrowRight size={13} aria-hidden="true" /></span></header>
+    {formatTeams.length ? <div className="home-team-column__rail" role="region" aria-label={`${title}, swipe or scroll horizontally`} tabIndex={0}><TeamCards teams={formatTeams} /></div> : <div className="home-team-column__empty"><HomeSportIcon icon={Shield} tone={tone} /><span><strong>NO {id.toUpperCase()} TEAMS LISTED</strong><small>{detail} team records are not available yet.</small></span><button type="button" onClick={() => onNavigate(id === 'ground' ? '/ground' : '/turf')}>EXPLORE FORMAT <ArrowRight size={12} /></button></div>}
+  </section>)}</div>;
+}
+
+function HomeSeasonStats({ matches = [], teams = [], players = [] }) {
+  const leadingRunScorer = [...players].sort((a, b) => Number(b.runs || 0) - Number(a.runs || 0))[0];
+  const leadingWicketTaker = [...players].sort((a, b) => Number(b.wickets || 0) - Number(a.wickets || 0))[0];
+  const stats = [
+    { label: 'MATCHES', value: matches.length || '—', icon: CalendarDays, tone: 'copper' },
+    { label: 'TEAMS', value: teams.length || '—', icon: Users, tone: 'jade' },
+    { label: 'PLAYERS', value: players.length || '—', icon: Users, tone: 'copper' },
+    { label: 'TOP RUNS', value: Number(leadingRunScorer?.runs) > 0 ? Number(leadingRunScorer.runs).toLocaleString('en-IN') : '—', kind: 'bat', tone: 'copper' },
+    { label: 'TOP WICKETS', value: Number(leadingWicketTaker?.wickets) > 0 ? Number(leadingWicketTaker.wickets).toLocaleString('en-IN') : '—', kind: 'wickets', tone: 'jade' }
+  ];
+  return <section className="home-season-stats" aria-labelledby="home-season-stats-title">
+    <h2 id="home-season-stats-title">SEASON AT A GLANCE</h2>
+    <div className="home-season-stats__grid">{stats.map(({ label, value, icon, kind, tone }) => <article key={label}>
+      <HomeSportIcon icon={icon} kind={kind} tone={tone} /><strong>{value}</strong><span>{label}</span>
+    </article>)}</div>
+  </section>;
+}
+
 function HomeRecords({ players = [], teams = [], onNavigate }) {
   const teamById = new Map(teams.map((team) => [team.id, team]));
   const topBy = (stat) => [...players].filter((player) => Number(player[stat]) > 0 && (stat !== 'mvp' || player.mvpRecorded)).sort((a, b) => Number(b[stat]) - Number(a[stat]) || a.name.localeCompare(b.name))[0];
   const leaders = [
-    { label: 'MOST RUNS', player: topBy('runs'), stat: 'runs', unit: 'RUNS' },
-    { label: 'MOST WICKETS', player: topBy('wickets'), stat: 'wickets', unit: 'WKTS' },
-    { label: 'MVP', player: topBy('mvp'), stat: 'mvp', unit: 'AWARDS' },
-    { label: 'BEST FIELDER', player: null, stat: '', unit: '' }
+    { label: 'MOST RUNS', player: topBy('runs'), stat: 'runs', unit: 'RUNS', kind: 'bat' },
+    { label: 'MOST WICKETS', player: topBy('wickets'), stat: 'wickets', unit: 'WKTS', kind: 'wickets' },
+    { label: 'MVP POINTS', player: topBy('mvpPoints'), stat: 'mvpPoints', unit: 'PTS', icon: Trophy },
+    { label: 'BEST FIELDER', player: topBy('fieldingPoints'), stat: 'fieldingPoints', unit: 'PTS', kind: 'ball' }
   ];
-  const renderLeader = (player, label, value, unit) => {
+  const renderLeader = (player, label, value, unit, { icon, kind }) => {
     if (!player) return null;
     const team = teamById.get(player.teamId);
     const initials = player.name.split(' ').map((part) => part[0]).join('').slice(0, 2);
     return <article className="home-record-leader" key={label}>
-      <span className="home-record-leader__category">{label}</span>
+      <span className="home-record-leader__category"><HomeSportIcon icon={icon} kind={kind} small />{label}</span>
       {player.profileImage ? <img className="home-record-leader__portrait" src={player.profileImage} alt="" loading="lazy" /> : <span className="home-record-leader__initials" aria-hidden="true">{initials}</span>}
-      <span className="home-record-leader__identity"><strong>{player.name}</strong><small>{team?.name || 'MPL player'} · {player.role || 'Player'}</small></span>
+      <span className="home-record-leader__identity"><strong>{player.name}</strong><small>{label === 'BEST FIELDER' ? `${player.catches || 0} catches · ${player.runOuts || 0} run-outs · ${player.stumpings || 0} stumpings` : `${team?.name || 'MPL player'} · ${player.role || 'Player'}`}</small></span>
       <span className="home-record-leader__value">{Number(value).toLocaleString('en-IN')}<small>{unit}</small></span>
     </article>;
   };
 
   return <section className="home-records section-shell" aria-labelledby="home-records-title">
-    <header className="home-records__heading"><div><h2 id="home-records-title">Season 1 leaderboard <em>highlights.</em></h2></div><button type="button" onClick={() => onNavigate('/leaderboards')}>FULL LEADERBOARDS <ArrowUpRight size={15} /></button></header>
+    <header className="home-records__heading"><div><h2 id="home-records-title">LEADERBOARD <em>HIGHLIGHTS</em></h2></div><button type="button" onClick={() => onNavigate('/leaderboards')}>VIEW FULL LEADERBOARD <ArrowUpRight size={15} /></button></header>
     <section className="home-records__leaders" aria-label="Top season leaders">
-      {leaders.map(({ label, player, stat, unit }) => player ? renderLeader(player, label, player[stat], unit) : <article className="home-record-leader home-record-leader--unavailable" key={label}><span className="home-record-leader__category">{label}</span><span className="home-record-leader__identity"><strong>To be announced</strong><small>Verified records are not available yet</small></span><span className="home-record-leader__value">—</span></article>)}
+      {leaders.map(({ label, player, stat, unit, icon, kind }) => player ? renderLeader(player, label, player[stat], unit, { icon, kind }) : <article className="home-record-leader home-record-leader--unavailable" key={label}><span className="home-record-leader__category"><HomeSportIcon icon={icon} kind={kind} small />{label}</span><span className="home-record-leader__identity"><strong>To be announced</strong><small>Verified records are not available yet</small></span><span className="home-record-leader__value">—</span></article>)}
     </section>
+  </section>;
+}
+
+function HomeMatchCenter({ matches = [], onNavigate }) {
+  const match = newestFirst(matches)[0];
+  return <section className="home-match-center" aria-labelledby="home-match-center-title">
+    <header className="home-match-center__heading"><h2 id="home-match-center-title">MATCH CENTER</h2><button type="button" onClick={() => onNavigate('/turf')}>VIEW MATCHES <ArrowUpRight size={14} /></button></header>
+    {match ? <article className="home-match-card">
+      <div className="home-match-card__meta"><span>MATCH {String(match.matchNo).padStart(2, '0')}</span><span>{match.status === 'completed' ? 'RESULT' : match.status === 'live' ? 'LIVE' : 'FIXTURE'}</span></div>
+      <div className="home-match-card__teams">
+        <div><span className="team-mini-mark" style={{ '--team-color': match.teamA?.color }}>{match.teamA?.shortName || 'TBD'}</span><strong>{match.teamA?.name || 'Team TBA'}</strong><small>{match.scoreA || '—'}</small></div>
+        <span className="home-match-card__versus">VS</span>
+        <div><span className="team-mini-mark" style={{ '--team-color': match.teamB?.color }}>{match.teamB?.shortName || 'TBD'}</span><strong>{match.teamB?.name || 'Team TBA'}</strong><small>{match.scoreB || '—'}</small></div>
+      </div>
+      <div className="home-match-card__details"><span>{match.date || 'Date TBA'} · {match.time || 'Time TBA'}</span><span>{match.venue || 'Venue TBA'}</span></div>
+    </article> : <p className="empty-state">Match fixtures and scores will appear here when available.</p>}
   </section>;
 }
 
@@ -419,30 +491,34 @@ function Leaderboards({ teams, tournaments = [] }) {
   const visible = showAll ? ranked : ranked.slice(0, 10);
   const metricValue = (player) => metric === 'bestBowlingFigures'
     ? <>{player.value}/{player.runsConceded}<small> · {player.overs} ov</small></>
-    : <>{player.value}<small>{metric === 'mvp' ? 'MVP' : selectedMetric?.unit}</small></>;
+    : <>{player.value}<small>{selectedMetric?.unit}</small></>;
 
   return <section className="leaderboard-section section-shell" id="leaderboards">
-    <SectionHeading as="h1" title={<>Built on <em>performance.</em></>} description="Verified individual records, calculated from match-by-match batting and bowling performances." />
+    <div className="leaderboard-hero">
+      <span className="reference-page-label" aria-hidden="true">LEADERBOARD</span>
+      <SectionHeading as="h1" title={<>Built on <em>performance.</em></>} description="Match-derived records, with MVP and fielding points calculated from scorecard details." />
+    </div>
     <div className="leaderboard-panel">
       <div className="leaderboard-panel__head"><div className="leaderboard-selects"><div className="format-pills"><button className={format === 'overall' ? 'is-selected' : ''} onClick={() => setFormat('overall')}>OVERALL</button><button className={format === 'ground' ? 'is-selected' : ''} onClick={() => setFormat('ground')}>OPEN GROUND</button><button className={format === 'turf' ? 'is-selected' : ''} onClick={() => setFormat('turf')}>TURF</button></div><label className="leaderboard-season">SEASON<select value={season} onChange={(event) => setSeason(event.target.value)}><option value="overall">ALL SEASONS</option>{seasonOptions.map((item) => <option value={item.season} key={item.season}>{item.season}</option>)}</select></label></div><span className="leaderboard-updated"><Activity size={14} /> MATCH-DERIVED RECORDS</span></div>
       <div className="metric-tabs">{metrics.map(({ id, label, icon: Icon }) => <button key={id} className={metric === id ? 'metric-tab is-selected' : 'metric-tab'} onClick={() => setMetric(id)}><Icon size={17} /><span>{label}</span></button>)}</div>
-      {!loading && !error && ranked[0] && <article className="leaderboard-feature"><span className="leaderboard-feature__badge"><Award size={16} /> NUMBER ONE · {selectedMetric?.short}</span><span className="leaderboard-feature__value">{metricValue(ranked[0])}</span><h3>{ranked[0].name}</h3><p>{teamMap.get(ranked[0].teamId)?.name || 'MPL player'} · {ranked[0].role || 'Player'} · {ranked[0].matches || 0} matches</p></article>}
-      <div className="leaderboard-table-head"><span>RANK / PLAYER</span><span>TEAM</span><span>{selectedMetric?.short || 'STAT'}</span></div>
+      <div className="leaderboard-table-title"><div><Trophy size={19} aria-hidden="true" /><h2>{selectedMetric?.label || 'PLAYER'} LEADERBOARD</h2></div><span>{ranked.length && !loading ? `${ranked.length} PLAYERS` : 'VERIFIED RECORDS'} · {season === 'overall' ? 'ALL SEASONS' : season}</span></div>
+      <div className="leaderboard-table-head"><span>RANK / PLAYER</span><span>TEAM</span><span>MATCHES</span><span>{selectedMetric?.short || 'STAT'}</span></div>
       <div className="leaderboard-rows">{loading ? <div className="empty-state">Loading verified records…</div> : error ? <div className="empty-state" role="alert">{error}</div> : <>
-        {visible.slice(1).map((player, index) => {
-          const rank = index + 2;
+        {visible.map((player, index) => {
+          const rank = index + 1;
           const team = player.team || teamMap.get(player.teamId);
           const initials = String(player.name || '').trim().split(/\s+/).map((name) => name[0]).join('').slice(0, 2);
           return <div className={`leaderboard-row leaderboard-row--rank-${rank} ${rank < 4 ? 'leaderboard-row--podium' : ''}`} key={player.id}>
-            <div className="leader-player"><span className="leader-rank">{String(rank).padStart(2, '0')}</span><span className="leader-avatar" style={{ '--team-color': team?.color || '#e11d2e' }}>{initials}</span><span><strong>{player.name}</strong><small>{player.role || 'Player'} · {player.matches || 0} matches</small></span></div>
+            <div className="leader-player"><span className="leader-rank">{String(rank).padStart(2, '0')}</span><span className="leader-avatar" style={{ '--team-color': team?.color || '#e11d2e' }}>{initials}</span><span><strong>{player.name}</strong><small>{metric === 'fielding' ? `${player.catches} catches · ${player.runOuts} run-outs · ${player.stumpings} stumpings` : `${player.role || 'Player'} · ${player.matches || 0} matches`}</small></span></div>
             <div className="leader-team"><i style={{ background: team?.color || '#e11d2e' }} />{team?.name || 'MPL'}</div>
+            <span className="leader-matches">{player.matches ?? '—'}</span>
             <strong className="leader-value">{metricValue(player)}</strong>
           </div>;
         })}
-        {ranked.length === 0 && <div className="empty-state">{metric === 'mvp' ? 'No verified MVP awards have been recorded for this filter.' : `No verified ${selectedMetric?.label.toLowerCase() || 'performance'} records are available for this filter.`}</div>}
+        {ranked.length === 0 && <div className="empty-state">{metric === 'mvp' ? 'No scorecard data is available to calculate MVP points for this filter.' : metric === 'fielding' ? 'No verified catches, run-outs or stumpings are available for this filter.' : `No verified ${selectedMetric?.label.toLowerCase() || 'performance'} records are available for this filter.`}</div>}
       </>}</div>
       {ranked.length > 10 && !loading && !error && <button className="view-more leaderboard-more" type="button" onClick={() => setShowAll((value) => !value)}>{showAll ? 'SHOW LESS' : `SHOW MORE · ${ranked.length - 10} PLAYERS`} <ChevronDown size={15} className={showAll ? 'rotate-up' : ''} /></button>}
-      <div className="leaderboard-foot"><span><Medal size={16} /> {showAll ? `ALL ${ranked.length} VALID RECORDS` : `TOP ${Math.min(10, ranked.length)} PERFORMERS`}</span><span>MVP results appear only after awards are verified by an organiser.</span></div>
+      <div className="leaderboard-foot"><span><Medal size={16} /> {showAll ? `ALL ${ranked.length} VALID RECORDS` : `TOP ${Math.min(10, ranked.length)} PERFORMERS`}</span><span>{metric === 'mvp' ? 'Runs ×1 · Fours ×7 · Sixes ×9 · Wickets ×25 · Maidens ×10' : metric === 'fielding' ? 'Catches + run-out participants + stumpings · 1 point each' : 'Records are calculated from verified match scorecards.'}</span></div>
     </div>
   </section>;
 }
@@ -544,7 +620,7 @@ function CheckMark() { return <span className="check-mark">✓</span>; }
 
 function Footer({ site, onNavigate }) {
   const navigate = (event, path) => { if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return; event.preventDefault(); onNavigate(path); };
-  return <footer className="site-footer"><div className="footer-main"><div className="footer-brand"><div className="brand-lockup brand-lockup--footer"><span className="brand-emblem"><span>M</span></span><span className="brand-word">MAHAKAL <b>PREMIER LEAGUE</b></span></div><p>{site?.tagline || 'One league. Two formats. Unlimited passion.'}</p></div><div className="footer-nav"><span>EXPLORE</span><a href="/tournaments" onClick={(event) => navigate(event, '/tournaments')}>Tournament</a><a href="/teams" onClick={(event) => navigate(event, '/teams')}>Teams</a><a href="/players" onClick={(event) => navigate(event, '/players')}>Players</a><a href="/leaderboards" onClick={(event) => navigate(event, '/leaderboards')}>Leaderboards</a><a href="/sponsors" onClick={(event) => navigate(event, '/sponsors')}>Sponsors</a><a href="/auction" onClick={(event) => navigate(event, '/auction')}>Player auction</a><a href="/jerseys" onClick={(event) => navigate(event, '/jerseys')}>3D jerseys</a></div><div className="footer-nav"><span>CONTACT</span>{site?.contactEmail ? <a href={`mailto:${site.contactEmail}`}>{site.contactEmail}</a> : <span>Contact email to be announced</span>}{site?.contactPhone ? <a href={`tel:${site.contactPhone}`}>{site.contactPhone}</a> : <span>Contact number to be announced</span>}</div><div className="footer-mark"><img src="/assets/mpl-season-2-transparent.png" alt="MPL season 2 crest" /></div></div><div className="footer-bottom"><span>© {new Date().getFullYear()} MAHAKAL PREMIER LEAGUE. ALL RIGHTS RESERVED.</span><span>BUILT FOR THE LOVE OF THE GAME.</span></div></footer>;
+  return <footer className="site-footer"><div className="footer-main"><div className="footer-brand"><div className="brand-lockup brand-lockup--footer"><span className="brand-emblem"><img src="/assets/mpl-season-2-transparent.png" alt="" aria-hidden="true" /></span><span className="brand-word">MAHAKAL <b>PREMIER LEAGUE</b></span></div><p>{site?.tagline || 'One league. Two formats. Unlimited passion.'}</p></div><div className="footer-nav"><span>EXPLORE</span><a href="/tournaments" onClick={(event) => navigate(event, '/tournaments')}>Tournament</a><a href="/teams" onClick={(event) => navigate(event, '/teams')}>Teams</a><a href="/players" onClick={(event) => navigate(event, '/players')}>Players</a><a href="/leaderboards" onClick={(event) => navigate(event, '/leaderboards')}>Leaderboards</a><a href="/sponsors" onClick={(event) => navigate(event, '/sponsors')}>Sponsors</a><a href="/auction" onClick={(event) => navigate(event, '/auction')}>Player auction</a><a href="/jerseys" onClick={(event) => navigate(event, '/jerseys')}>3D jerseys</a></div><div className="footer-nav"><span>CONTACT</span>{site?.contactEmail ? <a href={`mailto:${site.contactEmail}`}>{site.contactEmail}</a> : <span>Contact email to be announced</span>}{site?.contactPhone ? <a href={`tel:${site.contactPhone}`}>{site.contactPhone}</a> : <span>Contact number to be announced</span>}</div><div className="footer-mark"><img src="/assets/mpl-season-2-transparent.png" alt="MPL season 2 crest" /></div></div><div className="footer-bottom"><span>© {new Date().getFullYear()} MAHAKAL PREMIER LEAGUE. ALL RIGHTS RESERVED.</span><span>BUILT FOR THE LOVE OF THE GAME.</span></div></footer>;
 }
 
 export default function App() {

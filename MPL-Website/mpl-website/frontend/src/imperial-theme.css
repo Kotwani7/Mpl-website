@@ -271,3 +271,13 @@
   .home-brand-hero__rotator { animation: none !important; }
   .site-header:not(.site-header--sponsors) *, .site-page:not(.site-page--sponsors) .home-brand-hero, .site-page:not(.site-page--sponsors) .team-card, .site-page:not(.site-page--sponsors) .player-card { scroll-behavior: auto !important; transition-duration: .01ms !important; }
 }
+
+/* Use the static crest anywhere the compact MPL brand mark appears. */
+.site-header .brand-emblem, .site-footer .brand-emblem {
+  transform: none !important;
+  border: 0 !important;
+  color: transparent !important;
+  background: transparent !important;
+  box-shadow: none !important;
+}
+.brand-emblem img { display: block; width: 100%; height: 100%; object-fit: contain; }

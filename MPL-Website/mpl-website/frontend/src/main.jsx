@@ -5,6 +5,8 @@ import './styles.css';
 import './scoreboard.css';
 import './mpl-theme.css';
 import './imperial-theme.css';
+import './sports-dashboard-theme.css';
+import './reference-design.css';
 
 ReactDOM.createRoot(document.getElementById('root')).render(
   <React.StrictMode><App /></React.StrictMode>

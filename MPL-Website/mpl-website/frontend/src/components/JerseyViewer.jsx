@@ -147,10 +147,10 @@ function createTorsoPanel(back = false) {
 
 function sleevePoint(side, progress, angle) {
   const [centerX, centerY] = sleeveCenter(side, progress);
-  const radius = 0.29 - progress * 0.065;
+  const radius = sleeveRadius(progress);
   const normalX = side * 0.66;
   const normalY = 0.75;
-  const radial = radius + Math.sin(progress * 28 + angle * 4) * 0.006 * (0.3 + progress * 0.7);
+  const radial = radius + Math.sin(progress * 16 + angle * 2) * 0.0025 * (0.35 + progress * 0.65);
   return [
     centerX + radial * Math.cos(angle) * normalX,
     centerY + radial * Math.cos(angle) * normalY,
@@ -159,7 +159,13 @@ function sleevePoint(side, progress, angle) {
 }
 
 function sleeveCenter(side, progress) {
-  return [side * (0.49 + progress * 0.69), 1.01 - progress * 0.6 + Math.sin(progress * Math.PI) * 0.018, 0];
+  return [side * (0.52 + progress * 0.66), 0.96 - progress * 0.54 + Math.sin(progress * Math.PI) * 0.018, 0];
+}
+
+function sleeveRadius(progress) {
+  const t = THREE.MathUtils.clamp(progress, 0, 1);
+  // A fuller, rounded sleeve cap tapers gently toward a clean cricket-shirt cuff.
+  return 0.235 + Math.sin(t * Math.PI) * 0.075 - t * 0.025;
 }
 
 function createSleeveGeometry(side) {
@@ -309,16 +315,16 @@ function JerseySleeves({ frontTexture, backTexture, teamColor }) {
     const [shoulderX, shoulderY, shoulderZ] = sleeveCenter(side, 0);
     return <group key={side}>
       <mesh geometry={geometry} castShadow receiveShadow>
-        <meshStandardMaterial attach="material-0" map={frontTexture} roughness={0.8} metalness={0} side={THREE.DoubleSide} transparent alphaTest={0.035} />
-        <meshStandardMaterial attach="material-1" map={backSleeveTexture} roughness={0.8} metalness={0} side={THREE.DoubleSide} transparent alphaTest={0.035} />
+        <meshPhysicalMaterial attach="material-0" map={frontTexture} roughness={0.82} metalness={0} sheen={0.24} sheenColor="#fff4f2" sheenRoughness={0.88} clearcoat={0.055} clearcoatRoughness={0.9} side={THREE.DoubleSide} transparent alphaTest={0.035} />
+        <meshPhysicalMaterial attach="material-1" map={backSleeveTexture} roughness={0.82} metalness={0} sheen={0.24} sheenColor="#fff4f2" sheenRoughness={0.88} clearcoat={0.055} clearcoatRoughness={0.9} side={THREE.DoubleSide} transparent alphaTest={0.035} />
       </mesh>
       <mesh position={[x, y, z]} rotation={rotation}>
-        <torusGeometry args={[0.225, 0.012, 8, 48]} />
-        <meshStandardMaterial color={teamColor} roughness={0.72} />
+        <torusGeometry args={[sleeveRadius(1), 0.008, 8, 48]} />
+        <meshStandardMaterial color={teamColor} roughness={0.82} />
       </mesh>
       <mesh position={[shoulderX, shoulderY, shoulderZ]} rotation={rotation}>
-        <torusGeometry args={[0.29, 0.012, 8, 56]} />
-        <meshStandardMaterial color={teamColor} roughness={0.72} />
+        <torusGeometry args={[sleeveRadius(0), 0.007, 8, 56]} />
+        <meshStandardMaterial color={teamColor} roughness={0.82} />
       </mesh>
     </group>;
   });
@@ -414,10 +420,10 @@ function JerseyModel({ team, jersey, playerName, playerNumber, showIcon }) {
 
   return <group position={[0, 0, 0]}>
     <mesh geometry={geometry.front} castShadow receiveShadow>
-      <meshStandardMaterial map={frontTexture} roughness={0.83} metalness={0.005} side={THREE.DoubleSide} transparent alphaTest={0.035} />
+      <meshPhysicalMaterial map={frontTexture} roughness={0.84} metalness={0} sheen={0.26} sheenColor="#fff4f2" sheenRoughness={0.9} clearcoat={0.045} clearcoatRoughness={0.92} side={THREE.DoubleSide} transparent alphaTest={0.035} />
     </mesh>
     <mesh geometry={geometry.back} castShadow receiveShadow>
-      <meshStandardMaterial map={backTexture} roughness={0.83} metalness={0.005} side={THREE.DoubleSide} transparent alphaTest={0.035} />
+      <meshPhysicalMaterial map={backTexture} roughness={0.84} metalness={0} sheen={0.26} sheenColor="#fff4f2" sheenRoughness={0.9} clearcoat={0.045} clearcoatRoughness={0.92} side={THREE.DoubleSide} transparent alphaTest={0.035} />
     </mesh>
     <JerseySleeves frontTexture={frontTexture} backTexture={backTexture} teamColor={team.color || '#e11d2e'} />
 

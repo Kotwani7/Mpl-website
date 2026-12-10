@@ -1,0 +1,687 @@
+/* Midnight navy, copper and jade theme for the MPL match centre. */
+:root {
+  color-scheme: dark;
+  --background-primary: #0B1522;
+  --background-secondary: #142335;
+  --surface-primary: #142335;
+  --surface-elevated: #1D3044;
+  --accent-copper: #C47F58;
+  --accent-jade: #5C9788;
+  --background-raised: #1D3044;
+  --crimson-primary: #C47F58;
+  --crimson-secondary: #C47F58;
+  --crimson-hover: #C47F58;
+  --gold-primary: #C47F58;
+  --gold-light: #C47F58;
+  --gold-muted: #334558;
+  --surface-border: #334558;
+  --text-primary: #ECEAE3;
+  --text-secondary: #AAB5C1;
+  --text-muted: #AAB5C1;
+  --border-primary: #334558;
+  --border-gold: #334558;
+  --success: #5C9788;
+  --error: #C47F58;
+  --mpl-bg: #0B1522;
+  --mpl-panel: #142335;
+  --mpl-panel-raised: #1D3044;
+  --mpl-panel-soft: #1D3044;
+  --mpl-line: #334558;
+  --mpl-line-strong: #334558;
+  --mpl-text: #ECEAE3;
+  --mpl-muted: #AAB5C1;
+  --mpl-dim: #AAB5C1;
+  --mpl-red: #C47F58;
+  --mpl-red-bright: #C47F58;
+  --mpl-red-deep: #C47F58;
+  --bg: #0B1522;
+  --surface: #142335;
+  --surface-2: #1D3044;
+  --line: #334558;
+  --muted: #AAB5C1;
+  --gold: #C47F58;
+  --gold-bright: #C47F58;
+  --gold-dark: #C47F58;
+  --white: #142335;
+}
+
+html:has(.site-page) { color-scheme: dark; }
+body { color: #ECEAE3; background: #0B1522; background-image: none; }
+::selection { color: #0B1522; background: #C47F58; }
+
+.site-header:not(.site-header--sponsors) {
+  background: rgba(20, 35, 53, .96);
+  border-bottom-color: #334558;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, .18);
+  backdrop-filter: blur(12px);
+}
+.site-header:not(.site-header--sponsors) .brand-emblem {
+  border-color: #C47F58;
+  color: #0B1522;
+  background: #C47F58;
+}
+.site-header:not(.site-header--sponsors) .brand-word { color: #ECEAE3; }
+.site-header:not(.site-header--sponsors) .brand-word b { color: #C47F58; }
+.site-header:not(.site-header--sponsors) .nav-link {
+  min-height: 36px;
+  padding-inline: 7px;
+  border-radius: 7px;
+  color: #AAB5C1;
+  letter-spacing: .025em;
+}
+.site-header:not(.site-header--sponsors) .nav-link::after { display: none; }
+.site-header:not(.site-header--sponsors) .nav-link:hover,
+.site-header:not(.site-header--sponsors) .nav-link.is-active {
+  color: #ECEAE3;
+  background: #1D3044;
+}
+.site-header:not(.site-header--sponsors) .header-cta {
+  border-color: #C47F58;
+  color: #0B1522;
+  background: #C47F58;
+}
+.site-header:not(.site-header--sponsors) .header-cta:hover { background: #C47F58; }
+.site-header:not(.site-header--sponsors) .mobile-menu { color: #C47F58; }
+
+.match-ticker {
+  border-bottom-color: #334558;
+  background: #142335;
+}
+.match-ticker__label { border-right-color: #334558; }
+.match-ticker__mark { color: #0B1522; background: #C47F58; }
+.match-ticker__label strong,
+.match-ticker__side b,
+.match-ticker__side strong { color: #ECEAE3; }
+.match-ticker__label small,
+.match-ticker__match small { color: #AAB5C1; }
+.match-ticker__match { color: #ECEAE3; border-right-color: #334558; background: #142335; }
+.match-ticker__match:hover { background: #1D3044; }
+.match-ticker__track > .match-ticker__match { min-width: 260px; flex: 0 0 260px; }
+.match-ticker__side strong { color: #ECEAE3; font-size: 11px; white-space: nowrap; }
+.match-ticker__status,
+.match-ticker__stage { color: #AAB5C1; }
+.match-ticker__status--live { color: #C47F58; }
+.match-ticker__all { color: #C47F58; background: #1D3044; }
+.match-ticker__all:hover { color: #ECEAE3; background: #1D3044; }
+
+.site-page:not(.site-page--sponsors) {
+  color: #ECEAE3;
+  background: #0B1522;
+}
+.site-page:not(.site-page--sponsors) :is(h1, h2, h3, h4) {
+  color: #ECEAE3;
+  font-family: var(--mpl-ui-font);
+  letter-spacing: -.035em;
+}
+.site-page:not(.site-page--sponsors) :is(p, label, small) { color: #AAB5C1; }
+.site-page:not(.site-page--sponsors) :is(.section-heading h1, .section-heading h2) { color: #ECEAE3; }
+.site-page:not(.site-page--sponsors) :is(.section-heading h1 em, .section-heading h2 em) { color: #C47F58; }
+.site-page:not(.site-page--sponsors) .eyebrow { color: #C47F58; }
+.site-page:not(.site-page--sponsors) .button--gold {
+  color: #0B1522;
+  border-color: #C47F58;
+  background: #C47F58;
+  box-shadow: 0 4px 10px rgba(196, 127, 88, .12);
+}
+.site-page:not(.site-page--sponsors) .button--gold:hover { background: #C47F58; }
+.site-page:not(.site-page--sponsors) .button--ghost {
+  color: #ECEAE3;
+  border-color: #334558;
+  background: #142335;
+}
+.site-page:not(.site-page--sponsors) :is(
+  .home-shortcut, .home-record-leader, .match-card, .team-card, .player-card,
+  .tournament-card, .league-console, .console-sidebar, .console-content,
+  .roster-teams, .leaderboard-panel, .leaderboard-feature, .jersey-layout,
+  .jersey-detail, .jersey-upload-panel, .jersey-customizer, .registration-main,
+  .auction-console, .auction-feature-panel, .auction-purse-panel,
+  .auction-pool-panel, .auction-history-panel
+) {
+  border-color: #334558;
+  border-radius: 10px;
+  background-color: #0B1522;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, .16);
+}
+.site-page:not(.site-page--sponsors) :is(
+  .home-record-leader__identity strong, .home-shortcut__copy strong,
+  .team-card__body h4, .player-card__info strong, .match-team strong,
+  .leader-player strong, .tournament-card h3, .format-masthead h1
+) { color: #ECEAE3; }
+.site-page:not(.site-page--sponsors) :is(
+  .home-record-leader__category, .home-record-leader__value,
+  .home-shortcut__index, .home-shortcut__arrow, .home-records__heading h2 em,
+  .home-preview-heading h2 em, .leaderboard-feature__badge,
+  .leaderboard-feature__value, .leader-value, .roster-count strong,
+  .text-link, .points-cell
+) { color: #C47F58; }
+.site-page:not(.site-page--sponsors) .home-shortcut:hover { background: #1D3044; }
+.site-page:not(.site-page--sponsors) :is(.leaderboard-panel__head, .leaderboard-table-head, .standings-table th, .league-table th, table th) {
+  color: #AAB5C1;
+  border-color: #334558;
+  background: #1D3044;
+}
+.site-page:not(.site-page--sponsors) :is(.standings-table td, .league-table td, table td) {
+  color: #ECEAE3;
+  border-color: #334558;
+}
+.site-page:not(.site-page--sponsors) :is(.console-sidebar, .console-content) { background: #142335; }
+.site-page:not(.site-page--sponsors) :is(.format-switch, .roster-format-tabs, .roster-view-tabs, .metric-tabs) {
+  border-color: #334558;
+  background: #1D3044;
+}
+.site-page:not(.site-page--sponsors) :is(.format-switch button, .roster-format-tabs button, .roster-view-tabs button, .metric-tab) {
+  color: #AAB5C1;
+  border-radius: 7px;
+  background: transparent;
+}
+.site-page:not(.site-page--sponsors) :is(.format-switch button.is-active, .roster-format-tabs button.is-active, .roster-view-tabs button.is-active, .metric-tab.is-active) {
+  color: #ECEAE3;
+  background: #142335;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, .24);
+}
+.site-page:not(.site-page--sponsors) :is(.home-brand-hero, .registration-top) {
+  color: #ECEAE3;
+  border-color: #334558;
+  background: #142335;
+}
+.site-page:not(.site-page--sponsors) .home-brand-hero__stack img {
+  display: none;
+  transform: none !important;
+}
+.site-page:not(.site-page--sponsors) .home-brand-hero__stack img:first-child { display: block; }
+.site-page:not(.site-page--sponsors) .home-brand-hero__rotator {
+  animation: none;
+  transform: none;
+  filter: drop-shadow(0 10px 18px rgba(0, 0, 0, .28));
+}
+.site-page:not(.site-page--sponsors) .home-brand-hero__title,
+.site-page:not(.site-page--sponsors) .home-brand-hero__title span { color: #ECEAE3; }
+.site-page:not(.site-page--sponsors) .home-brand-hero__title span:last-child { color: #C47F58; }
+.site-page:not(.site-page--sponsors) .home-partners .sponsor-strip--gallery {
+  border-top: 1px solid #334558;
+  border-bottom: 1px solid #334558;
+  background: #1D3044;
+}
+.site-page:not(.site-page--sponsors) .home-partners .sponsor-strip--gallery::before { display: none; }
+.site-page:not(.site-page--sponsors) .home-partners .sponsor-strip__label { color: #C47F58; }
+.site-page:not(.site-page--sponsors) .home-partners .sponsor-preview-note { color: #AAB5C1; }
+.site-page:not(.site-page--sponsors) .home-partners .sponsor-slide {
+  color: #ECEAE3;
+  border-color: #334558;
+  border-radius: 10px;
+  background: #142335;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, .18);
+}
+.site-page:not(.site-page--sponsors) .home-partners .sponsor-slide__copy strong { color: #ECEAE3; }
+.site-page:not(.site-page--sponsors) .home-partners .sponsor-slide__copy > span:last-child { color: #AAB5C1; }
+.site-page:not(.site-page--sponsors) .home-partners .sponsor-control {
+  color: #AAB5C1;
+  border-color: #334558;
+  border-radius: 8px;
+  background: #142335;
+}
+.site-page:not(.site-page--sponsors) .home-partners .sponsor-control:hover {
+  color: #C47F58;
+  border-color: #334558;
+  background: #142335;
+}
+.site-page:not(.site-page--sponsors) .home-partners .sponsor-dots button { background: #AAB5C1; }
+.site-page:not(.site-page--sponsors) .home-partners .sponsor-dots button.is-active { background: #C47F58; }
+
+.site-page:not(.site-page--sponsors) .jersey-layout {
+  border-color: #334558;
+  background: #142335;
+  box-shadow: 0 5px 18px rgba(0, 0, 0, .22);
+}
+.site-page:not(.site-page--sponsors) .edition-tag {
+  color: #AAB5C1;
+  border-color: #334558;
+  border-radius: 7px;
+  background: #142335;
+}
+.site-page:not(.site-page--sponsors) .jersey-stage-wrap {
+  border-right-color: #334558;
+  background: #1D3044;
+}
+.site-page:not(.site-page--sponsors) .jersey-stage__hint,
+.site-page:not(.site-page--sponsors) .jersey-stage__stamp { color: #AAB5C1; }
+.site-page:not(.site-page--sponsors) .jersey-stage-footer { color: #AAB5C1; }
+.site-page:not(.site-page--sponsors) .jersey-stage-footer svg { color: #C47F58; }
+.site-page:not(.site-page--sponsors) .jersey-detail { background: #142335; }
+.site-page:not(.site-page--sponsors) .jersey-detail h3 { color: #ECEAE3; }
+.site-page:not(.site-page--sponsors) .jersey-colour,
+.site-page:not(.site-page--sponsors) .jersey-specs { border-color: #334558; }
+.site-page:not(.site-page--sponsors) .jersey-specs strong { color: #ECEAE3; }
+.site-page:not(.site-page--sponsors) .jersey-customizer,
+.site-page:not(.site-page--sponsors) .jersey-upload-panel { border-color: #334558; background: #1D3044; }
+.site-page:not(.site-page--sponsors) .jersey-file-field { border-color: #334558; background: #142335; }
+.site-page:not(.site-page--sponsors) .jersey-file-field > span,
+.site-page:not(.site-page--sponsors) .jersey-upload-panel > .eyebrow,
+.site-page:not(.site-page--sponsors) .jersey-customizer__heading .eyebrow { color: #C47F58; }
+.site-page:not(.site-page--sponsors) .jersey-stage__views button {
+  color: #AAB5C1;
+  border-color: #334558;
+  border-radius: 7px;
+  background: rgba(20, 35, 53, .96);
+}
+.site-page:not(.site-page--sponsors) .jersey-stage__views button:hover,
+.site-page:not(.site-page--sponsors) .jersey-stage__views button.is-active {
+  color: #0B1522;
+  border-color: #C47F58;
+  background: #C47F58;
+}
+.site-page:not(.site-page--sponsors) .jersey-stage__uploaded {
+  color: #5C9788;
+  border-color: #334558;
+  border-radius: 7px;
+  background: rgba(29, 48, 68, .96);
+}
+.site-page:not(.site-page--sponsors) .kit-select-label :is(select, input),
+.site-page:not(.site-page--sponsors) .jersey-upload-panel :is(input, select) {
+  color: #ECEAE3;
+  border-color: #334558;
+  border-radius: 7px;
+  background: #142335;
+}
+.site-page:not(.site-page--sponsors) .kit-select-label :is(select, input):focus,
+.site-page:not(.site-page--sponsors) .jersey-upload-panel :is(input, select):focus { border-color: #C47F58; }
+.site-page:not(.site-page--sponsors) .jersey-customizer__check { color: #ECEAE3; border-color: #334558; background: #142335; }
+.site-page:not(.site-page--sponsors) .jersey-upload-button { color: #C47F58; border-color: #334558; background: #142335; }
+.site-page:not(.site-page--sponsors) .jersey-upload-button:not(:disabled):hover { background: #1D3044; }
+
+.site-page:not(.site-page--sponsors) .site-footer {
+  color: #ECEAE3;
+  border-top-color: #334558;
+  background: #142335;
+}
+.site-page:not(.site-page--sponsors) .site-footer .brand-word { color: #ECEAE3; }
+.site-page:not(.site-page--sponsors) .site-footer .brand-word b,
+.site-page:not(.site-page--sponsors) .site-footer .footer-nav > span { color: #C47F58; }
+.site-page:not(.site-page--sponsors) .site-footer .footer-nav a,
+.site-page:not(.site-page--sponsors) .site-footer .footer-brand p { color: #AAB5C1; }
+.site-page:not(.site-page--sponsors) .site-footer .footer-bottom { border-color: #334558; color: #AAB5C1; }
+.mobile-bottom-nav:not(.mobile-bottom-nav--sponsors) { border-top-color: #334558; background: rgba(20, 35, 53, .97); }
+.mobile-bottom-nav:not(.mobile-bottom-nav--sponsors) button { color: #AAB5C1; }
+.mobile-bottom-nav:not(.mobile-bottom-nav--sponsors) button.is-active { color: #C47F58; }
+.mobile-more-menu { border-color: #334558; border-radius: 12px; background: #142335; box-shadow: 0 16px 40px rgba(0, 0, 0, .32); }
+.mobile-more-menu__heading { border-color: #334558; color: #C47F58; }
+.mobile-more-menu__links button { color: #ECEAE3; border-color: #334558; background: #142335; }
+.mobile-more-menu__links button[aria-current="page"] { color: #C47F58; }
+.api-notice { color: #ECEAE3; border-color: #334558; border-radius: 10px; background: #142335; box-shadow: 0 8px 24px rgba(0, 0, 0, .28); }
+.api-notice small { color: #AAB5C1; }
+.api-notice__dot { background: #C47F58; }
+.api-notice button { color: #0B1522; border-color: #C47F58; border-radius: 7px; background: #C47F58; }
+.back-to-top { color: #C47F58; border-color: #334558; border-radius: 10px; background: #142335; box-shadow: 0 4px 14px rgba(0, 0, 0, .24); }
+
+@media (max-width: 900px) {
+  .site-header:not(.site-header--sponsors) .nav-link { padding-inline: 0; }
+  .site-page:not(.site-page--sponsors) .jersey-stage-wrap { border-right: 0; }
+}
+@media (min-width: 761px) and (max-width: 1080px) {
+  .match-ticker__track > .match-ticker__match { min-width: 0; flex: initial; }
+}
+@media (max-width: 760px) {
+  .match-ticker__track > .match-ticker__match { min-width: 0; flex: initial; }
+}
+@media (max-width: 520px) {
+  .site-page:not(.site-page--sponsors) .tournament-page__masthead { flex-direction: column; }
+  .site-page:not(.site-page--sponsors) .tournament-page__seal {
+    align-self: stretch;
+    width: 100%;
+    max-width: 100%;
+    box-sizing: border-box;
+    flex-wrap: wrap;
+  }
+}
+
+/* Finish the midnight match-centre palette on the pages with legacy dark controls. */
+.site-page:not(.site-page--sponsors) .tournament-page__seal {
+  color: #ECEAE3;
+  border: 1px solid #334558;
+  background: #142335;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, .18);
+}
+.site-page:not(.site-page--sponsors) .tournament-page__seal svg { color: #C47F58; }
+.site-page:not(.site-page--sponsors) .tournament-page__seal strong { color: #C47F58; }
+.site-page:not(.site-page--sponsors) .tournament-page__seal small { color: #AAB5C1; }
+.site-page:not(.site-page--sponsors) .tournament-card::before { border-color: rgba(196, 127, 88, .10); box-shadow: 0 0 0 30px rgba(196, 127, 88, .025), 0 0 0 65px rgba(196, 127, 88, .018); }
+.site-page:not(.site-page--sponsors) .tournament-card__top { color: #AAB5C1; }
+.site-page:not(.site-page--sponsors) .status-pill { color: #5C9788; }
+.site-page:not(.site-page--sponsors) .status-pill i { background: #5C9788; box-shadow: none; }
+.site-page:not(.site-page--sponsors) .format-circle { color: #C47F58; border-color: #334558; box-shadow: inset 0 0 0 7px #1D3044; }
+.site-page:not(.site-page--sponsors) .tournament-card--turf .format-circle { color: #C47F58; border-color: #334558; box-shadow: inset 0 0 0 7px #1D3044; }
+.site-page:not(.site-page--sponsors) .format-circle small { color: #AAB5C1; }
+.site-page:not(.site-page--sponsors) .format-graphic span { background: #C47F58; }
+.site-page:not(.site-page--sponsors) .tournament-card--turf .format-graphic span { background: #334558; }
+.site-page:not(.site-page--sponsors) .tournament-facts { border-top-color: #334558; }
+.site-page:not(.site-page--sponsors) .tournament-facts span { color: #AAB5C1; }
+.site-page:not(.site-page--sponsors) .tournament-facts svg { color: #C47F58; }
+
+.site-page:not(.site-page--sponsors) .roster-count {
+  color: #AAB5C1;
+  border: 1px solid #334558;
+  background: #142335;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, .18);
+}
+.site-page:not(.site-page--sponsors) .roster-count strong { color: #C47F58; }
+.site-page:not(.site-page--sponsors) .roster-count span { color: #AAB5C1; }
+.site-page:not(.site-page--sponsors) .team-card__top { background: #1D3044; border-bottom-color: #334558; }
+.site-page:not(.site-page--sponsors) .team-crest { text-shadow: none; }
+.site-page:not(.site-page--sponsors) .team-year,
+.site-page:not(.site-page--sponsors) .team-city,
+.site-page:not(.site-page--sponsors) .team-captain small { color: #AAB5C1; }
+.site-page:not(.site-page--sponsors) .team-captain strong { color: #C47F58; }
+.site-page:not(.site-page--sponsors) .player-card { border-color: #334558; background: #142335; }
+.site-page:not(.site-page--sponsors) .player-card:hover { border-color: #334558; background: #142335; }
+.site-page:not(.site-page--sponsors) .player-card__number { color: #AAB5C1; }
+.site-page:not(.site-page--sponsors) .player-avatar,
+.site-page:not(.site-page--sponsors) .leader-avatar { color: #ECEAE3; text-shadow: none; background: color-mix(in srgb, var(--team-color) 12%, #142335); }
+.site-page:not(.site-page--sponsors) .player-card__info span { color: #AAB5C1; }
+.site-page:not(.site-page--sponsors) .player-card__info small,
+.site-page:not(.site-page--sponsors) .player-mini-stats small { color: #AAB5C1; }
+.site-page:not(.site-page--sponsors) .player-mini-stats b { color: #C47F58; }
+.site-page:not(.site-page--sponsors) .roster-team-filter { color: #AAB5C1; }
+.site-page:not(.site-page--sponsors) .roster-team-filter select {
+  color: #ECEAE3;
+  border: 1px solid #334558;
+  border-radius: 7px;
+  background: #142335;
+}
+.site-page:not(.site-page--sponsors) .roster-team-filter select:focus-visible { outline: 2px solid #C47F58; outline-offset: 2px; }
+.site-page:not(.site-page--sponsors) .roster-section-heading { border-bottom-color: #334558; }
+.site-page:not(.site-page--sponsors) .roster-section-heading > span { color: #C47F58; }
+
+.site-page:not(.site-page--sponsors) .leaderboard-panel__head { border-bottom-color: #334558; }
+.site-page:not(.site-page--sponsors) .format-pills { border-color: #334558; border-radius: 8px; background: #1D3044; }
+.site-page:not(.site-page--sponsors) .format-pills button { color: #AAB5C1; border-radius: 6px; }
+.site-page:not(.site-page--sponsors) .format-pills button.is-selected { color: #0B1522; background: #C47F58; }
+.site-page:not(.site-page--sponsors) .leaderboard-updated { color: #AAB5C1; }
+.site-page:not(.site-page--sponsors) .leaderboard-updated svg { color: #5C9788; }
+.site-page:not(.site-page--sponsors) .leaderboard-season { color: #AAB5C1; }
+.site-page:not(.site-page--sponsors) .leaderboard-season select {
+  color: #ECEAE3;
+  border-color: #334558;
+  border-radius: 7px;
+  background: #142335;
+}
+.site-page:not(.site-page--sponsors) .leaderboard-season select:focus-visible { outline: 2px solid #C47F58; outline-offset: 2px; }
+.site-page:not(.site-page--sponsors) .metric-tab {
+  color: #AAB5C1;
+  border: 1px solid #334558;
+  border-radius: 7px;
+  background: #142335;
+}
+.site-page:not(.site-page--sponsors) .metric-tab:hover { color: #ECEAE3; border-color: #334558; background: #142335; }
+.site-page:not(.site-page--sponsors) .metric-tab.is-active { color: #C47F58; border-color: #334558; background: #1D3044; }
+.site-page:not(.site-page--sponsors) .metric-tab svg { color: #C47F58; }
+.site-page:not(.site-page--sponsors) .leaderboard-row { border-bottom-color: #334558; }
+.site-page:not(.site-page--sponsors) .leaderboard-row--top { background: #1D3044; }
+.site-page:not(.site-page--sponsors) .leader-rank,
+.site-page:not(.site-page--sponsors) .leader-player small,
+.site-page:not(.site-page--sponsors) .leader-team,
+.site-page:not(.site-page--sponsors) .leader-value small { color: #AAB5C1; }
+.site-page:not(.site-page--sponsors) .leaderboard-row--podium .leader-rank,
+.site-page:not(.site-page--sponsors) .leaderboard-row--rank-2 .leader-rank,
+.site-page:not(.site-page--sponsors) .leaderboard-row--rank-3 .leader-rank { color: #C47F58; }
+.site-page:not(.site-page--sponsors) .leaderboard-foot { color: #AAB5C1; border-top: 1px solid #334558; background: #1D3044; }
+.site-page:not(.site-page--sponsors) .leaderboard-foot svg { color: #C47F58; }
+
+.site-page:not(.site-page--sponsors) .auction-console { border-color: #334558; background: #142335; box-shadow: 0 2px 8px rgba(0, 0, 0, .18); }
+.site-page:not(.site-page--sponsors) .auction-console__top { border-bottom-color: #334558; }
+.site-page:not(.site-page--sponsors) .auction-console__crest { color: #C47F58; border-color: #334558; border-radius: 8px; background: #1D3044; }
+.site-page:not(.site-page--sponsors) .auction-utility-button { color: #ECEAE3; border-color: #334558; border-radius: 7px; background: #142335; }
+.site-page:not(.site-page--sponsors) .auction-utility-button:hover,
+.site-page:not(.site-page--sponsors) .auction-utility-button.is-active { color: #C47F58; border-color: #334558; background: #1D3044; }
+.site-page:not(.site-page--sponsors) .auction-admin-bar { border-bottom-color: #334558; background: #1D3044; }
+.site-page:not(.site-page--sponsors) .auction-admin-copy { color: #C47F58; }
+.site-page:not(.site-page--sponsors) .auction-admin-copy strong,
+.site-page:not(.site-page--sponsors) .auction-key-field > span { color: #ECEAE3; }
+.site-page:not(.site-page--sponsors) .auction-admin-copy small { color: #AAB5C1; }
+.site-page:not(.site-page--sponsors) .auction-key-field input,
+.site-page:not(.site-page--sponsors) .auction-settings-grid input,
+.site-page:not(.site-page--sponsors) .auction-settings-grid select,
+.site-page:not(.site-page--sponsors) .auction-bid-controls input,
+.site-page:not(.site-page--sponsors) .auction-bid-controls select,
+.site-page:not(.site-page--sponsors) .auction-search,
+.site-page:not(.site-page--sponsors) .auction-pool-filters select {
+  color: #ECEAE3;
+  border-color: #334558;
+  border-radius: 7px;
+  background: #142335;
+}
+.site-page:not(.site-page--sponsors) .auction-settings-grid select,
+.site-page:not(.site-page--sponsors) .auction-bid-controls select { color-scheme: dark; }
+.site-page:not(.site-page--sponsors) .auction-search { color: #AAB5C1; }
+.site-page:not(.site-page--sponsors) .auction-search input { color: #ECEAE3; background: transparent; }
+.site-page:not(.site-page--sponsors) .auction-search input::placeholder,
+.site-page:not(.site-page--sponsors) .auction-key-field input::placeholder { color: #AAB5C1; }
+.site-page:not(.site-page--sponsors) .auction-key-field input:focus-visible,
+.site-page:not(.site-page--sponsors) .auction-settings-grid :is(input, select):focus-visible,
+.site-page:not(.site-page--sponsors) .auction-bid-controls :is(input, select):focus-visible,
+.site-page:not(.site-page--sponsors) .auction-search :is(input, select):focus-visible,
+.site-page:not(.site-page--sponsors) .auction-pool-filters select:focus-visible { outline: 2px solid #C47F58; outline-offset: 2px; }
+.site-page:not(.site-page--sponsors) .auction-settings-panel { border-bottom-color: #334558; background: #1D3044; }
+.site-page:not(.site-page--sponsors) .auction-settings-grid label,
+.site-page:not(.site-page--sponsors) .auction-bid-controls label { color: #AAB5C1; }
+.site-page:not(.site-page--sponsors) .auction-settings-foot p,
+.site-page:not(.site-page--sponsors) .auction-bid-hint { color: #AAB5C1; }
+.site-page:not(.site-page--sponsors) .auction-bid-hint b { color: #C47F58; }
+.site-page:not(.site-page--sponsors) .auction-kpis { gap: 0; border-bottom-color: #334558; background: #334558; }
+.site-page:not(.site-page--sponsors) .auction-kpis article { background: #142335; }
+.site-page:not(.site-page--sponsors) .auction-kpis article > span { color: #AAB5C1; }
+.site-page:not(.site-page--sponsors) .auction-kpis article > span svg { color: #C47F58; }
+.site-page:not(.site-page--sponsors) .auction-kpis article > strong { color: #C47F58; }
+.site-page:not(.site-page--sponsors) .auction-kpis article > small { color: #AAB5C1; }
+.site-page:not(.site-page--sponsors) .auction-feature-panel,
+.site-page:not(.site-page--sponsors) .auction-purse-panel,
+.site-page:not(.site-page--sponsors) .auction-pool-panel,
+.site-page:not(.site-page--sponsors) .auction-history-panel { border-color: #334558; }
+.site-page:not(.site-page--sponsors) .auction-lot-number,
+.site-page:not(.site-page--sponsors) .auction-team-count { color: #AAB5C1; }
+.site-page:not(.site-page--sponsors) .auction-player-avatar { color: #C47F58; border-color: #334558; background: #1D3044; }
+.site-page:not(.site-page--sponsors) .auction-player-heading p,
+.site-page:not(.site-page--sponsors) .auction-wallet__meta,
+.site-page:not(.site-page--sponsors) .auction-pool-foot,
+.site-page:not(.site-page--sponsors) .auction-history-row time { color: #AAB5C1; }
+.site-page:not(.site-page--sponsors) .auction-player-stats div,
+.site-page:not(.site-page--sponsors) .auction-wallet,
+.site-page:not(.site-page--sponsors) .auction-history-icon,
+.site-page:not(.site-page--sponsors) .auction-table-wrap { border-color: #334558; background: #142335; }
+.site-page:not(.site-page--sponsors) .auction-player-stats strong,
+.site-page:not(.site-page--sponsors) .auction-wallet__top > b,
+.site-page:not(.site-page--sponsors) .auction-history-row > b { color: #C47F58; }
+.site-page:not(.site-page--sponsors) .auction-player-stats span,
+.site-page:not(.site-page--sponsors) .auction-wallet__top > b small,
+.site-page:not(.site-page--sponsors) .auction-history-row > div small { color: #AAB5C1; }
+.site-page:not(.site-page--sponsors) .auction-wallet__top strong,
+.site-page:not(.site-page--sponsors) .auction-history-row > div strong { color: #ECEAE3; }
+.site-page:not(.site-page--sponsors) .auction-wallet__bar { background: #334558; }
+.site-page:not(.site-page--sponsors) .auction-wallet__bar span { background: #C47F58; }
+.site-page:not(.site-page--sponsors) .auction-wallet:hover,
+.site-page:not(.site-page--sponsors) .auction-wallet.is-selected { border-color: #334558; background: #1D3044; }
+.site-page:not(.site-page--sponsors) .auction-search input { background: transparent; }
+.site-page:not(.site-page--sponsors) .auction-table th { color: #AAB5C1; border-color: #334558; background: #1D3044; }
+.site-page:not(.site-page--sponsors) .auction-table td { color: #ECEAE3; border-color: #334558; }
+.site-page:not(.site-page--sponsors) .auction-table td:first-child strong { color: #ECEAE3; }
+.site-page:not(.site-page--sponsors) .auction-table td:first-child small { color: #AAB5C1; }
+.site-page:not(.site-page--sponsors) .auction-row-action { color: #C47F58; border-color: #334558; border-radius: 6px; background: #1D3044; }
+.site-page:not(.site-page--sponsors) .auction-row-action:hover { background: #1D3044; }
+.site-page:not(.site-page--sponsors) .auction-row-team { color: #AAB5C1; }
+.site-page:not(.site-page--sponsors) .auction-empty-cell { color: #AAB5C1 !important; }
+.site-page:not(.site-page--sponsors) .auction-history-row { border-top-color: #334558; }
+.site-page:not(.site-page--sponsors) .auction-history-icon { color: #AAB5C1; }
+.site-page:not(.site-page--sponsors) .auction-history-icon--sold { color: #5C9788; background: #1D3044; }
+.site-page:not(.site-page--sponsors) .auction-history-icon--nominated { color: #C47F58; background: #1D3044; }
+.site-page:not(.site-page--sponsors) .auction-policy-note { color: #C47F58; border-color: #334558; background: #1D3044; }
+.site-page:not(.site-page--sponsors) .auction-policy-note p { color: #AAB5C1; }
+.site-page:not(.site-page--sponsors) .auction-policy-note strong { color: #ECEAE3; }
+.site-page:not(.site-page--sponsors) .auction-unsold-button { color: #ECEAE3; border-color: #334558; border-radius: 7px; background: #142335; }
+.site-page:not(.site-page--sponsors) .auction-unsold-button:hover { color: #C47F58; border-color: #334558; }
+.site-page:not(.site-page--sponsors) .auction-no-player { color: #C47F58; border-color: #334558; background: #1D3044; }
+.site-page:not(.site-page--sponsors) .auction-no-player h4 { color: #ECEAE3; }
+.site-page:not(.site-page--sponsors) .auction-no-player p { color: #AAB5C1; }
+
+.site-page:not(.site-page--sponsors) .registration-points span { color: #AAB5C1; }
+.site-page:not(.site-page--sponsors) .registration-points .check-mark { color: #C47F58; }
+.site-page:not(.site-page--sponsors) .registration-main { border-color: #334558; }
+.site-page:not(.site-page--sponsors) .registration-form-title > p,
+.site-page:not(.site-page--sponsors) .form-note { color: #AAB5C1; }
+.site-page:not(.site-page--sponsors) .form-grid label,
+.site-page:not(.site-page--sponsors) .consent-line { color: #ECEAE3; }
+.site-page:not(.site-page--sponsors) .form-grid :is(input, select, textarea) {
+  color: #ECEAE3;
+  border-color: #334558;
+  border-radius: 7px;
+  background: #142335;
+  color-scheme: dark;
+}
+.site-page:not(.site-page--sponsors) .form-grid :is(input, select, textarea)::placeholder { color: #AAB5C1; }
+.site-page:not(.site-page--sponsors) .form-grid :is(input, select, textarea):focus-visible { outline: 2px solid #C47F58; outline-offset: 2px; }
+.site-page:not(.site-page--sponsors) .form-status--success { color: #5C9788; border-color: #334558; background: #1D3044; }
+.site-page:not(.site-page--sponsors) .form-status--error { color: #C47F58; border-color: #334558; background: #1D3044; }
+.site-page:not(.site-page--sponsors) .profile-modal { color: #ECEAE3; border-color: #334558; background: #142335; box-shadow: 0 20px 60px rgba(0, 0, 0, .42); }
+.site-page:not(.site-page--sponsors) .profile-close { color: #AAB5C1; border-color: #334558; border-radius: 7px; background: #142335; }
+.site-page:not(.site-page--sponsors) .profile-avatar { color: #ECEAE3; text-shadow: none; background: color-mix(in srgb, var(--team-color) 12%, #142335); }
+.site-page:not(.site-page--sponsors) .profile-identity p,
+.site-page:not(.site-page--sponsors) .profile-footnote { color: #AAB5C1; }
+.site-page:not(.site-page--sponsors) .profile-meta,
+.site-page:not(.site-page--sponsors) .profile-stats > div { border-color: #334558; background: #1D3044; }
+.site-page:not(.site-page--sponsors) .profile-meta span,
+.site-page:not(.site-page--sponsors) .profile-stats span { color: #AAB5C1; }
+.site-page:not(.site-page--sponsors) .profile-meta b,
+.site-page:not(.site-page--sponsors) .profile-stats strong { color: #C47F58; }
+
+.site-page:not(.site-page--sponsors) .metric-tab.is-selected {
+  color: #C47F58;
+  border-color: #334558;
+  background: #1D3044;
+}
+.site-page:not(.site-page--sponsors) .metric-tab span { color: #AAB5C1; opacity: 1; }
+.site-page:not(.site-page--sponsors) .metric-tab.is-selected span { color: #C47F58; }
+.site-page:not(.site-page--sponsors) .metric-tab.is-selected svg { color: #C47F58; }
+.site-page:not(.site-page--sponsors) .format-circle span { color: #C47F58; }
+.site-page:not(.site-page--sponsors) .auction-intro__side { color: #AAB5C1; }
+.site-page:not(.site-page--sponsors) .auction-live-indicator {
+  color: #5C9788;
+  border-color: #334558;
+  border-radius: 7px;
+  background: #1D3044;
+}
+.site-page:not(.site-page--sponsors) .auction-live-indicator i { background: #5C9788; box-shadow: none; }
+.site-page:not(.site-page--sponsors) :is(.auction-console__identity h3 em, .auction-subhead h4 em, .auction-panel-heading h4 em) { color: #C47F58; }
+
+/* Sponsors keeps its existing page structure while sharing the same palette. */
+.site-header.site-header--sponsors {
+  color: #ECEAE3;
+  border-bottom: 1px solid #334558;
+  background: rgba(20, 35, 53, .96);
+  box-shadow: 0 1px 3px rgba(0, 0, 0, .18);
+  backdrop-filter: blur(12px);
+}
+.site-header.site-header--sponsors .brand-emblem { color: #0B1522; border-color: #C47F58; background: #C47F58; box-shadow: none; }
+.site-header.site-header--sponsors .brand-word { color: #ECEAE3; }
+.site-header.site-header--sponsors .brand-word b { color: #C47F58; }
+.site-header.site-header--sponsors .nav-link { color: #AAB5C1; }
+.site-header.site-header--sponsors .nav-link:hover,
+.site-header.site-header--sponsors .nav-link.is-active { color: #ECEAE3; }
+.site-header.site-header--sponsors .nav-link.is-active::after { background: #C47F58; }
+.site-header.site-header--sponsors .header-cta { color: #0B1522; border-color: #C47F58; background: #C47F58; }
+.site-header.site-header--sponsors .header-cta:hover { background: #C47F58; }
+.site-header.site-header--sponsors .mobile-menu { color: #C47F58; }
+.site-page.site-page--sponsors {
+  color: #ECEAE3;
+  background: #0B1522;
+}
+.site-page.site-page--sponsors .sponsors-page { color: #ECEAE3; }
+.site-page.site-page--sponsors .sponsors-page__heading { border-bottom-color: #334558; }
+.site-page.site-page--sponsors .sponsors-page__heading h1 { color: #ECEAE3; }
+.site-page.site-page--sponsors .sponsors-page__heading h1 em { color: #C47F58; }
+.site-page.site-page--sponsors .sponsors-page__heading p { color: #AAB5C1; }
+.site-page.site-page--sponsors .sponsor-strip--gallery {
+  border-color: #334558;
+  border-radius: 10px;
+  background: #1D3044;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, .16);
+}
+.site-page.site-page--sponsors .sponsor-strip--gallery::before { display: none; }
+.site-page.site-page--sponsors .sponsor-strip__label,
+.site-page.site-page--sponsors .sponsor-tier { color: #C47F58; }
+.site-page.site-page--sponsors .sponsor-preview-note { color: #AAB5C1; }
+.site-page.site-page--sponsors .sponsor-slide {
+  color: #ECEAE3;
+  border-color: #334558;
+  border-radius: 9px;
+  background: #142335;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, .18);
+}
+.site-page.site-page--sponsors .sponsor-slide__copy strong { color: #ECEAE3; }
+.site-page.site-page--sponsors .sponsor-slide__copy > span:not(.sponsor-tier) { color: #AAB5C1; }
+.site-page.site-page--sponsors .sponsor-control,
+.site-page.site-page--sponsors .sponsor-motion-control {
+  color: #ECEAE3;
+  border-color: #334558;
+  border-radius: 7px;
+  background: #142335;
+}
+.site-page.site-page--sponsors .sponsor-control:hover:not(:disabled),
+.site-page.site-page--sponsors .sponsor-motion-control:hover { color: #C47F58; border-color: #334558; background: #1D3044; }
+.site-page.site-page--sponsors .sponsor-dots button { border-color: #334558; background: #AAB5C1; }
+.site-page.site-page--sponsors .sponsor-dots button.is-active { border-color: #C47F58; background: #C47F58; }
+.site-page.site-page--sponsors .sponsor-progress { background: #334558; }
+.site-page.site-page--sponsors .sponsor-progress > span { background: #C47F58; }
+.site-page.site-page--sponsors .sponsor-artwork-fallback { color: #C47F58; border-color: #334558; border-radius: 8px; background: #1D3044; }
+.site-page.site-page--sponsors .sponsor-view-all,
+.site-page.site-page--sponsors .sponsor-website { color: #C47F58; }
+.site-page.site-page--sponsors .sponsor-empty-state { color: #ECEAE3; border-color: #334558; border-radius: 9px; background: #142335; }
+.site-page.site-page--sponsors .sponsor-empty-state span { color: #AAB5C1; }
+.site-page.site-page--sponsors .sponsors-directory__group > h2,
+.site-page.site-page--sponsors .sponsors-demo > h2 { color: #ECEAE3; }
+.site-page.site-page--sponsors .sponsors-directory__items,
+.site-page.site-page--sponsors .sponsors-demo__items { border-color: #334558; }
+.site-page.site-page--sponsors .sponsor-directory-item { border-color: #334558; background: #142335; }
+.site-page.site-page--sponsors .sponsor-directory-item:nth-child(odd) { border-right-color: #334558; }
+.site-page.site-page--sponsors .sponsor-directory-item__copy h3 { color: #ECEAE3; }
+.site-page.site-page--sponsors .sponsor-directory-item__copy > span { color: #AAB5C1; }
+.site-page.site-page--sponsors .sponsor-directory-item > a { color: #C47F58; }
+.site-page.site-page--sponsors .sponsor-directory-item--demo { background: #142335; }
+.site-page.site-page--sponsors .sponsors-demo { border-top-color: #334558; }
+.site-page.site-page--sponsors .database-status { color: #AAB5C1; }
+.site-page.site-page--sponsors .database-status__dot { background: #5C9788; box-shadow: none; }
+.site-page.site-page--sponsors .site-footer { color: #ECEAE3; border-top-color: #334558; background: #142335; }
+.site-page.site-page--sponsors .site-footer .brand-word { color: #ECEAE3; }
+.site-page.site-page--sponsors .site-footer .brand-word b,
+.site-page.site-page--sponsors .site-footer .footer-nav > span { color: #C47F58; }
+.site-page.site-page--sponsors .site-footer .footer-nav a,
+.site-page.site-page--sponsors .site-footer .footer-brand p { color: #AAB5C1; }
+.site-page.site-page--sponsors .site-footer .footer-bottom { color: #AAB5C1; border-color: #334558; }
+.mobile-bottom-nav.mobile-bottom-nav--sponsors { color: #ECEAE3; border-top-color: #334558; background: rgba(20, 35, 53, .97); }
+.mobile-bottom-nav.mobile-bottom-nav--sponsors button { color: #AAB5C1; }
+.mobile-bottom-nav.mobile-bottom-nav--sponsors button.is-active { color: #C47F58; }
+.site-header.site-header--sponsors :focus-visible,
+.site-page.site-page--sponsors :is(button, a):focus-visible { outline: 2px solid #C47F58; outline-offset: 3px; }
+
+
+/* Shared finish: crisp focus, quiet depth, and motion that respects user settings. */
+:where(.site-header, .site-page, .mobile-bottom-nav) :is(a, button, input, select, textarea):focus-visible {
+  outline: 2px solid #5C9788;
+  outline-offset: 3px;
+}
+.site-page:not(.site-page--sponsors) :is(.home-shortcut, .home-record-leader, .match-card, .team-card, .player-card, .tournament-card, .leaderboard-panel, .jersey-layout, .registration-main, .auction-console, .sponsor-slide) {
+  box-shadow: inset 0 1px 0 rgba(236, 234, 227, .035), 0 8px 22px rgba(0, 0, 0, .18);
+}
+.site-page:not(.site-page--sponsors) :is(input, select, textarea) {
+  box-shadow: inset 0 1px 3px rgba(0, 0, 0, .18);
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { scroll-behavior: auto !important; animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
+}
+body .site-page:not(.site-page--sponsors) :is(
+  .eyebrow, h1 em, h2 em, h3 em, .home-record-leader__category,
+  .home-record-leader__value, .home-shortcut__index, .home-shortcut__arrow,
+  .home-partners .sponsor-strip__label, .home-partners .sponsor-control,
+  .home-partners .sponsor-dots button.is-active, .nav-link.is-active,
+  .text-link, .roster-section-heading > span, .roster-view-tabs button.is-active,
+  .roster-count strong, .leaderboard-feature__badge, .leaderboard-feature__value,
+  .leaderboard-foot svg, .footer-nav > span, .footer-nav a:hover
+) { color: #C47F58; }
+body .site-page:not(.site-page--sponsors) :is(.tournament-card, .format-masthead) { border-top-color: #C47F58; border-left-color: #C47F58; }

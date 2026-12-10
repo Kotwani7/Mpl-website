@@ -82,7 +82,7 @@ export default function SponsorCarousel({ sponsors = [], compact = false }) {
   if (!sponsor) return <section className={sectionClass + ' sponsor-strip--empty'} aria-label="MPL sponsors">
     <div className="sponsor-strip__label"><Handshake size={16} aria-hidden="true" /> SPONSORS</div>
     <div className="sponsor-empty-state"><strong>SPONSOR DETAILS PENDING</strong><span>Approved sponsor names and artwork will appear here.</span></div>
-    {compact && <a className="sponsor-view-all" href="/sponsors">VIEW ALL SPONSORS <ChevronRight size={15} aria-hidden="true" /></a>}
+    {compact && <a className="sponsor-view-all" href="/sponsors">VIEW ALL SPONSORS</a>}
   </section>;
 
   return <section className={sectionClass} aria-label="MPL sponsors"
@@ -100,7 +100,7 @@ export default function SponsorCarousel({ sponsors = [], compact = false }) {
     <div className="sponsor-strip__label"><Handshake size={16} aria-hidden="true" /> {label}</div>
     {onlyDemo && <p className="sponsor-preview-note">Temporary artwork · replace with approved sponsor details</p>}
     <div className="sponsor-carousel" aria-live={isPaused ? 'polite' : 'off'}>
-      <button type="button" className="sponsor-control" onClick={() => goTo(active - 1)} aria-label="Previous sponsor" disabled={count < 2}><ChevronLeft size={21} aria-hidden="true" /></button>
+      {!compact && <button type="button" className="sponsor-control" onClick={() => goTo(active - 1)} aria-label="Previous sponsor" disabled={count < 2}><ChevronLeft size={21} aria-hidden="true" /></button>}
       <article className={'sponsor-slide sponsor-slide--' + (sponsor.slideKind === 'banner' ? 'banner' : 'logo')} key={sponsor.id + '-' + cycleKey}>
         <SponsorArtwork sponsor={sponsor} className="sponsor-slide__image" />
         <div className="sponsor-slide__copy">
@@ -110,7 +110,7 @@ export default function SponsorCarousel({ sponsors = [], compact = false }) {
           {sponsor.linkUrl && <a className="sponsor-website" href={sponsor.linkUrl} target="_blank" rel="noreferrer">VISIT WEBSITE <ChevronRight size={14} aria-hidden="true" /></a>}
         </div>
       </article>
-      <button type="button" className="sponsor-control" onClick={() => goTo(active + 1)} aria-label="Next sponsor" disabled={count < 2}><ChevronRight size={21} aria-hidden="true" /></button>
+      {!compact && <button type="button" className="sponsor-control" onClick={() => goTo(active + 1)} aria-label="Next sponsor" disabled={count < 2}><ChevronRight size={21} aria-hidden="true" /></button>}
     </div>
     <div className="sponsor-carousel__footer">
       <div className="sponsor-dots" aria-label={'Sponsor ' + (active + 1) + ' of ' + count}>
@@ -124,7 +124,7 @@ export default function SponsorCarousel({ sponsors = [], compact = false }) {
         <span>{playButtonShowsPlay ? 'PLAY' : 'PAUSE'}</span>
       </button>}
     </div>
-    {count > 1 && <div className={'sponsor-progress' + (isPaused ? ' is-paused' : '')} aria-hidden="true"><span key={active + '-' + cycleKey} /></div>}
-    {compact && <a className="sponsor-view-all" href="/sponsors">VIEW ALL SPONSORS <ChevronRight size={15} aria-hidden="true" /></a>}
+    {count > 1 && !compact && <div className={'sponsor-progress' + (isPaused ? ' is-paused' : '')} aria-hidden="true"><span key={active + '-' + cycleKey} /></div>}
+    {compact && <a className="sponsor-view-all" href="/sponsors">VIEW ALL SPONSORS</a>}
   </section>;
 }
