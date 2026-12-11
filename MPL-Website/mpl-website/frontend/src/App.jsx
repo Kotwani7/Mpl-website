@@ -10,6 +10,8 @@ import SponsorsPage from './components/SponsorsPage';
 import RegistrationForm from './components/RegistrationForm';
 import AuctionRoom from './components/AuctionRoom';
 import { api } from './lib/api';
+import { getTeamLogoSrc } from './lib/team-logos';
+import { getJerseyBoard } from './lib/jersey-boards';
 
 const metrics = [
   { id: 'mostRuns', label: 'Most Runs', short: 'RUNS', icon: Target, unit: 'runs' },
@@ -101,18 +103,16 @@ function DatabaseConnectionStatus({ connection, health, onRetry }) {
 }
 
 function Header({ page, onNavigate }) {
-  const [open, setOpen] = useState(false);
-  const goTo = (path) => { onNavigate(path); setOpen(false); };
+  const goTo = (path) => onNavigate(path);
   return <header className={`site-header${page === 'sponsors' ? ' site-header--sponsors' : ''}`}>
     <div className="header-inner">
       <button className="brand-lockup" onClick={() => goTo('/')} aria-label="MPL home">
         <span className="brand-emblem"><img src="/assets/mpl-season-2-transparent.png" alt="" aria-hidden="true" /></span><span className="brand-word">MAHAKAL <b>PREMIER LEAGUE</b></span>
       </button>
-      <nav id="primary-navigation" aria-label="Primary navigation" className={`main-nav ${open ? 'main-nav--open' : ''}`}>
+      <nav id="primary-navigation" aria-label="Primary navigation" className="main-nav">
         {navItems.map((item) => <button key={item.id} aria-current={page === item.id ? 'page' : undefined} className={page === item.id ? 'nav-link is-active' : 'nav-link'} onClick={() => goTo(item.path)}>{item.label}</button>)}
       </nav>
       <button className="header-cta" onClick={() => goTo('/register')}>JOIN THE LEAGUE <ArrowUpRight size={15} /></button>
-      <button className="mobile-menu" aria-label={open ? 'Close menu' : 'Open menu'} aria-expanded={open} aria-controls="primary-navigation" onClick={() => setOpen((v) => !v)}>{open ? <X /> : <Menu />}</button>
     </div>
   </header>;
 }
@@ -371,9 +371,16 @@ function MatchCard({ match }) {
 
 function TeamCards({ teams = [] }) {
   return <div className="team-grid">{teams.map((team) => <article className="team-card" key={team.id}>
-    <div className="team-card__top" style={{ '--team-color': team.color, '--team-secondary': team.secondaryColor }}><span className="team-crest">{team.shortName}</span><span className="team-year">EST. {team.founded || 2026}</span></div>
+    <div className="team-card__top" style={{ '--team-color': team.color, '--team-secondary': team.secondaryColor }}><TeamCardMark team={team} /><span className="team-year">EST. {team.founded || 2026}</span></div>
     <div className="team-card__body"><div><h4>{team.name}</h4><span className="team-city"><MapPin size={12} /> {team.city || 'Season 1 squad'}</span></div><div className="team-captain"><small>CAPTAIN</small><strong>{team.captain || 'To be announced'}</strong><small className="team-record">{team.won || 0}W · {team.lost || 0}L · {team.points || 0} PTS</small></div></div>
   </article>)}</div>;
+}
+
+function TeamCardMark({ team }) {
+  const logoSrc = getTeamLogoSrc(team);
+  const [failedSrc, setFailedSrc] = useState('');
+  if (logoSrc && failedSrc !== logoSrc) return <img className="team-crest team-crest--image" src={logoSrc} alt={`${team.name} logo`} loading="lazy" decoding="async" onError={() => setFailedSrc(logoSrc)} />;
+  return <span className="team-crest" aria-hidden="true">{team.shortName}</span>;
 }
 
 function PlayerCards({ players = [], teams = [], onSelect }) {
@@ -536,6 +543,7 @@ function Jerseys({ teams, jerseys = [], onJerseySaved, onNavigate }) {
   const [uploadError, setUploadError] = useState('');
   const selected = teams.find((team) => team.id === selectedId) || teams.find((team) => team.name.toLowerCase() === 'db xi') || teams[0];
   const selectedJersey = jerseys.find((jersey) => jersey.teamId === selected?.id);
+  const selectedBoard = getJerseyBoard(selected);
   const isReferenceKit = selected?.name?.toLowerCase() === 'db xi';
   useEffect(() => { if (teams.length && !teams.some((team) => team.id === selectedId)) setSelectedId(teams.find((team) => team.name.toLowerCase() === 'db xi')?.id || teams[0].id); }, [teams, selectedId]);
 
@@ -577,6 +585,7 @@ function Jerseys({ teams, jerseys = [], onJerseySaved, onNavigate }) {
       <div className="jersey-detail"><span className="eyebrow">SELECT A TEAM KIT</span><h3>{selected?.name || 'MPL TEAM'}</h3><p className="jersey-detail__desc">{isReferenceKit && !selectedJersey?.frontImageUrl ? 'The DB XI reference design is shown here. Add custom front or back art below to replace a side.' : selectedJersey ? 'Saved artwork appears on its matching side. Any side without a saved file keeps the team-colour design.' : 'A complete team-colour design keeps the preview ready. Add custom front and back panels below when they are available.'}</p>
         <div className="jersey-colour"><span>TEAM COLOURS</span><span className="colour-swatches"><i style={{ background: selected?.color }} /><i style={{ background: selected?.secondaryColor }} /></span></div>
         <label className="kit-select-label">CHOOSE TEAM<select value={selected?.id || ''} onChange={(event) => { setSelectedId(event.target.value); setFrontFile(null); setBackFile(null); }}><option value="" disabled>Select a team</option>{teams.map((team) => <option key={team.id} value={team.id}>{team.name} · {team.type === 'ground' ? 'Open Ground' : team.type === 'turf' ? 'Turf' : 'Both formats'}</option>)}</select></label>
+        {selectedBoard && <figure className="jersey-board"><img src={selectedBoard.src} alt={`Front and back jersey reference for ${selected?.name}.`} loading="lazy" decoding="async" /><figcaption><span>FRONT + BACK JERSEY BOARD</span><strong>{selectedBoard.caption}</strong></figcaption></figure>}
         {isReferenceKit && <div className="jersey-customizer">
           <div className="jersey-customizer__heading"><span className="eyebrow">BACK PRINT PREVIEW</span><small>DB XI REFERENCE KIT</small></div>
           <label className="kit-select-label">BACK NAME PREVIEW<input value={sampleName} maxLength="18" onChange={(event) => setSampleName(event.target.value || 'VASITA')} /></label>

@@ -709,3 +709,147 @@ body .site-page:not(.site-page--sponsors) .leaderboard-row .leader-value { color
   .home-team-column__empty { min-height: 114px; grid-template-columns: 26px minmax(0, 1fr); gap: 8px; }
   .home-team-column__empty button { grid-column: 2; justify-self: start; }
 }
+
+/* Phone crops follow the bat and ball in the wide stadium photo instead of its empty center. */
+@media (max-width: 760px) {
+  .site-page:not(.site-page--sponsors) .home-brand-hero {
+    background-position: center, 68% 58%;
+  }
+}
+@media (max-width: 420px) {
+  .site-page:not(.site-page--sponsors) .home-brand-hero {
+    background-position: center, 90% 56%;
+  }
+  .site-page:not(.site-page--sponsors) .home-brand-hero__logo {
+    width: 60px;
+    align-self: start;
+    margin-top: 8px;
+  }
+  .site-page:not(.site-page--sponsors) .home-brand-hero__actions :is(.button--gold, .button--ghost) {
+    min-height: 42px;
+    padding-inline: 10px;
+    font-size: 9px;
+  }
+}
+@media (max-width: 360px) {
+  .site-page:not(.site-page--sponsors) .home-brand-hero {
+    background-position: center, 90% 56%;
+  }
+  .site-page:not(.site-page--sponsors) .home-brand-hero__logo {
+    justify-self: center;
+    align-self: center;
+    margin-top: 0;
+  }
+}
+
+/* User-supplied team marks use the same frame without the initials badge mask. */
+.team-card__top > .team-crest--image {
+  display: block;
+  width: 58px;
+  height: 58px;
+  object-fit: contain;
+  clip-path: none;
+  color: transparent;
+  background: transparent;
+  filter: drop-shadow(0 4px 7px rgba(0, 0, 0, .38));
+  text-shadow: none;
+}
+.home-team-column__rail .team-card__top > .team-crest--image { width: 48px; height: 48px; }
+
+/* Keep the stadium scene visible on phones, with the crest between the copy and action. */
+@media (max-width: 760px) {
+  .site-page:not(.site-page--sponsors) .home-brand-hero {
+    min-height: clamp(240px, 34vw, 268px);
+    background-image: linear-gradient(90deg, rgba(11, 21, 34, .64) 0%, rgba(11, 21, 34, .43) 30%, rgba(11, 21, 34, .16) 62%, rgba(11, 21, 34, .02) 100%), var(--reference-photo);
+    background-position: center, 78% 58%;
+    background-size: cover, cover;
+  }
+}
+@media (max-width: 420px) {
+  .site-page:not(.site-page--sponsors) .home-brand-hero {
+    grid-template-columns: minmax(0, 57%) clamp(44px, 13vw, 52px) minmax(26px, .45fr);
+    column-gap: 4px;
+    min-height: 220px;
+    padding: 12px 10px;
+    background-position: center, 100% 58%;
+  }
+  .site-page:not(.site-page--sponsors) .home-brand-hero__title {
+    font-size: clamp(19px, 5.6vw, 22px);
+    line-height: .94;
+  }
+  .site-page:not(.site-page--sponsors) .home-brand-hero__copy { max-width: 100%; }
+  .site-page:not(.site-page--sponsors) .home-brand-hero__copy > .eyebrow { margin-bottom: 6px; font-size: 8px; }
+  .site-page:not(.site-page--sponsors) .home-brand-hero__copy > p { margin: 7px 0 0 12px; font-size: 9px; line-height: 1.28; }
+  .site-page:not(.site-page--sponsors) .home-brand-hero__actions { gap: 5px; margin: 9px 0 0 12px; }
+  .site-page:not(.site-page--sponsors) .home-brand-hero__actions :is(.button--gold, .button--ghost) {
+    min-height: 34px;
+    padding-inline: 7px;
+    font-size: 7px;
+  }
+  .site-page:not(.site-page--sponsors) .home-brand-hero__logo {
+    width: 100%;
+    max-width: 58px;
+    justify-self: center;
+    align-self: center;
+    margin: 0;
+  }
+}
+@media (max-width: 360px) {
+  .site-page:not(.site-page--sponsors) .home-brand-hero {
+    min-height: 220px;
+  }
+  .site-page:not(.site-page--sponsors) .home-brand-hero__title { font-size: 19px; }
+}
+
+/* Center the MPL crest in the hero while leaving the bat and ball visible to its right. */
+.site-page:not(.site-page--sponsors) .home-brand-hero {
+  grid-template-columns: minmax(0, 1fr) minmax(145px, 20%) minmax(0, 1fr);
+  column-gap: clamp(10px, 2vw, 24px);
+}
+.site-page:not(.site-page--sponsors) .home-brand-hero__copy { grid-column: 1; }
+.site-page:not(.site-page--sponsors) .home-brand-hero__logo {
+  grid-column: 2;
+  width: min(100%, 220px);
+  justify-self: center;
+  align-self: center;
+  margin: 0;
+}
+@media (max-width: 760px) {
+  .site-page:not(.site-page--sponsors) .home-brand-hero {
+    grid-template-columns: minmax(0, 1fr) clamp(82px, 16vw, 116px) minmax(0, 1fr);
+    column-gap: 6px;
+  }
+}
+@media (max-width: 420px) {
+  .site-page:not(.site-page--sponsors) .home-brand-hero {
+    grid-template-columns: minmax(0, 1fr) clamp(44px, 13vw, 52px) minmax(0, 1fr);
+    column-gap: 4px;
+  }
+  .site-page:not(.site-page--sponsors) .home-brand-hero__logo { max-width: 52px; }
+}
+
+.jersey-board {
+  overflow: hidden;
+  margin: 14px 0 16px;
+  border: 1px solid #334558;
+  background: #0B1522;
+}
+.jersey-board img {
+  display: block;
+  width: 100%;
+  max-height: 280px;
+  aspect-ratio: 16 / 9;
+  object-fit: contain;
+  background: #F5F5F3;
+}
+.jersey-board figcaption {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 9px 11px;
+  color: #AAB5C1;
+  font: 700 8px/1.2 var(--mpl-ui-font);
+  letter-spacing: .06em;
+}
+.jersey-board figcaption strong { color: #C47F58; font: 700 9px/1 var(--mpl-data-font); }
