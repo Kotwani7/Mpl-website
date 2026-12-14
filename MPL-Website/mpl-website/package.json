@@ -8,6 +8,7 @@
     "frontend"
   ],
   "scripts": {
+    "test:e2e": "playwright test tests/league.spec.cjs --workers=1",
     "dev": "concurrently \"npm run dev -w backend\" \"npm run dev -w frontend\"",
     "build": "npm run build -w frontend",
     "start": "npm run start -w backend",
@@ -15,6 +16,7 @@
     "db:backup": "npm run db:backup -w backend"
   },
   "devDependencies": {
+    "@playwright/test": "^1.66.0",
     "concurrently": "^9.1.2"
   }
 }

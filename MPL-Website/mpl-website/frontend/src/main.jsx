@@ -1,11 +1,6 @@
 import React from 'react';
 import ReactDOM from 'react-dom/client';
 import App from './App.jsx';
-import './styles.css';
-import './scoreboard.css';
-import './mpl-theme.css';
-import './imperial-theme.css';
-import './sports-dashboard-theme.css';
 import './reference-design.css';
 
 ReactDOM.createRoot(document.getElementById('root')).render(

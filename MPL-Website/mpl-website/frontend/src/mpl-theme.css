@@ -1,55 +1,92 @@
+/* Single source of truth for the MPL visual system and legacy token aliases. */
 :root {
   color-scheme: dark;
-  --mpl-bg: #09090b;
-  --mpl-panel: #121215;
-  --mpl-panel-raised: #19191d;
-  --mpl-panel-soft: #0e0e11;
-  --mpl-line: rgba(255, 255, 255, .12);
-  --mpl-line-strong: rgba(255, 255, 255, .2);
-  --mpl-text: #f5f5f6;
-  --mpl-muted: #b7b7bf;
-  --mpl-dim: #9898a2;
-  --mpl-red: #e11d2e;
-  --mpl-red-bright: #ff5866;
-  --mpl-red-deep: #b7192a;
-  --bg: var(--mpl-bg);
-  --surface: var(--mpl-panel);
-  --surface-2: var(--mpl-panel-raised);
-  --line: var(--mpl-line);
-  --muted: var(--mpl-muted);
-  --gold: var(--mpl-red);
-  --gold-bright: var(--mpl-red-bright);
-  --gold-dark: var(--mpl-red-deep);
-  --white: var(--mpl-text);
-  --mpl-ink: var(--mpl-text);
-  --mpl-green: var(--mpl-panel);
-  --mpl-green-2: var(--mpl-red-deep);
-  --mpl-paper: var(--mpl-bg);
-  --mpl-acid: var(--mpl-red);
-  --mpl-live: var(--mpl-red-bright);
+  font-family: 'Manrope', Arial, sans-serif;
+  color: #ECEAE3;
+  background: #0B1522;
+  font-synthesis: none;
+  text-rendering: optimizeLegibility;
+  --background-primary: #0B1522;
+  --background-secondary: #142335;
+  --background-raised: #1D3044;
+  --surface-primary: #142335;
+  --surface-elevated: #1D3044;
+  --accent-copper: #C47F58;
+  --accent-jade: #5C9788;
+  --border-primary: #334558;
+  --text-primary: #ECEAE3;
+  --text-secondary: #AAB5C1;
+  --success: #5C9788;
+  --error: #C47F58;
+  --mpl-brand-font: Georgia, 'Times New Roman', serif;
+  --mpl-sport-font: Georgia, 'Times New Roman', serif;
+  --mpl-ui-font: 'Manrope', Arial, sans-serif;
+  --mpl-data-font: 'IBM Plex Mono', Consolas, monospace;
+  --heading: Georgia, 'Times New Roman', serif;
+  --body: 'Manrope', Arial, sans-serif;
+  --crimson-primary: var(--accent-copper);
+  --crimson-secondary: var(--accent-copper);
+  --crimson-hover: var(--accent-copper);
+  --gold-primary: var(--accent-copper);
+  --gold-light: var(--accent-copper);
+  --gold-muted: var(--border-primary);
+  --surface-border: var(--border-primary);
+  --border-gold: var(--border-primary);
+  --text-muted: var(--text-secondary);
+  --mpl-bg: var(--background-primary);
+  --mpl-panel: var(--surface-primary);
+  --mpl-panel-raised: var(--surface-elevated);
+  --mpl-panel-soft: var(--surface-elevated);
+  --mpl-line: var(--border-primary);
+  --mpl-line-strong: var(--border-primary);
+  --mpl-text: var(--text-primary);
+  --mpl-muted: var(--text-secondary);
+  --mpl-dim: var(--text-secondary);
+  --mpl-red: var(--accent-copper);
+  --mpl-red-bright: var(--accent-copper);
+  --mpl-red-deep: var(--accent-copper);
+  --bg: var(--background-primary);
+  --surface: var(--surface-primary);
+  --surface-2: var(--surface-elevated);
+  --line: var(--border-primary);
+  --muted: var(--text-secondary);
+  --gold: var(--accent-copper);
+  --gold-bright: var(--accent-copper);
+  --gold-dark: var(--accent-copper);
+  --white: var(--text-primary);
+  --mpl-ink: var(--text-primary);
+  --mpl-green: var(--surface-primary);
+  --mpl-green-2: var(--accent-jade);
+  --mpl-paper: var(--background-primary);
+  --mpl-acid: var(--accent-copper);
+  --mpl-live: var(--accent-jade);
+  --reference-photo: url('/assets/mpl-stadium-night-branded.webp');
 }
 
-html,
-body {
-  color: var(--mpl-text);
-  background: var(--mpl-bg);
-}
-
-body {
-  background-image: radial-gradient(ellipse at 50% -30%, rgba(225, 29, 46, .11), transparent 52%);
-  background-attachment: fixed;
-}
-
-::selection { color: #fff; background: var(--mpl-red-deep); }
+*, *::before, *::after { box-sizing: border-box; }
+html { scroll-behavior: smooth; scroll-padding-top: 92px; }
+body { min-width: 320px; margin: 0; color: var(--text-primary); background: var(--background-primary); font-family: var(--mpl-ui-font); }
+.site-page { color: var(--text-primary); background: var(--background-primary); }
+.site-page :is(h1, h2, h3, h4) { color: var(--text-primary); }
+.site-page :is(p, label, small) { color: var(--text-secondary); }
+button, input, select, textarea { font: inherit; }
+button, a { -webkit-tap-highlight-color: transparent; touch-action: manipulation; }
+a { color: inherit; text-decoration: none; }
+button { color: inherit; }
+::selection { color: var(--background-primary); background: var(--accent-copper); }
 ::-webkit-scrollbar { width: 10px; height: 10px; }
-::-webkit-scrollbar-track { background: #0b0b0d; }
-::-webkit-scrollbar-thumb { border: 2px solid #0b0b0d; background: #4b2329; }
-::-webkit-scrollbar-thumb:hover { background: var(--mpl-red); }
-button:focus-visible,
-a:focus-visible,
-input:focus-visible,
-select:focus-visible,
-textarea:focus-visible { outline: 3px solid var(--mpl-red-bright); outline-offset: 3px; }
+::-webkit-scrollbar-track { background: var(--background-primary); }
+::-webkit-scrollbar-thumb { border: 2px solid var(--background-primary); background: var(--border-primary); }
+::-webkit-scrollbar-thumb:hover { background: var(--accent-jade); }
+:focus-visible { outline: 3px solid var(--accent-jade); outline-offset: 3px; }
+.section-shell { width: min(1280px, calc(100% - 64px)); margin-inline: auto; }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { scroll-behavior: auto !important; animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition: none !important; }
+  .sponsor-progress > span { animation: none !important; transform: scaleX(0); }
+  .sponsors-page .sponsor-slide, .home-partners .sponsor-slide { animation: none; }
+  .sponsors-page .sponsor-control, .home-partners .sponsor-control, .sponsors-page .sponsor-dots button, .home-partners .sponsor-dots button { transition: none; }
+}
 
 .site-header {
   background: rgba(9, 9, 11, .96);
@@ -397,10 +434,6 @@ textarea:focus-visible { outline: 3px solid var(--mpl-red-bright); outline-offse
 }
 .jersey-stage__views button:hover,
 .jersey-stage__views button.is-active { color: #fff; border-color: #e11d2e; background: #351319; }
-.jersey-stage__views button:focus-visible {
-  outline: 2px solid #ff6978;
-  outline-offset: 3px;
-}
 .jersey-stage__uploaded {
   right: 20px;
   bottom: 58px;
@@ -536,16 +569,6 @@ textarea:focus-visible { outline: 3px solid var(--mpl-red-bright); outline-offse
   .home-shortcut__copy small { font-size: 10px; }
   .home-partners .sponsor-strip--gallery { background: #101013; }
   .home-partners .sponsor-slide { background: #19191d; }
-  .mobile-bottom-nav { min-height: 72px; border-color: var(--mpl-line); background: rgba(10, 10, 12, .98); box-shadow: 0 -10px 24px rgba(0, 0, 0, .35); }
-  .mobile-bottom-nav button { min-height: 52px; color: var(--mpl-muted); font-size: 10px; }
-  .mobile-bottom-nav button.is-active { color: #fff; }
-  .mobile-bottom-nav button.is-active svg { color: var(--mpl-red-bright); }
-  .mobile-more-backdrop { background: rgba(0, 0, 0, .62); }
-  .mobile-more-menu { border: 1px solid var(--mpl-line-strong); border-top: 3px solid var(--mpl-red); background: #121215; box-shadow: 0 18px 40px rgba(0, 0, 0, .5); }
-  .mobile-more-menu__heading { min-height: 48px; color: #fff; border-color: var(--mpl-line); }
-  .mobile-more-menu__heading button { min-width: 44px; min-height: 44px; color: #fff; background: #222226; }
-  .mobile-more-menu__links button { min-height: 48px; color: #ededf0; border-color: var(--mpl-line); background: transparent; font-size: 13px; }
-  .mobile-more-menu__links button[aria-current="page"] { color: var(--mpl-red-bright); }
   .tournament-page__masthead { border-color: var(--mpl-line); }
   .console-sidebar { background: #101013; }
   .console-tab { min-height: 44px; color: #ededf0; }
@@ -580,7 +603,6 @@ textarea:focus-visible { outline: 3px solid var(--mpl-red-bright); outline-offse
   .roster-page__masthead h1 { font-size: clamp(36px, 11vw, 43px); }
   .tournament-page__masthead p,
   .roster-page__masthead p { font-size: 12px; }
-  .mobile-bottom-nav button { font-size: 9px; }
 }
 
 /* The sponsors area uses a muted metallic accent within Stadium Noir. */
@@ -688,9 +710,4 @@ textarea:focus-visible { outline: 3px solid var(--mpl-red-bright); outline-offse
   .home-partners .sponsor-slide__copy { align-items: center; }
   .home-partners .sponsor-slide__copy strong { font-size: 20px; }
   .home-partners .sponsor-slide__copy > span:not(.sponsor-tier) { font-size: 10px; }
-}
-@media (prefers-reduced-motion: reduce) {
-  .sponsor-progress > span { animation: none; transform: scaleX(0); }
-  .sponsors-page .sponsor-slide, .home-partners .sponsor-slide { animation: none; }
-  .sponsors-page .sponsor-control, .home-partners .sponsor-control, .sponsors-page .sponsor-dots button, .home-partners .sponsor-dots button { transition: none; }
 }

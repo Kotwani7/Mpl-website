@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import * as THREE from 'three';
 import { Canvas, useFrame, useThree } from '@react-three/fiber';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
+import { getJerseyBoard } from '../lib/jersey-boards';
 
 const sourceBounds = { minX: -1.28, maxX: 1.28, minY: -1.47, maxY: 1.52 };
 const origin = new THREE.Vector3(0, 0, 0);
@@ -450,6 +451,14 @@ function JerseyModel({ team, jersey, playerName, playerNumber, showIcon }) {
   </group>;
 }
 
+function JerseyFallback({ team }) {
+  const board = getJerseyBoard(team);
+  return <div className="jersey-webgl-fallback" role="group" aria-label={`Static kit preview for ${team?.name || 'MPL team'}`}>
+    {board ? <img src={board.src} alt={`Front and back jersey artwork for ${team.name}`} decoding="async" /> : <div className="jersey-webgl-fallback__colours" style={{ '--team-color': team?.color || '#C47F58', '--team-secondary': team?.secondaryColor || '#5C9788' }} aria-hidden="true"><span>{team?.shortName || 'MPL'}</span></div>}
+    <div><strong>{team?.name || 'MPL team kit'}</strong><p>The interactive preview isn’t available in this browser. This team kit artwork is still available to view.</p></div>
+  </div>;
+}
+
 export default function JerseyViewer({ team, jersey, playerName = 'VASITA', playerNumber = '22', showIcon = true }) {
   const [view, setView] = useState('front');
   const [resetKey, setResetKey] = useState(0);
@@ -468,12 +477,12 @@ export default function JerseyViewer({ team, jersey, playerName = 'VASITA', play
         : 'TEAM COLOUR DESIGN';
   const chooseView = (side) => setView(side);
   return <div className="jersey-stage">
-    <Canvas shadows dpr={[1, 1.65]} camera={{ position: [0, 0.06, 5.05], fov: 34 }} gl={{ antialias: true, alpha: true, powerPreference: 'high-performance' }}>
+    <Canvas fallback={<JerseyFallback team={team} />} shadows dpr={[1, 1.25]} camera={{ position: [0, 0.06, 5.05], fov: 34 }} gl={{ antialias: false, alpha: true, powerPreference: 'low-power' }}>
       <hemisphereLight args={['#f4f1ed', '#171014', 1.35]} />
       <ambientLight intensity={0.45} />
-      <directionalLight position={[-3.5, 4.8, 4.5]} intensity={2.8} castShadow shadow-mapSize={[1024, 1024]} />
+      <directionalLight position={[-3.5, 4.8, 4.5]} intensity={2.6} castShadow shadow-mapSize={[512, 512]} />
       <directionalLight position={[3.8, 1.2, 3.5]} intensity={1.55} color="#fff4f2" />
-      <pointLight position={[1.8, 1.5, -2.5]} intensity={12} color="#e13245" distance={9} />
+      <pointLight position={[1.8, 1.5, -2.5]} intensity={7} color="#C47F58" distance={9} />
       <JerseyModel team={team} jersey={jersey} playerName={playerName} playerNumber={playerNumber} showIcon={showIcon} />
       <ShadowBlob />
       <OrbitControlRig controlsRef={controlsRef} reducedMotion={reducedMotion} />

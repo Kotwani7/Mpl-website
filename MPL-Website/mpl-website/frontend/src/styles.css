@@ -1,30 +1,3 @@
-:root {
-  font-family: 'Manrope', sans-serif;
-  color: #f5f1e8;
-  background: #0a0907;
-  font-synthesis: none;
-  text-rendering: optimizeLegibility;
-  --bg: #0a0907;
-  --surface: #12100d;
-  --surface-2: #19150f;
-  --line: rgba(225, 29, 46, .24);
-  --muted: #aaa49a;
-  --gold: #e11d2e;
-  --gold-bright: #ff4655;
-  --gold-dark: #a61120;
-  --white: #f8f4eb;
-  --heading: 'Barlow Condensed', Impact, sans-serif;
-  --body: 'Manrope', Arial, sans-serif;
-}
-* { box-sizing: border-box; }
-html { scroll-behavior: smooth; scroll-padding-top: 92px; }
-body { margin: 0; min-width: 320px; background: var(--bg); }
-button, input, select, textarea { font: inherit; }
-button, a { -webkit-tap-highlight-color: transparent; }
-a { color: inherit; text-decoration: none; }
-button { color: inherit; }
-::selection { background: var(--gold); color: #080706; }
-.section-shell { width: min(1190px, calc(100% - 64px)); margin-inline: auto; }
 .site-header { height: 78px; position: sticky; z-index: 50; top: 0; background: rgba(10, 9, 7, .9); backdrop-filter: blur(20px); border-bottom: 1px solid rgba(255, 255, 255, .075); }
 .header-inner { height: 100%; width: min(1320px, calc(100% - 64px)); margin: auto; display: flex; align-items: center; justify-content: space-between; gap: 30px; }
 .brand-lockup { display: flex; align-items: center; gap: 10px; border: 0; background: transparent; padding: 0; cursor: pointer; text-align: left; flex-shrink: 0; }
@@ -155,7 +128,6 @@ button { color: inherit; }
 .jersey-stage__views { z-index: 3; position: absolute; left: 20px; bottom: 47px; display: flex; gap: 4px; pointer-events: auto; }
 .jersey-stage__views button { min-width: 62px; min-height: 30px; padding: 0 10px; border: 1px solid rgba(255,255,255,.17); background: rgba(12,11,9,.78); color: #a89d88; cursor: pointer; font: 800 8px var(--body); letter-spacing: .1em; transition: border-color .2s ease, color .2s ease, background .2s ease; }
 .jersey-stage__views button:hover, .jersey-stage__views button.is-active { border-color: rgba(226,174,57,.7); background: rgba(217,162,27,.13); color: #f1cc72; }
-.jersey-stage__views button:focus-visible { outline: 2px solid #e4b84e; outline-offset: 2px; }
 @media (max-width:700px) { .jersey-upload-panel { padding: 13px; } .jersey-stage__uploaded { right: 12px; bottom: 44px; font-size: 6px; } }
 @media (max-width:500px) { .jersey-stage__views { left: 12px; bottom: 48px; } .jersey-stage__views button { min-width: 54px; padding: 0 7px; font-size: 7px; } .jersey-stage__uploaded { right: 10px; bottom: 49px; max-width: 132px; text-align: center; line-height: 1.45; } }
 
@@ -190,7 +162,6 @@ button { color: inherit; }
   .registration-section { padding-bottom: 60px; }.registration-top { padding: 27px 21px; min-height: auto; }.registration-top h2 { font-size: 55px; }.registration-top p { font-size: 11px; max-width: 100%; }.registration-seal { display: none; }.registration-points { gap: 9px 14px; }.registration-points span { font-size: 8px; }.registration-main { padding: 27px 18px; }.form-grid { grid-template-columns: 1fr; gap: 14px; }.form-grid__wide { grid-column: auto; }.form-grid label { font-size: 8px; }.form-grid input, .form-grid select { min-height: 44px; }.consent-line { font-size: 8px; }.form-submit { width: 100%; }.contact-row { display: block; padding-top: 27px; }.contact-row h3 { font-size: 27px; }.social-links { margin-top: 17px; display: grid; grid-template-columns: 1fr; }.social-links a { padding: 12px; }
   .footer-main { width: calc(100% - 32px); grid-template-columns: 1fr 1fr; gap: 25px 15px; padding: 33px 0; }.footer-brand { grid-column: 1 / -1; }.footer-mark { width: 75px; grid-column: 2; grid-row: 2; }.footer-nav a { overflow-wrap: anywhere; }.footer-bottom { width: calc(100% - 32px); flex-direction: column; gap: 8px; font-size: 6px; }.api-notice { left: 10px; right: 10px; bottom: 10px; max-width: none; }.back-to-top { right: 12px; bottom: 12px; width: 37px; height: 37px; }
 }
-@media (prefers-reduced-motion: reduce) { *, *::before, *::after { scroll-behavior: auto !important; animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; } }
 .player-card { width: 100%; color: inherit; text-align: left; cursor: pointer; transition: border-color .2s, transform .2s, background .2s; }.player-card:hover { border-color: rgba(231,173,40,.55); background: #1c180f; transform: translateY(-1px); }.team-record { display: block; margin-top: 6px; color: #8f846f !important; white-space: nowrap; }
 .profile-backdrop { position: fixed; z-index: 100; inset: 0; display: grid; place-items: center; padding: 20px; background: rgba(0,0,0,.78); backdrop-filter: blur(7px); }.profile-modal { position: relative; width: min(480px, 100%); padding: 30px; border: 1px solid rgba(231,173,40,.45); background: linear-gradient(145deg, #211a0e, #100e0a 68%); box-shadow: 0 25px 90px rgba(0,0,0,.7); }.profile-close { position: absolute; top: 15px; right: 15px; border: 1px solid rgba(255,255,255,.12); background: transparent; color: #c6b89d; padding: 7px; cursor: pointer; }.profile-identity { display: flex; align-items: center; gap: 15px; margin: 19px 0; }.profile-avatar { width: 58px; height: 58px; border-radius: 50%; display: grid; place-items: center; background: color-mix(in srgb, var(--team-color) 25%, #19140c); border: 1px solid var(--team-color); color: #ffe9b6; font: 900 22px var(--heading); }.profile-identity h3 { font: 800 32px/.9 var(--heading); margin: 0 0 7px; color: #f5e7c9; }.profile-identity p { margin: 0; color: #ad9d7f; font-size: 10px; }.profile-meta { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px; padding: 13px 0; border-top: 1px solid rgba(255,255,255,.09); border-bottom: 1px solid rgba(255,255,255,.09); }.profile-meta span { color: #817766; font-size: 8px; letter-spacing: .12em; }.profile-meta b { color: #ddc17a; margin-left: 4px; }.profile-stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-top: 17px; }.profile-stats div { min-height: 66px; padding: 11px 8px; background: rgba(255,255,255,.035); border: 1px solid rgba(255,255,255,.06); display: flex; flex-direction: column; justify-content: space-between; }.profile-stats span { color: #827765; font-size: 7px; letter-spacing: .09em; }.profile-stats strong { font: 800 22px var(--heading); color: #f1cc72; }.profile-footnote { color: #756c5d; font-size: 8px; line-height: 1.6; margin: 15px 0 0; }
 @media (max-width: 600px) { .profile-modal { padding: 24px 18px; }.profile-stats { grid-template-columns: repeat(2, 1fr); }.profile-identity h3 { font-size: 27px; } }

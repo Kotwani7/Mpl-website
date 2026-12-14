@@ -201,7 +201,7 @@ export default function AuctionRoom() {
           <label className="auction-search"><Search size={15} /><input value={search} onChange={(e)=>setSearch(e.target.value)} placeholder="Search player or team" /></label>
           <select value={filter} onChange={(e)=>setFilter(e.target.value)}><option value="pending">To be auctioned</option><option value="nominated">On the block</option><option value="unsold">Unsold</option><option value="sold">Sold</option><option value="all">All players</option></select>
         </div></div>
-        <div className="auction-table-wrap"><table className="auction-table"><thead><tr><th>PLAYER</th><th>PREVIOUS TEAM</th><th>MATCHES</th><th>RUNS</th><th>WKTS</th><th>STATUS</th><th>PRICE</th><th>ACTION</th></tr></thead><tbody>
+        <div className="auction-table-wrap" role="region" aria-label="Auction results" tabIndex={0}><table className="auction-table"><thead><tr><th>PLAYER</th><th>PREVIOUS TEAM</th><th>MATCHES</th><th>RUNS</th><th>WKTS</th><th>STATUS</th><th>PRICE</th><th>ACTION</th></tr></thead><tbody>
           {filteredPlayers.map((player) => <tr key={player.playerId}>
             <td><strong>{player.name}</strong><small>{player.role || 'Player'}</small></td>
             <td>{player.previousTeam || 'New registration'}</td><td>{player.matches}</td><td>{player.runs}</td><td>{player.wickets}</td>
@@ -211,7 +211,7 @@ export default function AuctionRoom() {
           </tr>)}
           {!loading && filteredPlayers.length===0 && <tr><td colSpan="8" className="auction-empty-cell">No players match this filter.</td></tr>}
         </tbody></table></div>
-        <div className="auction-pool-foot"><span>Player identity is unique by normalized name. Historical aliases are merged into one player profile.</span><span>SHOWING {filteredPlayers.length} / {players.length}</span></div>
+        <div className="auction-pool-foot"><span>Each player appears once in the auction pool.</span><span>SHOWING {filteredPlayers.length} / {players.length}</span></div>
       </section>
 
       <section className="auction-history-panel">

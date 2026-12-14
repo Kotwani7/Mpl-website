@@ -1,5 +1,7 @@
 # Team logo assets
 
-Place each team logo in this folder, preferably as a transparent PNG or WebP. Keep the original aspect ratio; the site uses `object-fit: contain`.
+The twelve named WebP crests in this folder use illustrated cricket mascots, the team's color, and the shared MPL black-and-gold shield style. The exact team name appears on each crest's ribbon.
 
-Then add a normalized team key and its public path to `frontend/src/lib/team-logos.js`. Keys can use a team's short name, full name, or id; for example, `sxi: '/assets/team-logos/sxi.webp'`.
+`frontend/src/lib/team-logos.js` maps team names, short names, and ids to these assets.
+
+Keep the full-size originals here. After an artwork change, run `node frontend/prepare-crests.mjs` from the application directory using Playwright Chromium. Commit the 128 px and 256 px WebP sizes alongside the originals. The same script derives `mpl-nav.webp` from the transparent Season 2 emblem. The 3D model always uses the original PNG.

@@ -4,6 +4,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import express from 'express';
 import cors from 'cors';
+import compression from 'compression';
 import helmet from 'helmet';
 import rateLimit from 'express-rate-limit';
 import { z } from 'zod';
@@ -21,10 +22,18 @@ const app = express();
 const port = Number(process.env.PORT || 4000);
 app.set('trust proxy', 1);
 const renderOrigin = process.env.RENDER_EXTERNAL_HOSTNAME ? `https://${process.env.RENDER_EXTERNAL_HOSTNAME}` : '';
-const allowedOrigins = new Set([...(process.env.FRONTEND_ORIGIN || 'http://localhost:5173,http://127.0.0.1:5173').split(',').map((s) => s.trim()), 'http://localhost:5173', 'http://127.0.0.1:5173', renderOrigin].filter(Boolean));
-app.use(helmet({ crossOriginResourcePolicy: { policy: 'cross-origin' } }));
+const allowedOrigins = new Set([...(process.env.FRONTEND_ORIGIN || 'http://localhost:5173,http://127.0.0.1:5173').split(',').map((s) => s.trim()), 'http://localhost:5173', 'http://127.0.0.1:5173', `http://localhost:${port}`, `http://127.0.0.1:${port}`, renderOrigin].filter(Boolean));
+app.use(helmet({
+  crossOriginResourcePolicy: { policy: 'cross-origin' },
+  contentSecurityPolicy: { directives: { imgSrc: ["'self'", 'data:', 'blob:', 'https:'] } }
+}));
 app.use(cors({ origin: (origin, callback) => { if (!origin || allowedOrigins.has(origin)) return callback(null, true); return callback(new Error(`Origin ${origin} is not allowed by MPL API CORS settings.`)); }, methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE'] }));
 app.use(express.json({ limit: '12mb' }));
+// Even direct navigation to an uploaded SVG must not run scripts in the site's origin.
+app.use('/uploads/sponsors', (_req, res, next) => {
+  res.set('Content-Security-Policy', "sandbox; default-src 'none'; style-src 'unsafe-inline'; img-src data:");
+  next();
+});
 app.use('/uploads', express.static(uploadsDir, { maxAge: '1d', immutable: true }));
 app.use('/api', rateLimit({ windowMs: 15 * 60 * 1000, limit: 500, standardHeaders: 'draft-7', legacyHeaders: false }));
 
@@ -64,15 +73,25 @@ const siteSchema = z.object({
     whatsapp: z.union([z.string().url().max(300), z.literal('')]).optional()
   }).partial().optional()
 }).partial();
+const sponsorUrl = z.string().trim().max(500).optional().default('').refine((value) => {
+  if (!value) return true;
+  try {
+    const url = new URL(value);
+    return /^https:\/\//i.test(value) && url.protocol === 'https:' && !url.username && !url.password;
+  } catch { return false; }
+});
+const localArtwork = z.string().max(500).regex(/^\/(assets|uploads)\/[\w/.%-]+$/)
+  .refine((value) => !/\.\.|%2e|%2f|%5c/i.test(value));
+const artworkUrl = z.union([sponsorUrl, localArtwork]);
 const sponsorSchema = z.object({
   name: z.string().trim().min(2).max(90),
   tag: z.string().trim().max(100).optional().default(''),
   tier: z.string().trim().max(60).optional().default('Partner'),
   initials: z.string().trim().max(5).optional().default(''),
   color: z.string().regex(/^#[0-9a-fA-F]{6}$/).optional().default('#d9a21b'),
-  imageUrl: z.string().trim().max(500).optional().default('').refine((value) => !value || value.startsWith('/assets/') || value.startsWith('/uploads/') || /^https:\/\//i.test(value)),
-  bannerImageUrl: z.string().trim().max(500).optional().default('').refine((value) => !value || value.startsWith('/assets/') || value.startsWith('/uploads/') || /^https:\/\//i.test(value)),
-  linkUrl: z.string().trim().max(500).optional().default('').refine((value) => !value || /^https:\/\//i.test(value)),
+  imageUrl: artworkUrl,
+  bannerImageUrl: artworkUrl,
+  linkUrl: sponsorUrl,
   slideKind: z.enum(['logo','banner']).optional().default('logo'),
   displayOrder: z.coerce.number().int().min(0).max(10000).optional().default(0),
   active: z.boolean().optional().default(true)
@@ -112,7 +131,7 @@ function adminOnly(req, res, next) {
   const expected = process.env.ADMIN_API_KEY;
   const provided = req.header('x-admin-key');
   if (!expected || expected === 'change-this-to-a-long-random-secret') {
-    return res.status(503).json({ error: 'Configure ADMIN_API_KEY in backend/.env before using organiser actions.' });
+    return res.status(503).json({ error: 'Organiser access is unavailable.' });
   }
   const expectedBuffer = Buffer.from(expected);
   const providedBuffer = Buffer.from(provided || '');
@@ -365,6 +384,47 @@ function mapTournament(row) {
     description:row.description,overs:row.overs,teamSize:row.team_size,registrationStatus:row.registration_status,
     startDate:row.start_date,endDate:row.end_date || null };
 }
+function mapMatch(row, team = getTeam) {
+  return {
+    id: row.id, type: row.type, season: row.season, tournament: row.tournament,
+    matchNo: row.match_no, stage: row.stage, teamAId: row.team_a_id, teamBId: row.team_b_id,
+    date: row.match_date, time: row.match_time, timeZone: row.source_datetime_zone,
+    venue: row.venue, status: row.status, result: row.result, scoreA: row.score_a, scoreB: row.score_b,
+    teamA: team(row.team_a_id), teamB: team(row.team_b_id)
+  };
+}
+
+function scorecard(id) {
+  const match = one('SELECT * FROM matches WHERE id=?', [id]);
+  if (!match) return null;
+  const innings = all(`SELECT id, sequence, team_id AS teamId, innings_number AS inningsNumber,
+    runs, wickets, overs FROM innings WHERE match_id=? ORDER BY sequence`, [id]);
+  // Row IDs end in b1, b2... or w1, w2... . Keep the scorebook's numeric order, including b10.
+  const batting = all(`SELECT b.id, b.innings_id AS inningsId, b.player_id AS playerId, p.name,
+    b.dismissal_status AS dismissal, b.runs, b.balls, b.fours, b.sixes, b.strike_rate AS strikeRate
+    FROM batting_performances b JOIN players p ON p.id=b.player_id
+    WHERE b.match_id=? ORDER BY length(b.id), b.id`, [id]);
+  const bowling = all(`SELECT b.id, b.innings_id AS inningsId, b.player_id AS playerId, p.name,
+    b.overs, b.maidens, b.runs_conceded AS runsConceded, b.wickets, b.economy,
+    b.dot_balls AS dotBalls, b.wides, b.no_balls AS noBalls
+    FROM bowling_performances b JOIN players p ON p.id=b.player_id
+    WHERE b.match_id=? ORDER BY length(b.id), b.id`, [id]);
+  return { ...mapMatch(match), innings: innings.map((inning) => ({
+    ...inning,
+    batting: batting.filter((entry) => entry.inningsId === inning.id),
+    bowling: bowling.filter((entry) => entry.inningsId === inning.id)
+  })) };
+}
+
+function publicSponsors() {
+  // Old databases can retain sample rows. Never mutate organisers' saved data.
+  return all(`SELECT * FROM sponsors WHERE active=1
+    AND (trim(image_url)<>'' OR trim(banner_image_url)<>'')
+    AND id NOT LIKE 'demo-sponsor-%' AND name NOT LIKE 'sample %'
+    AND image_url NOT LIKE '%/sponsors/demo-%' AND banner_image_url NOT LIKE '%/sponsors/demo-%'
+    ORDER BY display_order, name COLLATE NOCASE`).map(mapSponsor);
+}
+
 function mapSponsor(row) {
   return { id:row.id,name:row.name,tag:row.tag,tier:row.tier,initials:row.initials,color:row.color,
     imageUrl:row.image_url || '',bannerImageUrl:row.banner_image_url || '',linkUrl:row.link_url || '',
@@ -440,10 +500,10 @@ app.get('/api/health', (_req, res, next) => {
   } catch (error) { next(error); }
 });
 app.get('/api/site', (_req,res) => {
-  res.json({ site:parseSite(),sponsors:all('SELECT * FROM sponsors WHERE active=1 ORDER BY display_order ASC,created_at DESC,name COLLATE NOCASE').map(mapSponsor),
+  res.json({ site:parseSite(),sponsors:publicSponsors(),
     tournaments:all('SELECT * FROM tournaments ORDER BY year DESC, id').map(mapTournament) });
 });
-app.get('/api/sponsors', (_req,res) => res.json(all('SELECT * FROM sponsors WHERE active=1 ORDER BY display_order ASC,created_at DESC,name COLLATE NOCASE').map(mapSponsor)));
+app.get('/api/sponsors', (_req,res) => res.json(publicSponsors()));
 app.get('/api/tournaments', (req,res) => {
   const {type}=req.query;
   if(type && !['ground','turf','overall'].includes(type))return res.status(400).json({error:'Type must be ground, turf, or overall.'});
@@ -470,9 +530,13 @@ app.get('/api/matches', (req,res) => {
   if(type&&type!=='overall'){clauses.push('m.type=?');params.push(type);} if(season){clauses.push('m.season=?');params.push(season);} if(status){clauses.push('m.status=?');params.push(status);}
   let rows=all(`SELECT m.* FROM matches m ${clauses.length?`WHERE ${clauses.join(' AND ')}`:''} ORDER BY m.match_date,m.match_time,m.match_no`,params);
   if(limit) rows=rows.slice(0,Math.max(1,Math.min(200,Number(limit)||20)));
-  res.json(rows.map(m=>({...m,id:m.id,type:m.type,season:m.season,tournament:m.tournament,matchNo:m.match_no,stage:m.stage,
-    teamAId:m.team_a_id,teamBId:m.team_b_id,date:m.match_date,time:m.match_time,venue:m.venue,status:m.status,
-    scoreA:m.score_a,scoreB:m.score_b,teamA:getTeam(m.team_a_id),teamB:getTeam(m.team_b_id)})));
+  const teams = new Map(getTeams().map((team) => [team.id, team]));
+  res.json(rows.map((row) => mapMatch(row, (id) => teams.get(id))));
+});
+app.get('/api/matches/:matchId', (req, res) => {
+  const match = scorecard(req.params.matchId);
+  if (!match) return res.status(404).json({ error: 'Match not found.' });
+  res.json(match);
 });
 app.get('/api/standings', (req,res) => {
   const type=String(req.query.type||'');const season=String(req.query.season||'');
@@ -761,6 +825,25 @@ app.post('/api/admin/teams/:id/jersey', adminOnly, (req,res,next) => {
     res.status(201).json({message:'Team jersey artwork saved.',jersey:getJerseys(team.id)[0]});
   } catch(error) { next(error); }
 });
+app.post('/api/admin/sponsors/artwork', adminOnly, (req, res) => {
+  const upload = /^data:image\/(png|jpeg|webp|svg\+xml);base64,([A-Za-z0-9+/=]+)$/.exec(req.body?.dataUrl);
+  if (!upload) return res.status(400).json({ error: 'Choose a PNG, JPEG, WebP or SVG image.' });
+  const bytes = Buffer.from(upload[2], 'base64');
+  const ext = upload[1] === 'svg+xml' ? 'svg' : upload[1];
+  if (bytes.length > 4 * 1024 * 1024) return res.status(413).json({ error: 'Use an image smaller than 4 MB.' });
+  const signatures = {
+    png: bytes.toString('hex', 0, 8) === '89504e470d0a1a0a',
+    jpeg: bytes.toString('hex', 0, 3) === 'ffd8ff',
+    webp: bytes.toString('ascii', 0, 4) === 'RIFF' && bytes.toString('ascii', 8, 12) === 'WEBP',
+    svg: ext === 'svg' && /<svg[\s>]/i.test(bytes.toString()) && !/<(?:script|foreignObject|!DOCTYPE)|\son\w+\s*=/i.test(bytes.toString())
+  };
+  if (!signatures[ext]) return res.status(400).json({ error: 'Use valid, static artwork.' });
+  const dir = path.join(uploadsDir, 'sponsors');
+  fs.mkdirSync(dir, { recursive: true });
+  const name = randomUUID() + '.' + ext;
+  fs.writeFileSync(path.join(dir, name), bytes, { flag: 'wx' });
+  res.status(201).json({ url: '/uploads/sponsors/' + name });
+});
 app.get('/api/admin/sponsors', adminOnly, (_req,res) => res.json(all('SELECT * FROM sponsors ORDER BY display_order ASC,created_at DESC,name COLLATE NOCASE').map(mapSponsor)));
 app.post('/api/admin/sponsors', adminOnly, (req,res) => {
   const parsed=sponsorSchema.safeParse(req.body);
@@ -790,7 +873,22 @@ app.delete('/api/admin/sponsors/:id', adminOnly, (req,res) => {
 app.get('/api/admin/auction-events', adminOnly, (_req,res) => res.json(all('SELECT * FROM auction_events ORDER BY created_at DESC LIMIT 500')));
 
 if (fs.existsSync(frontendDistDir)) {
+  app.use(compression());
   app.use(express.static(frontendDistDir));
+  const index = fs.readFileSync(path.join(frontendDistDir, 'index.html'), 'utf8');
+  const escapeHtml = (value) => String(value).replaceAll('&', '&amp;').replaceAll('<', '&lt;')
+    .replaceAll('>', '&gt;').replaceAll('"', '&quot;');
+  app.get('/matches/:matchId', (req, res) => {
+    const row = one('SELECT * FROM matches WHERE id=?', [req.params.matchId]);
+    if (!row) return res.status(404).send(index);
+    const match = mapMatch(row);
+    const title = escapeHtml(`${match.teamA.name} v ${match.teamB.name} · ${match.stage} | MPL`);
+    const description = escapeHtml([match.season, match.date, match.scoreA, match.scoreB, match.result].filter(Boolean).join(' · '));
+    const image = renderOrigin ? `<meta property="og:image" content="${renderOrigin}/assets/mpl-season-2-transparent.png">` : '';
+    res.send(index.replace(/<title>.*?<\/title>/, () => `<title>${title}</title>
+      <meta property="og:title" content="${title}">
+      <meta property="og:description" content="${description}">${image}`));
+  });
   app.get('*', (req, res, next) => {
     if (/^\/(api|uploads)(\/|$)/.test(req.path)) return next();
     res.sendFile(path.join(frontendDistDir, 'index.html'), (error) => { if (error) next(error); });

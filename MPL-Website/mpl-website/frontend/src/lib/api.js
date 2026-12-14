@@ -10,7 +10,7 @@ async function request(path, options = {}) {
       headers: { ...(options.body ? { 'Content-Type': 'application/json' } : {}), ...(options.headers || {}) }
     });
   } catch (cause) {
-    const error = new Error(`Cannot reach the MPL backend (${API_BASE}). Start the backend with start-mpl.bat (Windows) or ./start-mpl.command (macOS), and check that port 4000 is available.`);
+    const error = new Error('League information is temporarily unavailable. Please try again.');
     error.cause = cause;
     throw error;
   }
@@ -30,6 +30,14 @@ const jsonBody = (payload) => JSON.stringify(payload);
 export const api = {
   health: () => request('/health'),
   site: () => request('/site'),
+  manageSponsors: (key) => request('/admin/sponsors', { headers: adminHeaders(key) }),
+  uploadSponsor: (dataUrl, key) => request('/admin/sponsors/artwork', {
+    method: 'POST', headers: adminHeaders(key), body: jsonBody({ dataUrl })
+  }),
+  saveSponsor: (payload, key, id) => request('/admin/sponsors' + (id ? '/' + encodeURIComponent(id) : ''), {
+    method: id ? 'PATCH' : 'POST', headers: adminHeaders(key), body: jsonBody(payload)
+  }),
+  match: (id, signal) => request('/matches/' + encodeURIComponent(id), { signal }),
   sponsors: () => request('/sponsors'),
   tournaments: (type = '') => request(`/tournaments${type && type !== 'overall' ? `?type=${encodeURIComponent(type)}` : ''}`),
   teams: (type = '') => request(`/teams${type && type !== 'overall' ? `?type=${encodeURIComponent(type)}` : ''}`),

@@ -22,10 +22,10 @@ export default function RegistrationForm({ open = true }) {
   return <form className="registration-form" onSubmit={handleSubmit}>
     <div className="form-grid">
       <label>Full name<input required minLength="2" maxLength="80" value={form.fullName} onChange={(e) => set('fullName', e.target.value)} placeholder="Your full name" /></label>
-      <label>Email address<input required type="email" value={form.email} onChange={(e) => set('email', e.target.value)} placeholder="you@example.com" /></label>
+      <label>Email address<input required type="email" maxLength="120" value={form.email} onChange={(e) => set('email', e.target.value)} placeholder="you@example.com" /></label>
       <label>Mobile number<input required type="tel" minLength="8" maxLength="18" value={form.phone} onChange={(e) => set('phone', e.target.value)} placeholder="+91 98765 43210" /></label>
       <label>Age<input required type="number" min="14" max="60" value={form.age} onChange={(e) => set('age', e.target.value)} placeholder="Your age" /></label>
-      <label>City / Area<input required value={form.city} onChange={(e) => set('city', e.target.value)} placeholder="e.g. Ambarnath" /></label>
+      <label>City / Area<input required minLength="2" maxLength="80" value={form.city} onChange={(e) => set('city', e.target.value)} placeholder="e.g. Ambarnath" /></label>
       <label>Tournament format<select id="registration-format" value={form.tournamentType} onChange={(e) => set('tournamentType', e.target.value)}><option value="ground">Open Ground</option><option value="turf">Turf</option></select></label>
       <label>Playing role<select value={form.role} onChange={(e) => set('role', e.target.value)}>{['Batter', 'Bowler', 'All-rounder', 'Wicketkeeper'].map((v) => <option key={v}>{v}</option>)}</select></label>
       <label>Experience level<select value={form.experience} onChange={(e) => set('experience', e.target.value)}>{['Beginner', 'Intermediate', 'Advanced'].map((v) => <option key={v}>{v}</option>)}</select></label>

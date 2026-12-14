@@ -170,7 +170,7 @@ The launchers create `backend/.env` from the example file. Set a private random 
 
 ## Database connection check
 
-The website does not connect directly from the browser to the `.sqlite` file. The Express API opens `backend/data/mpl.sqlite`; Vite forwards browser requests from `/api` to `http://127.0.0.1:4000`. The top-of-page database indicator checks the live `/api/health` endpoint and confirms SQLite integrity before showing **DATABASE CONNECTED**.
+The website does not connect directly from the browser to the `.sqlite` file. The Express API opens `backend/data/mpl.sqlite`; Vite forwards browser requests from `/api` to `http://127.0.0.1:4000`. Use the health endpoint to check database availability.
 
 The Windows/macOS launchers run `npm run db:check` before starting the site. To test manually from the project root:
 
@@ -202,6 +202,8 @@ An organiser can enter the admin key and upload separate front and back PNG, JPG
 | POST | `/api/admin/teams/:id/jersey` | Upload or replace a jersey (organiser key required) |
 | GET | `/api/players?type=ground\|turf` | Unique player profiles and aggregated statistics |
 | GET | `/api/matches?type=ground\|turf&season=Season%201` | Match results and team details |
+| GET | `/api/matches/:matchId` | Match, teams and innings in recorded order, each with batting and bowling rows. Unknown IDs return 404 |
+| POST | `/api/admin/sponsors/artwork` | Store a PNG, WebP, JPEG or static SVG of up to 4 MB, with the organiser key |
 | GET | `/api/standings?type=ground\|turf&season=Season%201` | Computed team standings and NRR |
 | GET | `/api/leaderboards?type=ground\|turf&season=Season%201&metric=...` | Ranked player statistics: runs, wickets, dots, fours, sixes, high score, bowling figures or MVP |
 | POST | `/api/registrations` | Register a player; existing normalized player is reused |
@@ -218,7 +220,7 @@ An organiser can enter the admin key and upload separate front and back PNG, JPG
 | POST | `/api/admin/players` | Add a player; duplicate normalized names are rejected (organiser key required) |
 | GET / POST | `/api/admin/teams` | List or add teams; new teams automatically receive an auction purse (organiser key required) |
 | PATCH | `/api/admin/teams/:id` | Update team details (organiser key required) |
-| GET / POST | `/api/admin/sponsors` | List or add sponsors for the 3-second sponsor carousel (organiser key required) |
+| GET / POST | `/api/admin/sponsors` | List or add sponsors for the four-second sponsor carousel (organiser key required) |
 | PATCH / DELETE | `/api/admin/sponsors/:id` | Update, activate/deactivate or remove a sponsor (organiser key required) |
 | GET | `/api/admin/registrations` | List player registrations (organiser key required) |
 | GET | `/api/admin/auction-events` | Full organiser auction event history (organiser key required) |
@@ -254,26 +256,42 @@ $site = @{
 Invoke-RestMethod -Method Patch -Uri 'http://localhost:4000/api/admin/site' -Headers $headers -ContentType 'application/json' -Body $site
 ```
 
-### Add sponsors and teams (PowerShell examples)
+### Publish official partners
 
-Sponsor names and partner tags were not present in the Season 1 scorecards. The project includes three explicitly labelled demo slides to show the carousel and layout; replace them with approved sponsor artwork and details using the protected API. Active sponsors automatically appear in the home-page carousel and rotate every 3 seconds.
+Open **Sponsors → Organiser access**. Enter the private organiser key on the trusted league site. Closing the editor clears the key. Choose a partner or **Add sponsor**, then set the tier, verified HTTPS website, logo or banner, and numeric display order. Lower numbers go first. Supply an approved HTTPS artwork URL, a public asset path or an image file. Select **Show on website** when approved. Clear it to hide a placement without losing the record.
 
-```powershell
-$headers = @{ 'x-admin-key' = 'YOUR_PRIVATE_ADMIN_KEY' }
-$sponsor = @{
-  name = 'Sponsor Name'
-  tag = 'Official Title Sponsor'
-  tier = 'TITLE PARTNER'
-  initials = 'SN'
-  color = '#d9a21b'
-  active = $true
-} | ConvertTo-Json
-Invoke-RestMethod -Method Post -Uri 'http://localhost:4000/api/admin/sponsors' -Headers $headers -ContentType 'application/json' -Body $sponsor
+Visible entries with artwork rotate every four seconds. The public API omits historical demo placements. A new database starts without partners. The current Render service uses temporary storage. Keep approved artwork under `frontend/public/assets/sponsors/` for a versioned copy, and back up the sponsor records and uploads before a restart or deployment.
+
+### Match photos
+
+Add approved WebP or AVIF files under `frontend/public/assets/matches/`. Add an entry per photo in `frontend/src/lib/match-photos.json`, in viewing order. Use a short, accurate description in `alt` and only include a caption when verified. Use actual image dimensions and supply width variants in `srcSet`. For example, the following paths illustrate the manifest format.
+
+```json
+[
+  {
+    "src": "/assets/matches/approved-1600.webp",
+    "thumbnail": "/assets/matches/approved-480.webp",
+    "srcSet": "/assets/matches/approved-480.webp 480w, /assets/matches/approved-960.webp 960w, /assets/matches/approved-1600.webp 1600w",
+    "width": 1600,
+    "height": 1067,
+    "alt": "Describe the verified action",
+    "caption": "Optional verified caption or credit"
+  }
+]
 ```
+
+Rebuild after editing. The home page displays a waiting message when the list is empty. Images open in a full-screen dialog with arrow buttons, keyboard controls, Escape and touch gestures.
+
+### Browser checks
+
+Run `npm run build`, then `npx playwright install chromium` once and `npm run test:e2e`. Set `MPL_BROWSER=chrome` to use installed Chrome. The suite runs Express on port 4198 with disposable SQLite data, uploads and a random organiser key. It saves test captures under `test-results/`. Keep these and the database outside commits.
+
+### Add teams
 
 Add a new franchise/team (the API also creates its Season 2 auction wallet using the current team purse):
 
 ```powershell
+$headers = @{ 'x-admin-key' = $env:ADMIN_API_KEY }
 $team = @{
   name = 'New Team Name'
   shortName = 'NTN'

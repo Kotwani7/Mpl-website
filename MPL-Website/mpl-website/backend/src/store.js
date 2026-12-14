@@ -10,7 +10,6 @@ const dataDir = path.resolve(process.env.MPL_DATA_DIR || seedDataDir);
 const databaseFile = path.join(dataDir, 'mpl.sqlite');
 const schemaFile = path.join(__dirname, 'schema.sql');
 const importFile = path.join(seedDataDir, 'season1-import.json');
-const demoSponsorsFile = path.join(seedDataDir, 'demo-sponsors.json');
 const legacyJsonFile = path.join(dataDir, 'db.json');
 let database;
 
@@ -249,10 +248,6 @@ function ensureSponsorColumns() {
     db.exec(statement);
     columns.push(column);
   }
-  const previewOrder = db.prepare('UPDATE sponsors SET display_order=? WHERE id=? AND name=? AND display_order=0');
-  previewOrder.run(0, 'demo-sponsor-title', 'SAMPLE TITLE PARTNER');
-  previewOrder.run(1, 'demo-sponsor-kit', 'SAMPLE KIT PARTNER');
-  previewOrder.run(2, 'demo-sponsor-banner', 'SAMPLE MATCHDAY PROMOTION');
 }
 
 function migrateSchema() {
@@ -318,21 +313,6 @@ function migrateSchema() {
   });
 }
 
-function seedDemoSponsors() {
-  if (one("SELECT value FROM site_settings WHERE key='demo_sponsors_seeded'")) return;
-  const sponsors = JSON.parse(fs.readFileSync(demoSponsorsFile, 'utf8'));
-  transaction(() => {
-    if (!one('SELECT id FROM sponsors LIMIT 1')) {
-      const insert = getDb().prepare(`INSERT INTO sponsors
-        (id,name,tag,tier,initials,color,image_url,banner_image_url,link_url,slide_kind,display_order,active)
-        VALUES (?,?,?,?,?,?,?,?,?,?,?,?)`);
-      sponsors.forEach((sponsor, index) => insert.run(sponsor.id,sponsor.name,sponsor.tag,sponsor.tier,
-        sponsor.initials,sponsor.color,sponsor.imageUrl,sponsor.bannerImageUrl || '',sponsor.linkUrl,sponsor.slideKind,Number.isInteger(sponsor.displayOrder) ? sponsor.displayOrder : index,sponsor.active?1:0));
-    }
-    run("INSERT OR REPLACE INTO site_settings(key,value) VALUES ('demo_sponsors_seeded','true')");
-  });
-}
-
 export async function initStore() {
   fs.mkdirSync(dataDir, { recursive: true });
   database = new DatabaseSync(databaseFile);
@@ -346,7 +326,6 @@ export async function initStore() {
     migrateLegacyRegistrations();
     run("INSERT OR REPLACE INTO site_settings(key,value) VALUES ('legacy_migrated','true')");
   }
-  seedDemoSponsors();
   const integrity = one('PRAGMA quick_check');
   if (integrity?.quick_check !== 'ok') {
     throw new Error(`SQLite integrity check failed: ${integrity?.quick_check || 'unknown result'}`);

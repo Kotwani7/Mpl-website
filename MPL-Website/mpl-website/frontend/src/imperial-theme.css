@@ -1,32 +1,3 @@
-:root {
-  color-scheme: dark;
-  --background-primary: #0A0A0A;
-  --background-secondary: #111111;
-  --surface-primary: #191919;
-  --surface-elevated: #222222;
-  --crimson-primary: #700D19;
-  --crimson-secondary: #9E1425;
-  --crimson-hover: #B31B2C;
-  --gold-primary: #C6A15B;
-  --gold-light: #E3C88D;
-  --gold-muted: #8C713D;
-  --text-primary: #F2EDE3;
-  --text-secondary: #B0ABA3;
-  --text-muted: #8A857E;
-  --border-primary: #303030;
-  --border-gold: #514329;
-  --success: #3D9A68;
-  --error: #D94B4B;
-  --mpl-brand-font: 'Cinzel', Georgia, serif;
-  --mpl-sport-font: 'Barlow Condensed', 'Arial Narrow', sans-serif;
-  --mpl-ui-font: 'Manrope', Arial, sans-serif;
-  --mpl-data-font: 'IBM Plex Mono', Consolas, monospace;
-}
-
-.site-header:not(.site-header--sponsors) :focus-visible,
-.site-page:not(.site-page--sponsors) :is(button, input, select, textarea):not(.sponsor-control):not(.sponsor-motion-control):not(.sponsor-dots button):focus-visible,
-.api-notice button:focus-visible { outline: 2px solid var(--gold-primary); outline-offset: 3px; }
-
 .site-header:not(.site-header--sponsors) { height: 82px; border-bottom: 1px solid var(--border-primary); background: var(--background-primary); backdrop-filter: none; }
 .site-header:not(.site-header--sponsors) .header-inner { width: min(1440px, calc(100% - 64px)); gap: 24px; }
 .site-header:not(.site-header--sponsors) .brand-emblem { border-color: var(--crimson-secondary); color: var(--text-primary); background: var(--crimson-primary); box-shadow: none; }
@@ -122,6 +93,7 @@
 .team-card:hover, .player-card:hover { border-color: var(--border-gold); transform: translateY(-2px); }
 .team-card__body h4, .player-card__info strong { color: var(--text-primary); font-family: var(--mpl-sport-font); font-size: 21px; }
 .team-mini-mark, .team-crest { border-radius: 50%; }
+.team-crest--image { width: 64px; height: 64px; border-radius: 0; object-fit: contain; background: transparent; filter: drop-shadow(0 4px 8px rgba(0, 0, 0, .3)); }
 .roster-count strong { color: var(--gold-light); font-family: var(--mpl-data-font); }
 .roster-view-tabs button { border: 1px solid var(--border-primary); background: transparent; }
 
@@ -166,13 +138,6 @@
 .site-page:not(.site-page--sponsors) .site-footer .footer-nav a:hover { color: var(--text-primary); }
 .site-page:not(.site-page--sponsors) .site-footer .footer-bottom { border-color: var(--border-primary); color: var(--text-muted); }
 
-.mobile-bottom-nav:not(.mobile-bottom-nav--sponsors) { border-top: 1px solid var(--border-primary); background: #0A0A0A; }
-.mobile-bottom-nav:not(.mobile-bottom-nav--sponsors) button { color: var(--text-secondary); }
-.mobile-bottom-nav:not(.mobile-bottom-nav--sponsors) button.is-active { color: var(--text-primary); }
-.mobile-more-menu { border: 1px solid var(--border-primary); border-radius: 0; background: var(--background-secondary); box-shadow: 0 18px 40px rgba(0, 0, 0, .45); }
-.mobile-more-menu__heading { border-color: var(--border-primary); color: var(--gold-light); }
-.mobile-more-menu__links button { border-bottom: 1px solid var(--border-primary); color: var(--text-primary); background: transparent; }
-.mobile-more-menu__links button[aria-current="page"] { color: var(--gold-light); }
 .api-notice { display: flex; align-items: center; gap: 12px; color: var(--text-primary); border: 1px solid #593037; border-radius: 2px; background: #1D1113; box-shadow: 0 10px 28px rgba(0, 0, 0, .35); }
 .api-notice button { min-height: 38px; padding: 0 14px; border: 1px solid var(--crimson-secondary); color: var(--text-primary); background: var(--crimson-primary); font-weight: 700; cursor: pointer; }
 .api-notice button:hover { background: var(--crimson-secondary); }
@@ -199,7 +164,8 @@
 .site-page:not(.site-page--sponsors) .team-card, .site-page:not(.site-page--sponsors) .player-card { border: 1px solid var(--border-primary); background: var(--background-secondary); }
 .site-page:not(.site-page--sponsors) .roster-teams .team-grid { grid-template-columns: 1fr; gap: 0; border-top: 1px solid var(--border-primary); }
 .site-page:not(.site-page--sponsors) .roster-teams .team-card { display: grid; grid-template-columns: minmax(92px, 140px) minmax(0, 1fr); border: 0; border-bottom: 1px solid var(--border-primary); }
-.site-page:not(.site-page--sponsors) .roster-teams .team-card__top { min-height: 80px; justify-content: center; border: 0; background: transparent; }
+.site-page:not(.site-page--sponsors) .roster-teams .team-card__top { min-height: 100px; justify-content: center; gap: 4px; padding: 8px; border: 0; background: transparent; }
+.site-page:not(.site-page--sponsors) .roster-teams .team-crest--image { width: 84px; height: 84px; border-radius: 0; background: transparent; }
 .site-page:not(.site-page--sponsors) .roster-teams .team-card__body { align-items: center; padding: 14px 18px; border-left: 1px solid var(--border-primary); }
 .site-page:not(.site-page--sponsors) .roster-teams .team-card__body h4 { font-size: 22px; }
 .site-page:not(.site-page--sponsors) .roster-players .player-grid { grid-template-columns: 1fr; gap: 0; border-top: 1px solid var(--border-primary); }
@@ -243,6 +209,10 @@
   .site-page:not(.site-page--sponsors) .home-team-preview .team-grid { grid-template-columns: 1fr; gap: 0; border-top: 1px solid var(--border-primary); }
   .site-page:not(.site-page--sponsors) .home-team-preview .team-card { display: grid; grid-template-columns: 70px minmax(0, 1fr); border: 0; border-bottom: 1px solid var(--border-primary); }
   .site-page:not(.site-page--sponsors) .home-team-preview .team-card__top { min-height: 70px; justify-content: center; border: 0; background: transparent; }
+  .site-page:not(.site-page--sponsors) .home-team-preview .team-crest--image,
+  .site-page:not(.site-page--sponsors) .roster-teams .team-crest--image { width: 62px; height: 62px; }
+  .site-page:not(.site-page--sponsors) .roster-teams .team-card__top { min-height: 76px; padding: 6px 3px; }
+  .site-page:not(.site-page--sponsors) .roster-teams .team-year { display: none; }
   .site-page:not(.site-page--sponsors) .home-team-preview .team-card__body { align-items: center; padding: 12px; border-left: 1px solid var(--border-primary); }
   .home-records__leaders, .home-shortcuts__grid { grid-template-columns: 1fr; }
   .home-record-leader:nth-child(odd) { border-right: 0; }
@@ -260,18 +230,13 @@
   .site-page:not(.site-page--sponsors) .roster-teams .team-card__body { padding: 12px; }
   .site-page:not(.site-page--sponsors) .roster-players .player-card { grid-template-columns: 30px 40px minmax(0, 1fr); }
   .site-page:not(.site-page--sponsors) .roster-players .player-mini-stats { display: none; }
-  .api-notice { left: 12px; right: 12px; bottom: calc(78px + env(safe-area-inset-bottom)); flex-wrap: wrap; }
+  .api-notice { left: 12px; right: 64px; bottom: calc(12px + env(safe-area-inset-bottom)); flex-wrap: wrap; }
 }
 @media (max-width: 360px) {
   .home-brand-hero { grid-template-columns: 1fr; gap: 0; padding-block: 8px 18px; }
   .home-brand-hero__logo { width: 108px; }
   .home-brand-hero__title { justify-self: center; align-items: center; padding: 0; border: 0; font-size: 27px; text-align: center; }
 }
-@media (prefers-reduced-motion: reduce) {
-  .home-brand-hero__rotator { animation: none !important; }
-  .site-header:not(.site-header--sponsors) *, .site-page:not(.site-page--sponsors) .home-brand-hero, .site-page:not(.site-page--sponsors) .team-card, .site-page:not(.site-page--sponsors) .player-card { scroll-behavior: auto !important; transition-duration: .01ms !important; }
-}
-
 /* Use the static crest anywhere the compact MPL brand mark appears. */
 .site-header .brand-emblem, .site-footer .brand-emblem {
   transform: none !important;

@@ -1,51 +1,52 @@
-import { lazy, Suspense, useEffect, useMemo, useState } from 'react';
+import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react';
 import {
-  Activity, ArrowRight, ArrowUpRight, Award, BarChart3, CalendarDays, ChevronDown, ChevronLeft,
-  ChevronRight, CircleDot, Clock3, Gavel, Home as HomeIcon, Instagram, MapPin, Medal, Menu, Shield,
-  Sparkles, Shirt, Target, Trophy, UserPlus, Users, X, Youtube, Zap
+  Activity, ArrowRight, ArrowUpRight, BarChart3, CalendarDays, ChevronDown, ChevronLeft,
+  ChevronRight, CircleDot, Clock3, Instagram, MapPin, Medal, Menu, Shield,
+  Trophy, Users, X, Youtube
 } from 'lucide-react';
 import SectionHeading from './components/SectionHeading';
-import SponsorCarousel from './components/SponsorCarousel';
+import PlayerProfile from './components/PlayerProfile';
+import MatchScorecard from './components/MatchScorecard';
+import TeamCardMark from './components/TeamCardMark';
+import HomePage from './components/HomePage';
 import SponsorsPage from './components/SponsorsPage';
 import RegistrationForm from './components/RegistrationForm';
 import AuctionRoom from './components/AuctionRoom';
 import { api } from './lib/api';
-import { getTeamLogoSrc } from './lib/team-logos';
 import { getJerseyBoard } from './lib/jersey-boards';
 
 const metrics = [
-  { id: 'mostRuns', label: 'Most Runs', short: 'RUNS', icon: Target, unit: 'runs' },
-  { id: 'mostWickets', label: 'Most Wickets', short: 'WICKETS', icon: Zap, unit: 'wkts' },
-  { id: 'mostDotBalls', label: 'Most Dot Balls', short: 'DOT BALLS', icon: CircleDot, unit: 'dots' },
-  { id: 'mostSixes', label: 'Most Sixes', short: 'SIXES', icon: Zap, unit: 'sixes' },
-  { id: 'mostFours', label: 'Most Fours', short: 'FOURS', icon: Target, unit: 'fours' },
-  { id: 'highestIndividualScore', label: 'Highest Score', short: 'HIGH SCORE', icon: Award, unit: 'runs' },
-  { id: 'bestBowlingFigures', label: 'Best Bowling', short: 'BEST BOWLING', icon: Shield, unit: 'wickets' },
-  { id: 'mvp', label: 'MVP Points', short: 'MVP PTS', icon: Award, unit: 'pts' },
-  { id: 'fielding', label: 'Fielding Points', short: 'FIELDING', icon: Shield, unit: 'pts' }
+  { id: 'mostRuns', label: 'Most Runs', short: 'RUNS', unit: 'runs' },
+  { id: 'mostWickets', label: 'Most Wickets', short: 'WICKETS', unit: 'wkts' },
+  { id: 'mostDotBalls', label: 'Most Dot Balls', short: 'DOT BALLS', unit: 'dots' },
+  { id: 'mostSixes', label: 'Most Sixes', short: 'SIXES', unit: 'sixes' },
+  { id: 'mostFours', label: 'Most Fours', short: 'FOURS', unit: 'fours' },
+  { id: 'highestIndividualScore', label: 'Highest Score', short: 'HIGH SCORE', unit: 'runs' },
+  { id: 'bestBowlingFigures', label: 'Best Bowling', short: 'BEST BOWLING', unit: 'wickets' },
+  { id: 'mvp', label: 'MVP Points', short: 'MVP PTS', unit: 'pts' },
+  { id: 'fielding', label: 'Fielding Points', short: 'FIELDING', unit: 'pts' }
 ];
 const navItems = [
   { id: 'home', path: '/', label: 'Home' },
-  { id: 'tournaments', path: '/tournaments', label: 'Tournament' },
-  { id: 'leaderboards', path: '/leaderboards', label: 'Leaderboards' },
-  { id: 'sponsors', path: '/sponsors', label: 'Sponsors' },
+  { id: 'tournaments', path: '/tournaments', label: 'Matches' },
   { id: 'teams', path: '/teams', label: 'Teams' },
   { id: 'players', path: '/players', label: 'Players' },
+  { id: 'leaderboards', path: '/leaderboards', label: 'Leaderboards' },
   { id: 'jerseys', path: '/jerseys', label: '3D Jerseys' },
   { id: 'auction', path: '/auction', label: 'Auction' },
+  { id: 'sponsors', path: '/sponsors', label: 'Sponsors' },
   { id: 'register', path: '/register', label: 'Register' }
 ];
 const JerseyViewer = lazy(() => import('./components/JerseyViewer'));
 
 function pageFromPath(pathname) {
   const path = pathname.replace(/\/+$/, '') || '/';
+  if (/^\/matches\/[^/]+$/.test(path)) return 'scorecard';
   return navItems.find((item) => item.path === path)?.id || ({ '/ground': 'ground', '/turf': 'turf' }[path]) || 'home';
 }
 
 function useLeagueData() {
-  const [data, setData] = useState({ site: null, sponsors: [], tournaments: [], teams: [], players: [], matches: [], standings: [], jerseys: [] });
-  const [health, setHealth] = useState(null);
-  const [connection, setConnection] = useState('checking');
+  const [data, setData] = useState({ site: null, sponsors: [], tournaments: [], teams: [], players: [], matches: [], jerseys: [] });
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(true);
   const [retryCount, setRetryCount] = useState(0);
@@ -56,24 +57,17 @@ function useLeagueData() {
     const load = async () => {
       let nextDelay = 30000;
       setError('');
-      setConnection((current) => current === 'connected' ? current : 'checking');
       try {
-        const [healthData, siteData, teams, players, matches, standings, jerseys] = await Promise.all([
-          api.health(), api.site(), api.teams(), api.players(), api.matches(), api.standings(), api.jerseys()
+        const [siteData, teams, players, matches, jerseys] = await Promise.all([
+          api.site(), api.teams(), api.players(), api.matches(), api.jerseys()
         ]);
-        if (healthData?.status !== 'ok' || healthData?.database !== 'connected') {
-          throw new Error('The MPL API responded, but the SQLite database did not pass its connection check.');
-        }
         if (alive) {
-          setHealth(healthData);
-          setData({ site: siteData.site, sponsors: siteData.sponsors, tournaments: siteData.tournaments, teams, players, matches, standings, jerseys });
-          setConnection('connected');
+          setData({ site: siteData.site, sponsors: siteData.sponsors, tournaments: siteData.tournaments, teams, players, matches, jerseys });
         }
       } catch (e) {
         nextDelay = 5000;
         if (alive) {
-          setConnection('error');
-          setError(e.message || 'Unable to connect to the MPL database.');
+          setError(e.message || 'League information is temporarily unavailable.');
         }
       } finally {
         if (alive) {
@@ -87,32 +81,85 @@ function useLeagueData() {
   }, [retryCount]);
 
   const saveJersey = (jersey) => setData((current) => ({ ...current, jerseys: [...current.jerseys.filter((item) => item.teamId !== jersey.teamId), jersey] }));
-  return { data, error, loading, health, connection, retry: () => setRetryCount((value) => value + 1), saveJersey };
+  const updateSponsors = (sponsors) => setData((current) => ({ ...current, sponsors }));
+  return { data, error, loading, updateSponsors, retry: () => setRetryCount((value) => value + 1), saveJersey };
 }
 
-function DatabaseConnectionStatus({ connection, health, onRetry }) {
-  const connected = connection === 'connected';
-  const label = connected
-    ? `DATABASE CONNECTED · ${health?.counts?.players ?? 0} PLAYERS · ${health?.counts?.teams ?? 0} TEAMS · ${health?.counts?.matches ?? 0} MATCHES`
-    : connection === 'checking' ? 'CONNECTING TO MPL DATABASE…' : 'DATABASE DISCONNECTED';
-  return <div className={`database-status database-status--${connection}`} role="status" aria-live="polite">
-    <span className="database-status__dot" />
-    <span>{label}</span>
-    {!connected && connection === 'error' && <button type="button" onClick={onRetry}>RETRY CONNECTION</button>}
-  </div>;
-}
-
-function Header({ page, onNavigate }) {
-  const goTo = (path) => onNavigate(path);
-  return <header className={`site-header${page === 'sponsors' ? ' site-header--sponsors' : ''}`}>
-    <div className="header-inner">
-      <button className="brand-lockup" onClick={() => goTo('/')} aria-label="MPL home">
-        <span className="brand-emblem"><img src="/assets/mpl-season-2-transparent.png" alt="" aria-hidden="true" /></span><span className="brand-word">MAHAKAL <b>PREMIER LEAGUE</b></span>
-      </button>
-      <nav id="primary-navigation" aria-label="Primary navigation" className="main-nav">
-        {navItems.map((item) => <button key={item.id} aria-current={page === item.id ? 'page' : undefined} className={page === item.id ? 'nav-link is-active' : 'nav-link'} onClick={() => goTo(item.path)}>{item.label}</button>)}
+function Header({ page, onNavigate, registrationOpen }) {
+  const [menuOpen, setMenuOpen] = useState(false);
+  const headerRef = useRef(null);
+  const menuButtonRef = useRef(null);
+  const menuPanelRef = useRef(null);
+  const firstMenuLinkRef = useRef(null);
+  useEffect(() => {
+    setMenuOpen(false);
+  }, [page]);
+  useEffect(() => {
+    if (!menuOpen) return undefined;
+    firstMenuLinkRef.current?.focus();
+    const closeOutside = (event) => {
+      if (!headerRef.current?.contains(event.target)) setMenuOpen(false);
+    };
+    const closeOnEscape = (event) => {
+      if (event.key !== 'Escape') return;
+      setMenuOpen(false);
+      menuButtonRef.current?.focus();
+    };
+    document.addEventListener('pointerdown', closeOutside);
+    document.addEventListener('keydown', closeOnEscape);
+    return () => {
+      document.removeEventListener('pointerdown', closeOutside);
+      document.removeEventListener('keydown', closeOnEscape);
+    };
+  }, [menuOpen]);
+  const goTo = (event, path) => {
+    if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+    event.preventDefault();
+    setMenuOpen(false);
+    onNavigate(path);
+  };
+  const moveMenuFocus = (event) => {
+    if (!['ArrowDown', 'ArrowUp', 'Home', 'End'].includes(event.key)) return;
+    const links = [...(menuPanelRef.current?.querySelectorAll('a[href]') || [])];
+    if (!links.length) return;
+    event.preventDefault();
+    const activeIndex = links.indexOf(document.activeElement);
+    const nextIndex = event.key === 'Home' ? 0
+      : event.key === 'End' ? links.length - 1
+        : (activeIndex + (event.key === 'ArrowDown' ? 1 : -1) + links.length) % links.length;
+    links[nextIndex].focus();
+  };
+  const menuItems = navItems.filter((item) => item.id !== 'register');
+  const isCurrent = (id) => id === page || (id === 'tournaments' && ['ground', 'turf', 'scorecard'].includes(page));
+  return <header className="league-header">
+    <div className="league-header__inner pavilion-width" ref={headerRef} onBlur={(event) => {
+      if (!event.currentTarget.contains(event.relatedTarget)) setMenuOpen(false);
+    }}>
+      <a className="league-wordmark" href="/" onClick={(event) => goTo(event, '/')} aria-label="MPL home">
+        <img src="/assets/mpl-nav.webp" width="51" height="51" alt="" /> MPL
+      </a>
+      <nav className="league-nav" aria-label="Main navigation">
+        {menuItems.map(({ id, label, path }) => <a key={id} href={path} aria-current={isCurrent(id) ? 'page' : undefined} onClick={(event) => goTo(event, path)}>{label}</a>)}
       </nav>
-      <button className="header-cta" onClick={() => goTo('/register')}>JOIN THE LEAGUE <ArrowUpRight size={15} /></button>
+      <div className="league-header__actions">
+        <a className="action action--red" href="/register" onClick={(event) => goTo(event, '/register')}>
+          {registrationOpen === false ? 'Entry details' : 'Register'} <ArrowUpRight size={16} aria-hidden="true" />
+        </a>
+        <div className="site-menu-control">
+          <button ref={menuButtonRef} className="site-menu-toggle" type="button" aria-label={menuOpen ? 'Close navigation menu' : 'Open navigation menu'} aria-expanded={menuOpen} aria-controls="site-menu-panel" onClick={() => setMenuOpen((open) => !open)}>
+            {menuOpen ? <X size={20} aria-hidden="true" /> : <Menu size={20} aria-hidden="true" />}
+          </button>
+          <nav id="site-menu-panel" ref={menuPanelRef} className="site-menu-panel" aria-label="MPL destinations" hidden={!menuOpen} onKeyDown={moveMenuFocus}>
+            <span className="site-menu-panel__title">Explore the league</span>
+            <div className="site-menu-panel__links">{menuItems.map((item, index) => {
+              const active = isCurrent(item.id);
+              return <a key={item.id} ref={index === 0 ? firstMenuLinkRef : null} href={item.path} className={active ? 'is-active' : ''} aria-current={active ? 'page' : undefined} onClick={(event) => goTo(event, item.path)}>
+                <span>{item.label}</span><ArrowUpRight size={15} aria-hidden="true" />
+              </a>;
+            })}</div>
+          </nav>
+        </div>
+      </div>
     </div>
   </header>;
 }
@@ -139,9 +186,9 @@ function MatchTicker({ matches = [], onNavigate }) {
   const recentMatches = useMemo(() => newestFirst(matches).slice(0, 6), [matches]);
   if (!recentMatches.length) return null;
   return <section className="match-ticker" aria-label="Recent MPL match scores">
-    <div className="match-ticker__label"><span className="match-ticker__mark"><CircleDot size={15} /></span><span><strong>MATCH CENTRE</strong><small>SEASON 1 ARCHIVE</small></span></div>
+    <div className="match-ticker__label"><span className="match-ticker__mark"><CircleDot size={15} /></span><span><strong>MATCH CENTRE</strong><small>{recentMatches[0].season || 'MPL'}</small></span></div>
     <div className="match-ticker__track">{recentMatches.map((match) => {
-      const resultPage = match.type === 'ground' ? '/ground' : '/turf';
+      const resultPage = '/matches/' + match.id;
       const status = match.status === 'completed' ? 'RESULT' : match.status === 'live' ? 'LIVE' : 'FIXTURE';
       return <button className="match-ticker__match" key={match.id} type="button" onClick={() => onNavigate(resultPage)} aria-label={`View ${match.teamA?.name || 'Team A'} versus ${match.teamB?.name || 'Team B'} ${status.toLowerCase()}`}>
         <span className={`match-ticker__status match-ticker__status--${match.status || 'scheduled'}`}>{status}<i aria-hidden="true"> · </i><em className="match-ticker__stage">{matchStageLabel(match.stage)}</em></span>
@@ -151,45 +198,8 @@ function MatchTicker({ matches = [], onNavigate }) {
         <small>{match.date || 'Date TBA'}</small>
       </button>;
     })}</div>
-    <button className="match-ticker__all" type="button" onClick={() => onNavigate('/turf')}>ALL SCORES <ArrowRight size={14} /></button>
+    <button className="match-ticker__all" type="button" onClick={() => onNavigate('/tournaments')}>ALL SCORES <ArrowRight size={14} /></button>
   </section>;
-}
-
-function MobileNavigation({ page, onNavigate }) {
-  const [moreOpen, setMoreOpen] = useState(false);
-  const quickLinks = [
-    { id: 'home', label: 'Home', path: '/', icon: HomeIcon },
-    { id: 'matches', label: 'Tournament', path: '/tournaments', icon: CalendarDays },
-    { id: 'auction', label: 'Auction', path: '/auction', icon: Gavel },
-    { id: 'stats', label: 'Stats', path: '/leaderboards', icon: BarChart3 }
-  ];
-  const moreLinks = navItems.filter((item) => !['home', 'tournaments', 'auction', 'leaderboards'].includes(item.id));
-  const matchesActive = page === 'tournaments';
-  const moreActive = !['home', 'tournaments', 'auction', 'leaderboards'].includes(page);
-  const goTo = (path) => { setMoreOpen(false); onNavigate(path); };
-
-  useEffect(() => {
-    if (!moreOpen) return undefined;
-    const closeOnEscape = (event) => { if (event.key === 'Escape') setMoreOpen(false); };
-    window.addEventListener('keydown', closeOnEscape);
-    return () => window.removeEventListener('keydown', closeOnEscape);
-  }, [moreOpen]);
-
-  return <>
-    {moreOpen && <div className="mobile-more-backdrop" role="presentation" onClick={(event) => { if (event.target === event.currentTarget) setMoreOpen(false); }}>
-      <nav id="mobile-more-menu" className="mobile-more-menu" aria-label="More MPL sections">
-        <div className="mobile-more-menu__heading"><strong>MORE FROM MPL</strong><button type="button" aria-label="Close more menu" onClick={() => setMoreOpen(false)}><X size={18} /></button></div>
-        <div className="mobile-more-menu__links">{moreLinks.map((item) => <button key={item.id} type="button" onClick={() => goTo(item.path)} aria-current={page === item.id ? 'page' : undefined}>{item.label}<ArrowUpRight size={15} /></button>)}</div>
-      </nav>
-    </div>}
-    <nav className={`mobile-bottom-nav${page === 'sponsors' ? ' mobile-bottom-nav--sponsors' : ''}`} aria-label="Quick navigation">
-      {quickLinks.map(({ id, label, path, icon: Icon }) => {
-        const active = id === 'matches' ? matchesActive : id === 'stats' ? page === 'leaderboards' : page === id;
-        return <button key={id} type="button" className={active ? 'is-active' : ''} aria-current={active ? 'page' : undefined} onClick={() => goTo(path)}><Icon size={19} strokeWidth={1.9} /><span>{label}</span></button>;
-      })}
-      <button type="button" className={moreOpen || moreActive ? 'is-active' : ''} aria-expanded={moreOpen} aria-controls="mobile-more-menu" onClick={() => setMoreOpen((value) => !value)}><Menu size={19} strokeWidth={1.9} /><span>More</span></button>
-    </nav>
-  </>;
 }
 
 function TournamentCards({ tournaments = [], onNavigate, registrationOpen = true }) {
@@ -208,165 +218,26 @@ function TournamentCards({ tournaments = [], onNavigate, registrationOpen = true
   </article>)}</div>;
 }
 
-const homeDestinations = [
-  { path: '/tournaments', number: '01', title: 'Tournament', description: 'Choose a format. See fixtures, results and the table.', label: 'THE SEASON GUIDE', icon: Trophy, art: 'tournament' },
-  { path: '/leaderboards', number: '02', title: 'Leaderboards', description: 'Track runs, wickets, MVP points and fielding.', label: 'PLAYER RECORDS', icon: BarChart3, art: 'leaderboards' },
-  { path: '/teams', number: '03', title: 'Teams', description: 'Meet the squads and find your side.', label: 'THE MPL TEAMS', icon: Users, art: 'teams' },
-  { path: '/players', number: '04', title: 'Players', description: 'Browse player profiles and season stats.', label: 'PLAYER DIRECTORY', icon: Users, art: 'teams' },
-  { path: '/jerseys', number: '05', title: '3D Jerseys', description: 'Explore every official kit in 3D.', label: 'THE KIT ROOM', icon: Shirt, art: 'jerseys' },
-  { path: '/auction', number: '06', title: 'Player Auction', description: 'Follow the player pool, bids and team purses.', label: 'THE AUCTION ROOM', icon: Gavel, art: 'auction' },
-  { path: '/register', number: '07', title: 'Player Registration', description: 'Choose Ground or Turf and register to play.', label: 'JOIN THE LEAGUE', icon: UserPlus, art: 'register' }
-];
-
-function HomePage({ data, onNavigate }) {
-  const followLink = (event, path) => {
-    if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
-    event.preventDefault();
-    onNavigate(path);
-  };
-  const latestTournament = [...data.tournaments].sort((a, b) => Number(b.year || 0) - Number(a.year || 0))[0];
-  const seasonLabel = latestTournament ? `${latestTournament.season} · ${latestTournament.year}` : 'SEASON TO BE ANNOUNCED';
-  return <div className="scoreboard-home">
-    <section className="home-brand-hero" aria-label="Mahakal Premier League">
-      <span className="reference-page-label" aria-hidden="true">HOME</span>
-      <div className="home-brand-hero__copy">
-        <span className="eyebrow">{seasonLabel}</span>
-        <h1 className="home-brand-hero__title" aria-label="Mahakal Premier League"><span>MAHAKAL</span><span>PREMIER</span><span>LEAGUE</span></h1>
-        <p>{data.site?.tagline || 'One league. Two formats. Unlimited passion.'}</p>
-        <div className="home-brand-hero__actions">
-          <button className="button--gold" type="button" onClick={() => onNavigate('/tournaments')}>VIEW MATCHES <ArrowRight size={15} /></button>
-          <button className="button--ghost" type="button" onClick={() => onNavigate('/leaderboards')}>LEADERBOARD</button>
-        </div>
-      </div>
-      <div className="home-brand-hero__logo">
-        <img src="/assets/mpl-season-2-transparent.png" alt="Mahakal Premier League crest" />
-      </div>
-    </section>
-    <div className="home-dashboard-overview section-shell">
-      <div className="home-partners"><SponsorCarousel sponsors={data.sponsors} compact /></div>
-      <HomeSeasonStats matches={data.matches} teams={data.teams} players={data.players} />
-    </div>
-    <section className="home-team-preview section-shell" aria-labelledby="home-teams-title">
-      <header className="home-preview-heading"><h2 id="home-teams-title">Meet the <em>teams.</em></h2><button type="button" onClick={() => onNavigate('/teams')}>VIEW ALL TEAMS <ArrowRight size={14} /></button></header>
-      {data.teams.length ? <HomeTeamColumns teams={data.teams} onNavigate={onNavigate} /> : <p className="empty-state">Teams will appear here when league data is available.</p>}
-    </section>
-    <div className="home-dashboard-lower section-shell">
-      <HomeRecords players={data.players} teams={data.teams} onNavigate={onNavigate} />
-      <HomeMatchCenter matches={data.matches} onNavigate={onNavigate} />
-    </div>
-    <section className="home-shortcuts section-shell" aria-labelledby="home-shortcuts-title">
-      <div className="home-shortcuts__heading"><h2 id="home-shortcuts-title">Explore the league.</h2></div>
-      <nav className="home-shortcuts__grid" aria-label="Explore MPL pages">{homeDestinations.map(({ path, number, title, description, label, icon: Icon, art }) => <a key={path} className={`home-shortcut home-shortcut--${art}`} href={path} onClick={(event) => followLink(event, path)}>
-        <span className="home-shortcut__index">{number}</span><span className="home-shortcut__icon home-shortcut__icon--3d"><Icon size={20} strokeWidth={1.8} aria-hidden="true" /></span>
-        <span className="home-shortcut__copy"><strong>{title}</strong><small>{description}</small></span><ArrowUpRight className="home-shortcut__arrow" size={16} aria-hidden="true" />
-      </a>)}</nav>
-    </section>
-    <MatchTicker matches={data.matches} onNavigate={onNavigate} />
-    <Footer site={data.site} onNavigate={onNavigate} />
-  </div>;
-}
-
-function HomeSportIcon({ icon: Icon, kind, tone = 'copper', small = false }) {
-  return <span className={`raised-icon raised-icon--${tone}${small ? ' raised-icon--small' : ''}`} aria-hidden="true">
-    {kind ? <SportGlyph kind={kind} /> : Icon ? <Icon size={small ? 13 : 17} strokeWidth={2.1} /> : null}
-  </span>;
-}
-
-function SportGlyph({ kind }) {
-  if (kind === 'bat') return <svg viewBox="0 0 48 48" focusable="false"><g transform="rotate(36 24 24)"><path d="M20 4a4 4 0 0 1 8 0v8l7 5v19a8 8 0 0 1-8 8h-6a8 8 0 0 1-8-8V17l7-5V4Z" fill="currentColor" /><path d="M20 5h8M15 19h18M17 35h14" fill="none" stroke="rgba(255,255,255,.58)" strokeLinecap="round" strokeWidth="1.5" /></g></svg>;
-  if (kind === 'wickets') return <svg viewBox="0 0 48 48" focusable="false"><path d="M11 12h26v4H11z" fill="currentColor" /><rect x="12" y="16" width="6" height="25" rx="2" fill="currentColor" /><rect x="21" y="16" width="6" height="25" rx="2" fill="currentColor" /><rect x="30" y="16" width="6" height="25" rx="2" fill="currentColor" /><path d="M14 20v16M23 20v16M32 20v16" stroke="rgba(255,255,255,.52)" strokeLinecap="round" strokeWidth="1.3" /></svg>;
-  if (kind === 'ball') return <svg viewBox="0 0 48 48" focusable="false"><circle cx="24" cy="24" r="17" fill="currentColor" /><path d="M14 10c8 5 13 15 20 28M10 18c9 3 18 2 28-3" fill="none" stroke="rgba(11,21,34,.78)" strokeLinecap="round" strokeWidth="2.3" /><path d="M16 13l2 1m1 3 2 1m1 3 2 1m1 3 2 1m1 3 2 1m1 3 2 1" stroke="#ECEAE3" strokeLinecap="round" strokeWidth="1.35" /></svg>;
-  return null;
-}
-
-function HomeTeamColumns({ teams = [], onNavigate }) {
-  const columns = [
-    { id: 'ground', title: 'GROUND TEAMS', detail: 'Open-ground format', icon: MapPin, tone: 'copper', teams: teams.filter((team) => team.type === 'ground' || team.type === 'both') },
-    { id: 'turf', title: 'TURF TEAMS', detail: 'Turf format', icon: Target, tone: 'jade', teams: teams.filter((team) => team.type === 'turf' || team.type === 'both') }
-  ];
-  return <div className="home-team-columns">{columns.map(({ id, title, detail, icon, tone, teams: formatTeams }) => <section className={`home-team-column home-team-column--${id}`} aria-label={title} key={id}>
-    <header className="home-team-column__head"><HomeSportIcon icon={icon} tone={tone} /><span className="home-team-column__title"><strong>{title}</strong><small>{formatTeams.length} {formatTeams.length === 1 ? 'team' : 'teams'} · {detail}</small></span><span className="home-team-column__hint">SWIPE <ArrowRight size={13} aria-hidden="true" /></span></header>
-    {formatTeams.length ? <div className="home-team-column__rail" role="region" aria-label={`${title}, swipe or scroll horizontally`} tabIndex={0}><TeamCards teams={formatTeams} /></div> : <div className="home-team-column__empty"><HomeSportIcon icon={Shield} tone={tone} /><span><strong>NO {id.toUpperCase()} TEAMS LISTED</strong><small>{detail} team records are not available yet.</small></span><button type="button" onClick={() => onNavigate(id === 'ground' ? '/ground' : '/turf')}>EXPLORE FORMAT <ArrowRight size={12} /></button></div>}
-  </section>)}</div>;
-}
-
-function HomeSeasonStats({ matches = [], teams = [], players = [] }) {
-  const leadingRunScorer = [...players].sort((a, b) => Number(b.runs || 0) - Number(a.runs || 0))[0];
-  const leadingWicketTaker = [...players].sort((a, b) => Number(b.wickets || 0) - Number(a.wickets || 0))[0];
-  const stats = [
-    { label: 'MATCHES', value: matches.length || '—', icon: CalendarDays, tone: 'copper' },
-    { label: 'TEAMS', value: teams.length || '—', icon: Users, tone: 'jade' },
-    { label: 'PLAYERS', value: players.length || '—', icon: Users, tone: 'copper' },
-    { label: 'TOP RUNS', value: Number(leadingRunScorer?.runs) > 0 ? Number(leadingRunScorer.runs).toLocaleString('en-IN') : '—', kind: 'bat', tone: 'copper' },
-    { label: 'TOP WICKETS', value: Number(leadingWicketTaker?.wickets) > 0 ? Number(leadingWicketTaker.wickets).toLocaleString('en-IN') : '—', kind: 'wickets', tone: 'jade' }
-  ];
-  return <section className="home-season-stats" aria-labelledby="home-season-stats-title">
-    <h2 id="home-season-stats-title">SEASON AT A GLANCE</h2>
-    <div className="home-season-stats__grid">{stats.map(({ label, value, icon, kind, tone }) => <article key={label}>
-      <HomeSportIcon icon={icon} kind={kind} tone={tone} /><strong>{value}</strong><span>{label}</span>
-    </article>)}</div>
-  </section>;
-}
-
-function HomeRecords({ players = [], teams = [], onNavigate }) {
-  const teamById = new Map(teams.map((team) => [team.id, team]));
-  const topBy = (stat) => [...players].filter((player) => Number(player[stat]) > 0 && (stat !== 'mvp' || player.mvpRecorded)).sort((a, b) => Number(b[stat]) - Number(a[stat]) || a.name.localeCompare(b.name))[0];
-  const leaders = [
-    { label: 'MOST RUNS', player: topBy('runs'), stat: 'runs', unit: 'RUNS', kind: 'bat' },
-    { label: 'MOST WICKETS', player: topBy('wickets'), stat: 'wickets', unit: 'WKTS', kind: 'wickets' },
-    { label: 'MVP POINTS', player: topBy('mvpPoints'), stat: 'mvpPoints', unit: 'PTS', icon: Trophy },
-    { label: 'BEST FIELDER', player: topBy('fieldingPoints'), stat: 'fieldingPoints', unit: 'PTS', kind: 'ball' }
-  ];
-  const renderLeader = (player, label, value, unit, { icon, kind }) => {
-    if (!player) return null;
-    const team = teamById.get(player.teamId);
-    const initials = player.name.split(' ').map((part) => part[0]).join('').slice(0, 2);
-    return <article className="home-record-leader" key={label}>
-      <span className="home-record-leader__category"><HomeSportIcon icon={icon} kind={kind} small />{label}</span>
-      {player.profileImage ? <img className="home-record-leader__portrait" src={player.profileImage} alt="" loading="lazy" /> : <span className="home-record-leader__initials" aria-hidden="true">{initials}</span>}
-      <span className="home-record-leader__identity"><strong>{player.name}</strong><small>{label === 'BEST FIELDER' ? `${player.catches || 0} catches · ${player.runOuts || 0} run-outs · ${player.stumpings || 0} stumpings` : `${team?.name || 'MPL player'} · ${player.role || 'Player'}`}</small></span>
-      <span className="home-record-leader__value">{Number(value).toLocaleString('en-IN')}<small>{unit}</small></span>
-    </article>;
-  };
-
-  return <section className="home-records section-shell" aria-labelledby="home-records-title">
-    <header className="home-records__heading"><div><h2 id="home-records-title">LEADERBOARD <em>HIGHLIGHTS</em></h2></div><button type="button" onClick={() => onNavigate('/leaderboards')}>VIEW FULL LEADERBOARD <ArrowUpRight size={15} /></button></header>
-    <section className="home-records__leaders" aria-label="Top season leaders">
-      {leaders.map(({ label, player, stat, unit, icon, kind }) => player ? renderLeader(player, label, player[stat], unit, { icon, kind }) : <article className="home-record-leader home-record-leader--unavailable" key={label}><span className="home-record-leader__category"><HomeSportIcon icon={icon} kind={kind} small />{label}</span><span className="home-record-leader__identity"><strong>To be announced</strong><small>Verified records are not available yet</small></span><span className="home-record-leader__value">—</span></article>)}
-    </section>
-  </section>;
-}
-
-function HomeMatchCenter({ matches = [], onNavigate }) {
-  const match = newestFirst(matches)[0];
-  return <section className="home-match-center" aria-labelledby="home-match-center-title">
-    <header className="home-match-center__heading"><h2 id="home-match-center-title">MATCH CENTER</h2><button type="button" onClick={() => onNavigate('/turf')}>VIEW MATCHES <ArrowUpRight size={14} /></button></header>
-    {match ? <article className="home-match-card">
-      <div className="home-match-card__meta"><span>MATCH {String(match.matchNo).padStart(2, '0')}</span><span>{match.status === 'completed' ? 'RESULT' : match.status === 'live' ? 'LIVE' : 'FIXTURE'}</span></div>
-      <div className="home-match-card__teams">
-        <div><span className="team-mini-mark" style={{ '--team-color': match.teamA?.color }}>{match.teamA?.shortName || 'TBD'}</span><strong>{match.teamA?.name || 'Team TBA'}</strong><small>{match.scoreA || '—'}</small></div>
-        <span className="home-match-card__versus">VS</span>
-        <div><span className="team-mini-mark" style={{ '--team-color': match.teamB?.color }}>{match.teamB?.shortName || 'TBD'}</span><strong>{match.teamB?.name || 'Team TBA'}</strong><small>{match.scoreB || '—'}</small></div>
-      </div>
-      <div className="home-match-card__details"><span>{match.date || 'Date TBA'} · {match.time || 'Time TBA'}</span><span>{match.venue || 'Venue TBA'}</span></div>
-    </article> : <p className="empty-state">Match fixtures and scores will appear here when available.</p>}
-  </section>;
-}
-
-function MatchCard({ match }) {
+function MatchCard({ match, onNavigate }) {
   const date = new Date(`${match.date}T${match.time || '00:00'}:00`);
   const dateText = Number.isNaN(date.getTime()) ? match.date : date.toLocaleDateString('en-IN', { day: '2-digit', month: 'short' });
   const timeText = Number.isNaN(date.getTime()) ? match.time : date.toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' });
-  return <article className="match-card">
-    <div className="match-meta"><span>MATCH {String(match.matchNo).padStart(2, '0')}</span><span className={`match-state match-state--${match.status}`}>{match.status === 'completed' ? 'RESULT' : 'UPCOMING'}</span></div>
+  const path = '/matches/' + match.id;
+  return <a className="match-card" href={path} onClick={(event) => {
+    if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+    event.preventDefault();
+    onNavigate(path);
+  }}>
+    <div className="match-meta"><span>MATCH {String(match.matchNo).padStart(2, '0')}</span><span className={`match-state match-state--${match.status}`}>{match.status === 'completed' ? 'RESULT' : match.status === 'live' ? 'LIVE' : 'UPCOMING'}</span></div>
     <div className="match-teams">
-      <div className="match-team"><span className="team-mini-mark" style={{ '--team-color': match.teamA?.color }}>{match.teamA?.shortName || 'TBD'}</span><strong>{match.teamA?.name || 'Team TBA'}</strong><small>{match.scoreA || 'READY TO PLAY'}</small></div>
+      <div className="match-team"><TeamCardMark team={match.teamA} /><strong>{match.teamA?.name || 'Team TBA'}</strong><small>{match.scoreA || 'READY TO PLAY'}</small></div>
       <span className="versus">VS</span>
-      <div className="match-team match-team--right"><span className="team-mini-mark" style={{ '--team-color': match.teamB?.color }}>{match.teamB?.shortName || 'TBD'}</span><strong>{match.teamB?.name || 'Team TBA'}</strong><small>{match.scoreB || 'READY TO PLAY'}</small></div>
+      <div className="match-team match-team--right"><TeamCardMark team={match.teamB} /><strong>{match.teamB?.name || 'Team TBA'}</strong><small>{match.scoreB || 'READY TO PLAY'}</small></div>
     </div>
     <div className="match-bottom"><span><CalendarDays size={14} /> {dateText} · {timeText}</span><span><MapPin size={14} /> {match.venue}</span></div>
     {match.result && <div className="match-result">{match.result}</div>}
-  </article>;
+    <span className="match-card__link">Scorecard <ArrowUpRight size={15} /></span>
+  </a>;
 }
 
 function TeamCards({ teams = [] }) {
@@ -376,41 +247,71 @@ function TeamCards({ teams = [] }) {
   </article>)}</div>;
 }
 
-function TeamCardMark({ team }) {
-  const logoSrc = getTeamLogoSrc(team);
-  const [failedSrc, setFailedSrc] = useState('');
-  if (logoSrc && failedSrc !== logoSrc) return <img className="team-crest team-crest--image" src={logoSrc} alt={`${team.name} logo`} loading="lazy" decoding="async" onError={() => setFailedSrc(logoSrc)} />;
-  return <span className="team-crest" aria-hidden="true">{team.shortName}</span>;
-}
-
 function PlayerCards({ players = [], teams = [], onSelect }) {
   const teamMap = new Map(teams.map((team) => [team.id, team]));
-  return <div className="player-grid">{players.map((player, index) => {
+  return <div className="player-grid">{players.map((player) => {
     const team = teamMap.get(player.teamId);
-    return <button className="player-card" key={player.id} onClick={() => onSelect(player)} aria-label={`View ${player.name} player profile`}><div className="player-card__number">{String(player.jerseyNumber || index + 1).padStart(2, '0')}</div><div className="player-avatar" style={{ '--team-color': team?.color || '#e11d2e' }}>{player.name.split(' ').map((n) => n[0]).join('').slice(0, 2)}</div><div className="player-card__info"><strong>{player.name}</strong><span>{team?.name || 'MPL Player'}</span><small>{player.role} · VIEW PROFILE</small></div><div className="player-mini-stats"><span><b>{player.runs}</b><small>RUNS</small></span><span><b>{player.wickets}</b><small>WKTS</small></span></div></button>;
+    return <button className="player-card" key={player.id} onClick={(event) => onSelect(player, event.currentTarget)} aria-label={`View ${player.name} player profile`}>
+      <div className="player-avatar" style={{ '--team-color': team?.color || '#e11d2e' }}>{player.name.split(' ').map((n) => n[0]).join('').slice(0, 2)}</div>
+      <div className="player-card__info">
+        <strong>{player.name}</strong>
+        <span>{team?.name || 'MPL Player'}</span>
+        <small>{player.role}{player.jerseyNumber ? ' · #' + player.jerseyNumber : ''}</small>
+      </div>
+      <div className="player-mini-stats"><span><b>{player.runs}</b><small>RUNS</small></span><span><b>{player.wickets}</b><small>WKTS</small></span></div>
+      <ChevronRight className="player-card__arrow" size={18} aria-hidden="true" />
+    </button>;
   })}</div>;
 }
 
-function PlayerProfile({ player, teams, onClose }) {
-  if (!player) return null;
-  const team = teams.find((item) => item.id === player.teamId);
-  const stats = [['MATCHES', player.matches], ['RUNS', player.runs], ['WICKETS', player.wickets], ['DOT BALLS', player.dotBalls], ['STRIKE RATE', player.strikeRate], ['AVERAGE', player.average], ['ECONOMY', player.economy], ['MVP AWARDS', player.mvp]];
-  return <div className="profile-backdrop" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) onClose(); }}><section className="profile-modal" role="dialog" aria-modal="true" aria-labelledby="profile-title"><button className="profile-close" onClick={onClose} aria-label="Close player profile"><X size={18} /></button><span className="eyebrow">MPL PLAYER CARD</span><div className="profile-identity"><div className="profile-avatar" style={{ '--team-color': team?.color || '#e11d2e' }}>{player.name.split(' ').map((n) => n[0]).join('').slice(0, 2)}</div><div><h3 id="profile-title">{player.name}</h3><p>{team?.name || 'MPL Player'} · {player.role}</p></div></div><div className="profile-meta"><span>JERSEY <b>#{player.jerseyNumber || '—'}</b></span><span>AGE <b>{player.age || '—'}</b></span><span>FORMAT <b>{player.type === 'both' ? 'BOTH' : player.type === 'turf' ? 'TURF' : 'GROUND'}</b></span></div><div className="profile-stats">{stats.map(([label, value]) => <div key={label}><span>{label}</span><strong>{value ?? 0}</strong></div>)}</div><p className="profile-footnote">Season 1 figures are aggregated from the uploaded CricHeroes scorecards. MVP awards were not included in the source scorecards.</p></section></div>;
-}
-
 function TeamsDirectory({ data, loading, activeTab = 'teams', onNavigate }) {
-  const [format, setFormat] = useState('turf');
-  const [teamFilter, setTeamFilter] = useState('all');
+  const requestedTeam = activeTab === 'players' ? new URLSearchParams(window.location.search).get('team') : null;
+  const [format, setFormat] = useState(requestedTeam ? 'overall' : 'turf');
+  const [teamFilter, setTeamFilter] = useState(requestedTeam || 'all');
+  const [search, setSearch] = useState('');
+  const updateTeam = (team) => {
+    setTeamFilter(team);
+    const url = new URL(window.location.href);
+    if (team === 'all') url.searchParams.delete('team');
+    else url.searchParams.set('team', team);
+    window.history.replaceState(window.history.state, '', url);
+  };
+  useEffect(() => {
+    if (!loading && teamFilter !== 'all' && !data.teams.some((team) => team.id === teamFilter)) setTeamFilter('all');
+  }, [data.teams, loading, teamFilter]);
   const [selectedPlayer, setSelectedPlayer] = useState(null);
+  const profileTriggerRef = useRef(null);
+  const closePlayerProfile = () => {
+    setSelectedPlayer(null);
+    requestAnimationFrame(() => profileTriggerRef.current?.focus());
+  };
   const teams = data.teams.filter((team) => format === 'overall' || team.type === format || team.type === 'both');
-  const players = data.players.filter((player) => (format === 'overall' || player.type === format || player.type === 'both') && (teamFilter === 'all' || player.teamId === teamFilter));
+  const query = search.trim().toLowerCase();
+  const players = data.players.filter((player) =>
+    (format === 'overall' || player.type === format || player.type === 'both')
+    && (teamFilter === 'all' || player.teamId === teamFilter)
+    && player.name.toLowerCase().includes(query)
+  );
   const formats = [{ id: 'overall', label: 'All formats' }, { id: 'ground', label: 'Open Ground' }, { id: 'turf', label: 'Turf' }];
   return <section className="roster-page section-shell" aria-labelledby="roster-title">
     <header className="roster-page__masthead"><div><span className="eyebrow">THE MPL CLUBHOUSE · {activeTab === 'teams' ? 'TEAM INDEX' : 'PLAYER INDEX'}</span><h1 id="roster-title">{activeTab === 'teams' ? <>Meet the <em>teams.</em></> : <>Meet the <em>players.</em></>}</h1><p>{activeTab === 'teams' ? 'Explore the MPL franchises and their season records.' : 'Browse player cards and open a profile for career figures.'}</p></div><div className="roster-count"><strong>{loading ? '—' : activeTab === 'teams' ? teams.length : players.length}</strong><span>{activeTab === 'teams' ? 'TEAMS' : 'PLAYER RECORDS'}<br />IN THIS VIEW</span></div></header>
     <nav className="roster-view-tabs" aria-label="Teams and players"><button type="button" aria-current={activeTab === 'teams' ? 'page' : undefined} className={activeTab === 'teams' ? 'is-active' : ''} onClick={() => onNavigate('/teams')}>Teams</button><button type="button" aria-current={activeTab === 'players' ? 'page' : undefined} className={activeTab === 'players' ? 'is-active' : ''} onClick={() => onNavigate('/players')}>Players</button></nav>
-    <div className="roster-toolbar"><div className="roster-format-tabs" role="group" aria-label="Filter teams and players by format">{formats.map((item) => <button type="button" key={item.id} className={format === item.id ? 'is-active' : ''} aria-pressed={format === item.id} onClick={() => { setFormat(item.id); setTeamFilter('all'); }}>{item.label}</button>)}</div>{activeTab === 'players' && <label className="roster-team-filter">TEAM<select value={teamFilter} onChange={(event) => setTeamFilter(event.target.value)}><option value="all">All teams</option>{teams.map((team) => <option key={team.id} value={team.id}>{team.name}</option>)}</select></label>}</div>
-    {activeTab === 'teams' ? <section className="roster-teams" aria-labelledby="roster-teams-title"><div className="roster-section-heading"><div><span className="eyebrow">FRANCHISE FILES</span><h2 id="roster-teams-title">Teams</h2></div><span>{teams.length} {teams.length === 1 ? 'TEAM' : 'TEAMS'}</span></div>{loading ? <div className="empty-state">Loading team records…</div> : <TeamCards teams={teams} />}</section> : <section className="roster-players" aria-labelledby="roster-players-title"><div className="roster-section-heading"><div><span className="eyebrow">SQUAD DIRECTORY</span><h2 id="roster-players-title">Players</h2></div><span>{players.length} {players.length === 1 ? 'PLAYER' : 'PLAYERS'}</span></div>{loading ? <div className="empty-state">Loading player records…</div> : players.length ? <PlayerCards players={players} teams={teams} onSelect={setSelectedPlayer} /> : <div className="empty-state">No player records are available for this filter.</div>}</section>}
-    <PlayerProfile player={selectedPlayer} teams={data.teams} onClose={() => setSelectedPlayer(null)} />
+    <div className="roster-toolbar">
+      <div className="roster-format-tabs" role="group" aria-label="Filter teams and players by format">
+        {formats.map((item) => <button type="button" key={item.id} className={format === item.id ? 'is-active' : ''} aria-pressed={format === item.id} onClick={() => { setFormat(item.id); updateTeam('all'); }}>{item.label}</button>)}
+      </div>
+      {activeTab === 'players' && <label className="roster-team-filter">Team
+        <select value={teamFilter} onChange={(event) => updateTeam(event.target.value)}>
+          <option value="all">All teams</option>
+          {teams.map((team) => <option key={team.id} value={team.id}>{team.name}</option>)}
+        </select>
+      </label>}
+    </div>
+    {activeTab === 'players' && <div className="roster-search">
+      <input type="search" aria-label="Search players by name" placeholder="Search players by name" value={search} onChange={(event) => setSearch(event.target.value)} />
+    </div>}
+    {activeTab === 'teams' ? <section className="roster-teams" aria-labelledby="roster-teams-title"><div className="roster-section-heading"><div><span className="eyebrow">FRANCHISE FILES</span><h2 id="roster-teams-title">Teams</h2></div><span>{teams.length} {teams.length === 1 ? 'TEAM' : 'TEAMS'}</span></div>{loading ? <div className="empty-state">Loading team records…</div> : teams.length ? <TeamCards teams={teams} /> : <p className="empty-state">No teams have been announced for this format.</p>}</section> : <section className="roster-players" aria-labelledby="roster-players-title"><div className="roster-section-heading"><div><span className="eyebrow">SQUAD DIRECTORY</span><h2 id="roster-players-title">Players</h2></div><span aria-live="polite">{players.length} {players.length === 1 ? 'PLAYER' : 'PLAYERS'}</span></div>{loading ? <div className="empty-state">Loading player records…</div> : players.length ? <PlayerCards players={players} teams={teams} onSelect={(player, trigger) => { profileTriggerRef.current = trigger; setSelectedPlayer(player); }} /> : <div className="empty-state">{query ? 'No matching players. Try another name or change the filters.' : 'No players have been announced for this selection.'}</div>}</section>}
+    <PlayerProfile player={selectedPlayer} teams={data.teams} onClose={closePlayerProfile} />
   </section>;
 }
 
@@ -418,7 +319,7 @@ function StandingsTable({ standings = [] }) {
   return <div className="table-wrap"><table className="standings-table"><thead><tr><th>POS</th><th>TEAM</th><th>PLAYED</th><th>W</th><th>L</th><th>PTS</th><th>NRR</th></tr></thead><tbody>{standings.map((team, index) => <tr key={team.id}><td><span className={`rank-number ${index === 0 ? 'rank-number--gold' : ''}`}>{String(team.rank || index + 1).padStart(2, '0')}</span></td><td><span className="table-team"><i style={{ background: team.color }} />{team.name}</span></td><td>{team.played}</td><td>{team.won}</td><td>{team.lost}</td><td className="points-cell">{team.points}</td><td>{team.nrr == null ? '—' : Number(team.nrr).toFixed(2)}</td></tr>)}</tbody></table>{standings.length === 0 && <div className="empty-state">Season table records will appear when teams and results are added.</div>}</div>;
 }
 
-function LeagueHub({ data, loading, initialFormat = 'turf', lockedFormat = '', initialView = 'matches' }) {
+function LeagueHub({ data, loading, onNavigate, initialFormat = 'turf', lockedFormat = '', initialView = 'matches' }) {
   const [format, setFormat] = useState(lockedFormat || initialFormat);
   const [view, setView] = useState(initialView);
   const [showAll, setShowAll] = useState(false);
@@ -449,7 +350,7 @@ function LeagueHub({ data, loading, initialFormat = 'turf', lockedFormat = '', i
 
   const FormatIcon = format === 'ground' ? MapPin : Activity;
   return <section className={`league-section section-shell format-page format-page--${format}`} id="league">
-    <header className="format-masthead"><div className="format-masthead__mark"><span>FORMAT</span><strong>{format === 'ground' ? '01' : '02'}</strong><FormatIcon size={21} /></div><div className="format-masthead__copy"><span className="eyebrow">{format === 'ground' ? 'OPEN GROUND SERIES' : 'TURF SERIES'} · {season || 'SEASON TO BE ANNOUNCED'}</span><h1>{format === 'ground' ? 'The open ground.' : 'Turf, under lights.'}</h1><p>{format === 'ground' ? 'Longer boundaries, full-size grounds and a season built around the big moments.' : 'Short-format cricket and quick decisions. Season 1 scorecards are filed here as requested.'}</p></div><div className="format-masthead__numbers"><div><strong>{matches.length}</strong><span>MATCHES</span></div><div><strong>{teams.length}</strong><span>TEAMS</span></div></div></header>
+    <header className="format-masthead"><div className="format-masthead__mark"><span>FORMAT</span><strong>{format === 'ground' ? '01' : '02'}</strong><FormatIcon size={21} /></div><div className="format-masthead__copy"><span className="eyebrow">{format === 'ground' ? 'OPEN GROUND SERIES' : 'TURF SERIES'} · {season || 'SEASON TO BE ANNOUNCED'}</span><h1>{format === 'ground' ? 'The open ground.' : 'Turf, under lights.'}</h1><p>{format === 'ground' ? 'Longer boundaries, full-size grounds and a season built around the big moments.' : 'Browse turf fixtures, match results and the season table.'}</p></div><div className="format-masthead__numbers"><div><strong>{matches.length}</strong><span>MATCHES</span></div><div><strong>{teams.length}</strong><span>TEAMS</span></div></div></header>
     <div className="league-console">
       <div className="league-console__head">
         {!lockedFormat ? <div className="format-switch"><button className={format === 'ground' ? 'is-selected' : ''} onClick={() => { setFormat('ground'); setSeasonOverride(''); }}><span className="switch-icon">OG</span> OPEN GROUND</button><button className={format === 'turf' ? 'is-selected' : ''} onClick={() => { setFormat('turf'); setSeasonOverride(''); }}><span className="switch-icon">TF</span> TURF</button></div> : <div className="format-switch format-switch--locked"><span className="is-selected"><span className="switch-icon">{format === 'ground' ? 'OG' : 'TF'}</span> {format === 'ground' ? 'OPEN GROUND' : 'TURF'}</span></div>}
@@ -460,7 +361,7 @@ function LeagueHub({ data, loading, initialFormat = 'turf', lockedFormat = '', i
         <div className="console-content">
           <div className="console-content__head"><div><span className="eyebrow">{format === 'ground' ? 'OPEN GROUND SERIES' : 'TURF SERIES'} · {season || 'SEASON TO BE ANNOUNCED'}</span><h3>{tabs.find((tab) => tab.id === view)?.label}</h3></div><span className="count-tag">{view === 'matches' ? `${matches.length} FIXTURES` : view === 'players' ? `${players.length} PLAYERS` : view === 'teams' ? `${teams.length} TEAMS` : `${standings.length} TEAMS`}</span></div>
           {loading ? <div className="empty-state">Loading league data...</div> : <>
-            {view === 'matches' && <div className="match-list">{(showAll ? matches : matches.slice(0, 4)).map((match) => <MatchCard key={match.id} match={match} />)}{matches.length === 0 && <div className="empty-state">No verified {format === 'ground' ? 'open-ground' : 'turf'} fixtures are published for {season || 'this season'} yet.</div>}</div>}
+            {view === 'matches' && <div className="match-list">{(showAll ? matches : matches.slice(0, 4)).map((match) => <MatchCard key={match.id} match={match} onNavigate={onNavigate} />)}{matches.length === 0 && <div className="empty-state">No verified {format === 'ground' ? 'open-ground' : 'turf'} fixtures are published for {season || 'this season'} yet.</div>}</div>}
             {view === 'players' && <PlayerCards players={players} teams={teams} onSelect={setSelectedPlayer} />}
             {view === 'teams' && <TeamCards teams={teams} />}
             {view === 'table' && (standingsLoading ? <div className="empty-state">Loading the season table...</div> : <StandingsTable standings={standings} />)}
@@ -502,12 +403,11 @@ function Leaderboards({ teams, tournaments = [] }) {
 
   return <section className="leaderboard-section section-shell" id="leaderboards">
     <div className="leaderboard-hero">
-      <span className="reference-page-label" aria-hidden="true">LEADERBOARD</span>
-      <SectionHeading as="h1" title={<>Built on <em>performance.</em></>} description="Match-derived records, with MVP and fielding points calculated from scorecard details." />
+      <SectionHeading as="h1" title="Player leaderboards" description="Compare batting, bowling and fielding records by season and format." />
     </div>
     <div className="leaderboard-panel">
       <div className="leaderboard-panel__head"><div className="leaderboard-selects"><div className="format-pills"><button className={format === 'overall' ? 'is-selected' : ''} onClick={() => setFormat('overall')}>OVERALL</button><button className={format === 'ground' ? 'is-selected' : ''} onClick={() => setFormat('ground')}>OPEN GROUND</button><button className={format === 'turf' ? 'is-selected' : ''} onClick={() => setFormat('turf')}>TURF</button></div><label className="leaderboard-season">SEASON<select value={season} onChange={(event) => setSeason(event.target.value)}><option value="overall">ALL SEASONS</option>{seasonOptions.map((item) => <option value={item.season} key={item.season}>{item.season}</option>)}</select></label></div><span className="leaderboard-updated"><Activity size={14} /> MATCH-DERIVED RECORDS</span></div>
-      <div className="metric-tabs">{metrics.map(({ id, label, icon: Icon }) => <button key={id} className={metric === id ? 'metric-tab is-selected' : 'metric-tab'} onClick={() => setMetric(id)}><Icon size={17} /><span>{label}</span></button>)}</div>
+      <div className="metric-tabs">{metrics.map(({ id, label }) => <button key={id} aria-pressed={metric === id} className={metric === id ? 'metric-tab is-selected' : 'metric-tab'} onClick={() => setMetric(id)}><span>{label}</span></button>)}</div>
       <div className="leaderboard-table-title"><div><Trophy size={19} aria-hidden="true" /><h2>{selectedMetric?.label || 'PLAYER'} LEADERBOARD</h2></div><span>{ranked.length && !loading ? `${ranked.length} PLAYERS` : 'VERIFIED RECORDS'} · {season === 'overall' ? 'ALL SEASONS' : season}</span></div>
       <div className="leaderboard-table-head"><span>RANK / PLAYER</span><span>TEAM</span><span>MATCHES</span><span>{selectedMetric?.short || 'STAT'}</span></div>
       <div className="leaderboard-rows">{loading ? <div className="empty-state">Loading verified records…</div> : error ? <div className="empty-state" role="alert">{error}</div> : <>
@@ -532,6 +432,7 @@ function Leaderboards({ teams, tournaments = [] }) {
 
 function Jerseys({ teams, jerseys = [], onJerseySaved, onNavigate }) {
   const [selectedId, setSelectedId] = useState('s1-dbxi');
+  const [viewerRequested, setViewerRequested] = useState(false);
   const [sampleName, setSampleName] = useState('VASITA');
   const [jerseyNumber, setJerseyNumber] = useState('22');
   const [showIcon, setShowIcon] = useState(true);
@@ -581,11 +482,20 @@ function Jerseys({ teams, jerseys = [], onJerseySaved, onNavigate }) {
   return <section className="jersey-section section-shell" id="jerseys">
     <div className="jersey-heading"><SectionHeading as="h1" eyebrow="WEAR YOUR COLOURS" title={<>THE MPL <em>KIT ROOM.</em></>} description="Explore the team kit in 3D. Drag or touch to rotate; use the view controls to inspect the front, back and side." /><span className="edition-tag">2027 / OFFICIAL COLLECTION</span></div>
     <div className="jersey-layout">
-      <div className="jersey-stage-wrap"><Suspense fallback={<div className="jersey-model-loading">BUILDING THE 3D KIT…</div>}><JerseyViewer team={selected} jersey={selectedJersey} playerName={sampleName} playerNumber={jerseyNumber || '22'} showIcon={showIcon} /></Suspense><div className="jersey-stage-footer"><span><Sparkles size={15} /> INTERACTIVE 3D PREVIEW</span><span>360° MODEL · TOUCH READY</span></div></div>
-      <div className="jersey-detail"><span className="eyebrow">SELECT A TEAM KIT</span><h3>{selected?.name || 'MPL TEAM'}</h3><p className="jersey-detail__desc">{isReferenceKit && !selectedJersey?.frontImageUrl ? 'The DB XI reference design is shown here. Add custom front or back art below to replace a side.' : selectedJersey ? 'Saved artwork appears on its matching side. Any side without a saved file keeps the team-colour design.' : 'A complete team-colour design keeps the preview ready. Add custom front and back panels below when they are available.'}</p>
+      <div className="jersey-stage-wrap">
+        {viewerRequested ? <>
+          <Suspense fallback={<div className="jersey-model-loading" role="status">Loading the kit…</div>}>
+            <JerseyViewer team={selected} jersey={selectedJersey} playerName={sampleName} playerNumber={jerseyNumber || '22'} showIcon={showIcon} />
+          </Suspense>
+        </> : <JerseyPreviewPrompt team={selected} board={selectedBoard} onLoad={() => setViewerRequested(true)} />}
+      </div>
+      <div className="jersey-detail">
+        <span className="eyebrow">SELECT A TEAM KIT</span>
+        <h3>{selected?.name || 'MPL TEAM'}</h3>
+        <p className="jersey-detail__desc">{isReferenceKit && !selectedJersey?.frontImageUrl ? 'Try a name and number on the DB XI reference kit.' : 'Choose a team to see its colours and available artwork.'}</p>
         <div className="jersey-colour"><span>TEAM COLOURS</span><span className="colour-swatches"><i style={{ background: selected?.color }} /><i style={{ background: selected?.secondaryColor }} /></span></div>
         <label className="kit-select-label">CHOOSE TEAM<select value={selected?.id || ''} onChange={(event) => { setSelectedId(event.target.value); setFrontFile(null); setBackFile(null); }}><option value="" disabled>Select a team</option>{teams.map((team) => <option key={team.id} value={team.id}>{team.name} · {team.type === 'ground' ? 'Open Ground' : team.type === 'turf' ? 'Turf' : 'Both formats'}</option>)}</select></label>
-        {selectedBoard && <figure className="jersey-board"><img src={selectedBoard.src} alt={`Front and back jersey reference for ${selected?.name}.`} loading="lazy" decoding="async" /><figcaption><span>FRONT + BACK JERSEY BOARD</span><strong>{selectedBoard.caption}</strong></figcaption></figure>}
+        {selectedBoard && viewerRequested && <figure className="jersey-board"><img src={selectedBoard.src} alt={`Front and back jersey reference for ${selected?.name}.`} loading="lazy" decoding="async" /><figcaption><span>FRONT + BACK JERSEY BOARD</span><strong>{selectedBoard.caption}</strong></figcaption></figure>}
         {isReferenceKit && <div className="jersey-customizer">
           <div className="jersey-customizer__heading"><span className="eyebrow">BACK PRINT PREVIEW</span><small>DB XI REFERENCE KIT</small></div>
           <label className="kit-select-label">BACK NAME PREVIEW<input value={sampleName} maxLength="18" onChange={(event) => setSampleName(event.target.value || 'VASITA')} /></label>
@@ -593,8 +503,8 @@ function Jerseys({ teams, jerseys = [], onJerseySaved, onNavigate }) {
           <label className="jersey-customizer__check"><input type="checkbox" checked={showIcon} onChange={(event) => setShowIcon(event.target.checked)} /><span>Show the “ICON” wordmark</span></label>
           <p>These controls update the 3D preview immediately. The source artwork file stays unchanged.</p>
         </div>}
-        <div className="jersey-upload-panel">
-          <span className="eyebrow">TEAM JERSEY ARTWORK</span>
+        <details className="jersey-upload-panel">
+          <summary>Organiser artwork uploads</summary>
           <label className="kit-select-label">ORGANISER ACCESS KEY<input type="password" autoComplete="off" value={adminKey} onChange={(event) => setAdminKey(event.target.value)} placeholder="Enter organiser key" /></label>
           <label className="jersey-file-field"><span>FRONT PANEL</span><small>{frontFile?.name || selectedJersey?.front?.originalName || (isReferenceKit ? 'DB XI reference front' : 'No saved front design')}</small><input type="file" accept="image/png,image/jpeg,image/webp" disabled={uploading || !adminKey.trim()} onChange={(event) => selectArtwork('front', event)} /></label>
           <label className="jersey-file-field"><span>BACK PANEL</span><small>{backFile?.name || selectedJersey?.back?.originalName || (isReferenceKit ? 'DB XI reference back' : 'No saved back design')}</small><input type="file" accept="image/png,image/jpeg,image/webp" disabled={uploading || !adminKey.trim()} onChange={(event) => selectArtwork('back', event)} /></label>
@@ -603,7 +513,7 @@ function Jerseys({ teams, jerseys = [], onJerseySaved, onNavigate }) {
           {(selectedJersey?.front || selectedJersey?.back) && <span className="jersey-upload-status">SAVED SIDES: {selectedJersey?.front ? 'FRONT' : ''}{selectedJersey?.front && selectedJersey?.back ? ' + ' : ''}{selectedJersey?.back ? 'BACK' : ''}</span>}
           {uploadMessage && <span className="jersey-upload-success">{uploadMessage}</span>}
           {uploadError && <span className="jersey-upload-error" role="alert">{uploadError}</span>}
-        </div>
+        </details>
         <div className="jersey-specs"><div><span>LEAGUE</span><strong>MAHAKAL PREMIER LEAGUE</strong></div><div><span>EDITION</span><strong>SEASON 2 / 2027</strong></div><div><span>FORMAT</span><strong>{selected?.type === 'turf' ? 'TURF' : selected?.type === 'both' ? 'BOTH FORMATS' : 'OPEN GROUND'}</strong></div></div>
         <button type="button" className="button button--gold jersey-register" onClick={() => onNavigate('/register')}>Register for your team <ArrowUpRight size={16} /></button>
       </div>
@@ -611,12 +521,22 @@ function Jerseys({ teams, jerseys = [], onJerseySaved, onNavigate }) {
   </section>;
 }
 
+function JerseyPreviewPrompt({ team, board, onLoad }) {
+  return <div className="jersey-preview-prompt" aria-label={`Kit preview for ${team?.name || 'MPL team'}`}>
+    {board ? <img src={board.src} alt={`Front and back jersey artwork for ${team.name}`} decoding="async" /> : <div className="jersey-preview-prompt__colours" style={{ '--team-color': team?.color || '#C47F58', '--team-secondary': team?.secondaryColor || '#5C9788' }} aria-hidden="true"><span>{team?.shortName || 'MPL'}</span></div>}
+    <div className="jersey-preview-prompt__copy">
+      <strong>{team?.name || 'MPL team kit'}</strong>
+      <button type="button" onClick={onLoad}>Load 3D preview <ArrowRight size={15} aria-hidden="true" /></button>
+    </div>
+  </div>;
+}
+
 function Registration({ site }) {
   return <section className="registration-section section-shell" id="register">
     <div className="registration-top"><div><span className="eyebrow"><i /> YOUR TURN TO PLAY</span><h1>STEP ONTO<br /><em>THE FIELD.</em></h1><p>Open to passionate players. Tell us how you play, choose your format and submit your interest. The MPL team will take it from there.</p><div className="registration-points"><span><CheckMark /> Open to all</span><span><CheckMark /> Ground + Turf</span><span><CheckMark /> Individual entries welcome</span></div></div>
-      <div className="registration-seal"><img src="/assets/mpl-season-1.png" alt="MPL Season 1 logo" /><span>THE LEAGUE<br />CALLS YOU</span></div>
+      <div className="registration-seal"><img src="/assets/mpl-season-2-transparent.png" width="640" height="619" alt="MPL Season 2 crest" /><span>THE LEAGUE<br />CALLS YOU</span></div>
     </div>
-    <div className="registration-main"><div className="registration-form-title"><span className="eyebrow">PLAYER ENTRY</span><h3>REGISTRATION <em>{site?.registrationOpen ? 'FORM.' : 'CLOSED.'}</em></h3><p>{site?.registrationOpen ? 'Fields marked required must be completed.' : 'Entry dates and details will be announced here when registration opens.'}</p></div><RegistrationForm open={site?.registrationOpen} /></div>
+    <div className="registration-main"><div className="registration-form-title"><span className="eyebrow">PLAYER ENTRY</span><h3>REGISTRATION <em>{!site ? 'STATUS' : site.registrationOpen ? 'FORM' : 'CLOSED'}</em></h3><p>{!site ? '' : site.registrationOpen ? 'Fields marked required must be completed.' : 'Entry dates and details will be announced here when registration opens.'}</p></div>{site ? <RegistrationForm open={site.registrationOpen} /> : <p role="status">Waiting for registration details…</p>}</div>
     <div className="contact-row"><div><span className="eyebrow">STAY IN THE LOOP</span><h3>FOLLOW THE <em>LEAGUE.</em></h3></div><div className="social-links">
       {site?.socials?.instagram && <a href={site.socials.instagram} target="_blank" rel="noreferrer"><Instagram size={17} /> Instagram <ArrowUpRight size={14} /></a>}
       {site?.socials?.youtube && <a href={site.socials.youtube} target="_blank" rel="noreferrer"><Youtube size={18} /> YouTube <ArrowUpRight size={14} /></a>}
@@ -629,48 +549,75 @@ function CheckMark() { return <span className="check-mark">✓</span>; }
 
 function Footer({ site, onNavigate }) {
   const navigate = (event, path) => { if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return; event.preventDefault(); onNavigate(path); };
-  return <footer className="site-footer"><div className="footer-main"><div className="footer-brand"><div className="brand-lockup brand-lockup--footer"><span className="brand-emblem"><img src="/assets/mpl-season-2-transparent.png" alt="" aria-hidden="true" /></span><span className="brand-word">MAHAKAL <b>PREMIER LEAGUE</b></span></div><p>{site?.tagline || 'One league. Two formats. Unlimited passion.'}</p></div><div className="footer-nav"><span>EXPLORE</span><a href="/tournaments" onClick={(event) => navigate(event, '/tournaments')}>Tournament</a><a href="/teams" onClick={(event) => navigate(event, '/teams')}>Teams</a><a href="/players" onClick={(event) => navigate(event, '/players')}>Players</a><a href="/leaderboards" onClick={(event) => navigate(event, '/leaderboards')}>Leaderboards</a><a href="/sponsors" onClick={(event) => navigate(event, '/sponsors')}>Sponsors</a><a href="/auction" onClick={(event) => navigate(event, '/auction')}>Player auction</a><a href="/jerseys" onClick={(event) => navigate(event, '/jerseys')}>3D jerseys</a></div><div className="footer-nav"><span>CONTACT</span>{site?.contactEmail ? <a href={`mailto:${site.contactEmail}`}>{site.contactEmail}</a> : <span>Contact email to be announced</span>}{site?.contactPhone ? <a href={`tel:${site.contactPhone}`}>{site.contactPhone}</a> : <span>Contact number to be announced</span>}</div><div className="footer-mark"><img src="/assets/mpl-season-2-transparent.png" alt="MPL season 2 crest" /></div></div><div className="footer-bottom"><span>© {new Date().getFullYear()} MAHAKAL PREMIER LEAGUE. ALL RIGHTS RESERVED.</span><span>BUILT FOR THE LOVE OF THE GAME.</span></div></footer>;
+  return <footer className="league-footer">
+    <div className="pavilion-width">
+      <a className="league-wordmark" href="/" onClick={(event) => navigate(event, '/')}>
+        <img src="/assets/mpl-nav.webp" width="51" height="51" loading="lazy" alt="" /> Mahakal Premier League
+      </a>
+      <nav aria-label="Explore MPL">
+        {navItems.slice(1).map(({ label, path }) => <a key={path} href={path} onClick={(event) => navigate(event, path)}>{label}</a>)}
+      </nav>
+      <div className="league-footer__fine">
+        <span>© {new Date().getFullYear()} Mahakal Premier League</span>
+        {site?.contactEmail && <a href={'mailto:' + site.contactEmail}>{site.contactEmail}</a>}
+        {site?.contactPhone && <a href={'tel:' + site.contactPhone}>{site.contactPhone}</a>}
+        {site?.tagline && <span>{site.tagline}</span>}
+      </div>
+    </div>
+  </footer>;
 }
 
 export default function App() {
-  const { data, error, loading, health, connection, retry, saveJersey } = useLeagueData();
-  const [page, setPage] = useState(() => pageFromPath(window.location.pathname));
+  const { data, error, loading, retry, saveJersey, updateSponsors } = useLeagueData();
+  const [location, setLocation] = useState(() => window.location.pathname + window.location.search);
+  const page = pageFromPath(location.split('?')[0]);
+  const matchId = page === 'scorecard' ? location.split('?')[0].split('/')[2] : null;
+  useEffect(() => {
+    if (!matchId) {
+      const title = navItems.find((item) => item.id === page)?.label || (page === 'ground' ? 'Open Ground' : 'Turf');
+      document.title = page === 'home' ? 'Mahakal Premier League | MPL' : title + ' | Mahakal Premier League';
+    }
+  }, [page, matchId]);
   const [showTop, setShowTop] = useState(false);
+  const matches = useMemo(() => newestFirst(data.matches), [data.matches]);
   const navigate = (path) => {
-    const nextPage = pageFromPath(path);
-    if (window.location.pathname !== path) window.history.pushState({}, '', path);
-    setPage(nextPage);
-    window.scrollTo({ top: 0, behavior: 'smooth' });
+    if (location !== path) window.history.pushState({}, '', path);
+    setLocation(path);
+    window.scrollTo({ top: 0, behavior: 'instant' });
+    requestAnimationFrame(() => document.getElementById('main-content')?.focus({ preventScroll: true }));
   };
   useEffect(() => {
     const onScroll = () => setShowTop(window.scrollY > 700);
     window.addEventListener('scroll', onScroll, { passive: true }); return () => window.removeEventListener('scroll', onScroll);
   }, []);
   useEffect(() => {
-    const onPopState = () => { setPage(pageFromPath(window.location.pathname)); window.scrollTo({ top: 0, behavior: 'smooth' }); };
+    const onPopState = () => {
+      setLocation(window.location.pathname + window.location.search);
+      window.scrollTo({ top: 0, behavior: 'instant' });
+    };
     window.addEventListener('popstate', onPopState);
     return () => window.removeEventListener('popstate', onPopState);
   }, []);
   return <>
-    <Header page={page} onNavigate={navigate} />
-    {page !== 'home' && page !== 'sponsors' && <MatchTicker matches={data.matches} onNavigate={navigate} />}
-    {page === 'sponsors' && <DatabaseConnectionStatus connection={connection} health={health} onRetry={retry} />}
-    <main className={`site-page site-page--${page}`}>
-      {page === 'home' ? <HomePage data={data} onNavigate={navigate} /> : <>
+    <a className="skip-link" href="#main-content">Skip to content</a>
+    <Header page={page} onNavigate={navigate} registrationOpen={data.site?.registrationOpen} />
+    <main id="main-content" className={`site-page site-page--${page}`} tabIndex={-1}>
+      {page === 'home' ? <HomePage data={data} matches={matches} loading={loading} onNavigate={navigate} /> : <>
+        {matchId && <MatchScorecard key={matchId} matchId={matchId} data={data} onNavigate={navigate} />}
         {page === 'tournaments' && <section className="tournament-page section-shell"><header className="tournament-page__masthead"><div><span className="eyebrow">THE SEASON GUIDE · TWO FORMATS</span><h1>Choose your <em>ground.</em></h1><p>Pick the kind of cricket you want to play. Each format keeps its own fixtures, records and season table.</p></div><div className="tournament-page__seal"><Trophy size={28} /><strong>01<br /><small>LEAGUE</small></strong><span>·</span><strong>02<br /><small>FORMATS</small></strong></div></header><TournamentCards tournaments={data.tournaments} registrationOpen={data.site?.registrationOpen} onNavigate={navigate} /></section>}
-        {page === 'ground' && <LeagueHub data={data} loading={loading} initialFormat="ground" lockedFormat="ground" />}
-        {page === 'turf' && <LeagueHub data={data} loading={loading} initialFormat="turf" lockedFormat="turf" />}
-        {(page === 'teams' || page === 'players') && <TeamsDirectory data={data} loading={loading} activeTab={page} onNavigate={navigate} />}
+        {page === 'ground' && <LeagueHub onNavigate={navigate} data={data} loading={loading} initialFormat="ground" lockedFormat="ground" />}
+        {page === 'turf' && <LeagueHub onNavigate={navigate} data={data} loading={loading} initialFormat="turf" lockedFormat="turf" />}
+        {(page === 'teams' || page === 'players') && <TeamsDirectory key={location} data={data} loading={loading} activeTab={page} onNavigate={navigate} />}
         {page === 'leaderboards' && <Leaderboards teams={data.teams} tournaments={data.tournaments} />}
-        {page === 'sponsors' && <SponsorsPage sponsors={data.sponsors} />}
+        {page === 'sponsors' && <SponsorsPage sponsors={data.sponsors} onUpdate={updateSponsors} />}
         {page === 'jerseys' && <Jerseys teams={data.teams} jerseys={data.jerseys} onJerseySaved={saveJersey} onNavigate={navigate} />}
         {page === 'auction' && <AuctionRoom />}
         {page === 'register' && <Registration site={data.site} />}
-        <Footer site={data.site} onNavigate={navigate} />
       </>}
+      {page !== 'sponsors' && page !== 'leaderboards' && <MatchTicker matches={data.matches} onNavigate={navigate} />}
+      <Footer site={data.site} onNavigate={navigate} />
     </main>
-    <MobileNavigation page={page} onNavigate={navigate} />
     {error && <div className="api-notice" role="alert"><span className="api-notice__dot" /><span>Live league information is temporarily unavailable.</span><button type="button" onClick={retry}>Try again</button></div>}
-    {showTop && <button className="back-to-top" onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })} aria-label="Back to top"><ChevronLeft size={18} /></button>}
+    {showTop && <button className="back-to-top" onClick={() => window.scrollTo({ top: 0, behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth' })} aria-label="Back to top"><ChevronLeft size={18} /></button>}
   </>;
 }

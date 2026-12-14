@@ -1,13 +1,13 @@
 import { useMemo } from 'react';
+import { Handshake } from 'lucide-react';
 import SectionHeading from './SectionHeading';
 import SponsorArtwork from './SponsorArtwork';
 import SponsorCarousel from './SponsorCarousel';
-import { isDemoSponsor, sortSponsors, sponsorTierRank } from '../lib/sponsors';
+import SponsorManager from './SponsorManager';
+import { officialSponsors as getOfficialSponsors, sponsorTierRank } from '../lib/sponsors';
 
-export default function SponsorsPage({ sponsors = [] }) {
-  const ordered = useMemo(() => sortSponsors(sponsors), [sponsors]);
-  const officialSponsors = ordered.filter((sponsor) => !isDemoSponsor(sponsor));
-  const demoSponsors = ordered.filter(isDemoSponsor);
+export default function SponsorsPage({ sponsors = [], onUpdate }) {
+  const officialSponsors = useMemo(() => getOfficialSponsors(sponsors), [sponsors]);
   const groups = useMemo(() => {
     const byTier = new Map();
     officialSponsors.forEach((sponsor) => {
@@ -22,7 +22,7 @@ export default function SponsorsPage({ sponsors = [] }) {
     <header className="sponsors-page__heading">
       <SectionHeading as="h1" title={<>OUR <em>SPONSORS.</em></>} description="The partners behind Mahakal Premier League." />
     </header>
-    <SponsorCarousel sponsors={ordered} />
+    <SponsorCarousel sponsors={officialSponsors} />
     {officialSponsors.length > 0 ? <div className="sponsors-directory">
       {groups.map(([tier, entries]) => <section className="sponsors-directory__group" key={tier} aria-labelledby={'sponsor-tier-' + tier.toLowerCase().replace(/[^a-z0-9]+/g, '-')}>
         <h2 id={'sponsor-tier-' + tier.toLowerCase().replace(/[^a-z0-9]+/g, '-')}>{tier}</h2>
@@ -33,12 +33,6 @@ export default function SponsorsPage({ sponsors = [] }) {
         </article>)}</div>
       </section>)}
     </div> : null}
-    {demoSponsors.length > 0 && <section className="sponsors-demo" aria-labelledby="sponsors-demo-title">
-      <h2 id="sponsors-demo-title">Temporary sponsor previews</h2>
-      <div className="sponsors-demo__items">{demoSponsors.map((item) => <article className="sponsor-directory-item sponsor-directory-item--demo" key={item.id}>
-        <SponsorArtwork sponsor={item} className="sponsor-directory-item__image" />
-        <div className="sponsor-directory-item__copy"><h3>{item.name}</h3><span>Replace with approved sponsor artwork</span></div>
-      </article>)}</div>
-    </section>}
+    <SponsorManager onUpdate={onUpdate} />
   </section>;
 }
