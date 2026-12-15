@@ -186,12 +186,45 @@ test('phone navigation, player filters, profiles, leaderboards and auction', asy
   await expect(page.locator('.auction-current-player')).toContainText('Praveen Ochani');
 });
 
-test('registration stays closed on production seed and validates when enabled', async ({ page, request }) => {
+test('announced tournament details, season crests and Ground form agree across pages', async ({ page, request }) => {
+  const form = 'https://docs.google.com/forms/d/e/1FAIpQLSchWel1b5I3G1FoRBPeEX0OAtLmttyMlbiPNGUyx6f60UDZwg/viewform?usp=publish-editor';
+  const editions = await (await request.get('/api/tournaments')).json();
+  expect(editions.find(t => t.id === 's2-ground-2027')).toMatchObject({
+    startDate: '2027-02-17', endDate: '2027-02-21', venue: 'Navy Ground, Ulhasnagar',
+    teamCount: 16, overs: 8, registrationUrl: form
+  });
+  expect(editions.find(t => t.id === 's1-turf-2026')).toMatchObject({
+    venue: 'Seva Sadan Turf, Ulhasnagar', teamCount: 12, overs: 8
+  });
+  expect(editions.find(t => t.id === 's2-turf-2027').crest).toBeUndefined();
+  await page.setViewportSize({ width: 375, height: 840 });
+  for (const route of ['/', '/tournaments', '/ground', '/register', '/teams?format=ground']) {
+    await page.goto(route);
+    const link = page.locator('a[href*="docs.google.com/forms"]');
+    await expect(link).toBeVisible();
+    await expect(link).toHaveAttribute('href', form);
+    await expect(link).toHaveAttribute('target', '_blank');
+    await expect(page.locator('main')).toContainText('17–21 February 2027');
+    await expect(page.locator('main')).toContainText('16 teams · 8 overs');
+    await expect(page.locator('main')).toContainText('Navy Ground, Ulhasnagar');
+  }
+  await expect(page.locator('.edition-crest')).toHaveAttribute('src', /season-2-ground.webp$/);
+  await page.locator('.roster-format-tabs').getByText('Turf').click();
+  await expect(page.locator('.edition-crest')).toHaveAttribute('src', /season-1-turf.webp$/);
+  await expect(page.locator('.edition-facts')).toContainText('Seva Sadan Turf, Ulhasnagar');
+  await expect(page.locator('.edition-facts')).toContainText('12 teams · 8 overs');
+  await expect(page.locator('a[href*="docs.google.com/forms"]')).toHaveCount(0);
+  await images(page);
+});
+
+test('Turf registration stays closed on production seed and validates when enabled', async ({ page, request }) => {
   await page.goto('/register');
   await expect(page.locator('.registration-form')).toContainText('closed');
   expect((await request.post('/api/registrations', { data: {} })).status()).toBe(400);
   expect((await request.patch('/api/admin/site', { headers, data: { registrationOpen: true } })).ok()).toBe(true);
   await page.reload();
+  await expect(page.locator('#registration-format')).toHaveCount(0);
+  await expect(page.locator('.edition-entry a')).toBeVisible();
   await page.locator('.form-submit').click();
   expect(await page.locator('form.registration-form').evaluate((form) => form.checkValidity())).toBe(false);
   await page.locator('input[type="number"]').fill('12');
@@ -266,6 +299,10 @@ test('WebGL unavailable keeps the original PNG', async ({ page }) => {
   await images(page);
   await page.goto('/jerseys?team=s1-dariyashahknightriders');
   await page.getByText('Load 3D preview').click();
+  await expect(page.locator('.jersey-flat img')).toHaveAttribute('src', /achal-1.jpg$/);
+  await page.getByLabel('Back name').fill('RAJ');
+  await expect(page.locator('.jersey-flat canvas')).toHaveAttribute('aria-label', /RAJ · 1$/);
+  await page.getByText('Reset print').click();
   await expect(page.locator('.jersey-flat img')).toHaveAttribute('src', /achal-1.jpg$/);
   await page.getByText('Blank template', { exact: true }).click();
   await expect(page.locator('.jersey-flat img')).toHaveAttribute('src', /mpl-panel-guide.svg$/);
@@ -362,6 +399,54 @@ test('lazy jersey viewer and camera controls on desktop and mobile', async ({ pa
     }
     await page.locator('.jersey-stage__views').getByText('RESET').click();
   }
+});
+
+test('personalised back follows the selected kit and resets without publishing', async ({ page }) => {
+  const writes = [];
+  page.on('request', req => { if (req.method() !== 'GET') writes.push(req.url()); });
+  await page.goto('/jerseys?team=s1-dariyashahknightriders');
+  await page.getByRole('button', { name: 'Personalise jersey' }).click();
+  const name = page.getByLabel('Back name');
+  const number = page.getByLabel('Jersey number');
+  const back = page.locator('.jersey-stage__views').getByText('BACK');
+  const status = page.locator('.jersey-stage__uploaded');
+  await expect(name).toBeFocused();
+  await expect(back).toHaveAttribute('aria-pressed', 'true');
+  await expect(status).toHaveText('Team artwork');
+  const canvas = page.locator('.jersey-stage canvas');
+  const frame = async () => {
+    await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
+    return canvas.screenshot();
+  };
+  const original = await frame();
+  await page.getByRole('button', { name: 'Rotate automatically' }).click();
+  await name.fill('Vansh');
+  await expect(status).toContainText('VANSH · 1');
+  await expect(back).toHaveAttribute('aria-pressed', 'true');
+  await number.fill('0x7');
+  await expect(number).toHaveValue('07');
+  await expect(status).toContainText('VANSH · 07');
+  expect((await frame()).equals(original)).toBe(false);
+  await page.getByRole('button', { name: 'Reset print' }).click();
+  await expect(status).toHaveText('Team artwork');
+  expect((await frame()).equals(original)).toBe(true);
+  await page.setViewportSize({ width: 320, height: 780 });
+  await number.fill('1008');
+  await name.fill('SINGH');
+  const select = page.getByLabel('Choose team');
+  for (const id of await select.locator('option').evaluateAll(options => options.map(o => o.value))) {
+    await select.selectOption(id);
+    await expect(status).toContainText('SINGH · 1008');
+    expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBe(0);
+  }
+  await page.getByText('Blank template', { exact: true }).click();
+  await expect(status).toHaveText('Blank template');
+  await page.getByText('Team design', { exact: true }).click();
+  await expect(status).toContainText('SINGH · 1008');
+  await page.reload();
+  await expect(name).toHaveValue('');
+  await expect(number).toHaveValue('');
+  expect(writes).toEqual([]);
 });
 
 test('preview, adjust, discard and publish kit originals with organiser access', async ({ page, request }) => {

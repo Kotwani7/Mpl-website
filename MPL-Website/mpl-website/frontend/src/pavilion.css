@@ -479,6 +479,55 @@ main:focus { outline: none; }
 .roster-search input { width: 100%; padding: 10px 16px; }
 .site-page .registration-form-title p, .site-page .jersey-detail__desc, .jersey-upload-note { color: var(--text-secondary); font: 400 14px/1.5 var(--mpl-ui-font); }
 .site-page .registration-form-title { padding-bottom: 16px; }
+.edition-banner, .site-page .tournament-card {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  align-items: center;
+  gap: clamp(18px, 2.5vw, 36px);
+  padding: clamp(20px, 3vw, 42px);
+  border: 1px solid var(--border-primary);
+  border-radius: 16px;
+  background: var(--face);
+  box-shadow: var(--soft);
+}
+.edition-banner { grid-template-columns: auto 1fr auto; margin-bottom: 24px; }
+.edition-crest { display: block; width: clamp(110px, 12vw, 166px); height: auto; filter: drop-shadow(0 7px 7px var(--shadow)); }
+.edition-banner h1, .tournament-card h2, .registration-main h2 {
+  margin: 0 0 14px;
+  font: 500 clamp(32px, 3.8vw, 56px)/1.1 var(--mpl-brand-font);
+  color: var(--text-primary);
+  letter-spacing: -.035em;
+  text-wrap: balance;
+}
+.tournament-card h2, .registration-main h2 { font-size: clamp(28px, 2.8vw, 40px); }
+.edition-facts, .edition-entry { display: grid; gap: 8px; color: var(--text-secondary); }
+.edition-entry small { font-size: 13px; line-height: 1.5; max-width: 24ch; text-align: center; }
+.edition-facts span { display: flex; align-items: center; gap: 10px; font-size: 15px; line-height: 1.5; }
+.edition-facts svg { flex: none; color: var(--brass); }
+.edition-facts span:first-child { font-weight: 600; color: var(--text-primary); }
+.site-page .tournament-grid { display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); gap: 22px; }
+.site-page .tournament-card { min-height: 0; grid-template-rows: 1fr auto; }
+.site-page .tournament-card::before, .site-page .tournament-card::after { display: none; }
+.edition-links { grid-column: 1 / -1; display: flex; align-items: center; flex-wrap: wrap; gap: 12px 24px; border-top: 1px solid var(--border-primary); padding-top: 16px; }
+.edition-links .route-link { margin-left: auto; }
+.registration-section .registration-main { border-radius: 16px; padding: clamp(20px,3vw,42px); }
+.registration-section .form-note { font-size: 15px; margin-bottom: 0; }
+@media (max-width: 1040px) {
+  .site-page .tournament-grid { grid-template-columns: 1fr; }
+}
+@media (max-width: 790px) {
+  .edition-banner { grid-template-columns: auto 1fr; }
+  .edition-entry { grid-column: 1 / -1; justify-items: start; }
+  .edition-entry small { max-width: none; }
+}
+@media (max-width: 560px) {
+  .edition-banner, .site-page .tournament-card { grid-template-columns: minmax(0, 1fr); gap: 14px; text-align: center; justify-items: center; }
+  .edition-crest { width: 104px; }
+  .edition-facts span { font-size: 14px; gap: 6px; justify-content: center; }
+  .edition-facts svg { display: none; }
+  .edition-entry, .edition-links { width: 100%; display: grid; justify-items: stretch; gap: 8px; }
+  .edition-links .route-link { margin-inline: auto; }
+}
 .site-page .edition-tag { font-size: 10px; }
 .jersey-layout { grid-template-columns: minmax(0, 1.85fr) minmax(340px, 1fr); overflow: clip; }
 .jersey-stage-wrap, .jersey-detail, .jersey-board { min-width: 0; }
@@ -543,6 +592,21 @@ main:focus { outline: none; }
 .kit-switch button { min-height: 44px; font-size: 14px; font-weight: 600; border: 0; background: none; color: var(--text-secondary); border-radius: 8px; }
 .kit-switch button[aria-pressed=true] { color: var(--brass); background: var(--face); box-shadow: var(--soft); }
 .kit-switch button:disabled, .jersey-upload-button:disabled { opacity: .55; cursor: default; }
+.kit-print { border-top: 1px solid var(--border-primary); padding: 8px 0 17px; }
+.kit-print__head, .kit-print__actions, .kit-print__actions label {
+  display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 44px;
+}
+.kit-print__head h3 { margin: 0; font: 600 16px/1.35 var(--mpl-ui-font); letter-spacing: normal; }
+.kit-print__head .kit-clear { flex: none; font-size: 13px; }
+.kit-print__fields { display: grid; grid-template-columns: minmax(0, 1fr) minmax(106px, 36%); gap: 12px; }
+.kit-print__fields .kit-select-label { display: grid; gap: 8px; min-width: 0; margin: 6px 0; font-size: 13px; letter-spacing: 0; }
+.kit-print__fields input { width: 100%; text-transform: uppercase; }
+.kit-print__fields input::placeholder { color: var(--text-secondary); }
+.kit-print__actions label { cursor: pointer; font-size: 14px; }
+.kit-print__actions input { margin: 0; width: 18px; height: 18px; accent-color: var(--brass); }
+.kit-print p { font-size: 13px; line-height: 1.5; color: var(--text-secondary); margin: 2px 0 0; }
+.jersey-flat canvas { width: 100%; height: 100%; min-height: 0; object-fit: contain; }
+.jersey-flat:has(canvas) { grid-template-rows: minmax(0,1fr) auto; }
 .jersey-flat { display: grid; align-content: center; height: 100%; padding: 16px; text-align: center; }
 .jersey-flat img { width: 100%; object-fit: contain; max-height: 36vh; }
 .jersey-flat > div, .kit-panels { display: flex; min-width: 0; }
@@ -567,6 +631,8 @@ main:focus { outline: none; }
 .jersey-preview-prompt__copy { display: grid; justify-items: center; text-align: center; gap: 10px; color: var(--text-secondary); font-size: 14px; }
 .jersey-preview-prompt__copy strong { color: var(--text-primary); font-size: 21px; }
 .jersey-preview-prompt__copy button { display: flex; align-items: center; gap: 10px; padding: 0 18px; font-weight: 700; border: 0; }
+.jersey-preview-prompt__copy { display: flex; flex-wrap: wrap; justify-content: center; }
+.site-page .jersey-preview-prompt__copy .kit-personalise { background: var(--face); color: var(--text-primary); border: 1px solid var(--border-primary); }
 .jersey-board { margin: 20px 0; }
 .jersey-board figcaption { display: grid; gap: 6px; padding-block: 12px; color: var(--text-secondary); font-size: 13px; overflow-wrap: anywhere; }
 .site-page .form-grid label, .site-page .consent-line { font-size: 14px; }

@@ -6,6 +6,8 @@ import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import { getJerseyBoard } from '../lib/jersey-boards';
 import { createJerseyGeometry } from '../lib/jersey-geometry';
 import { drawPanel, panel } from '../lib/jersey-artwork';
+import { drawBackPrint } from '../lib/jersey-print';
+import '@fontsource/teko/latin-700.css';
 
 const views = { front: 0, back: Math.PI, left: Math.PI / 2, right: -Math.PI / 2 };
 const fabric = '#deded9';
@@ -18,30 +20,6 @@ function supportsPreview() {
     context?.getExtension('WEBGL_lose_context')?.loseContext();
     return Boolean(context);
   } catch { return false; }
-}
-
-function changeBackPrint(ctx, name, number, icon) {
-  // These print boxes belong only to the supplied VASITA 22 board.
-  ctx.save();
-  ctx.scale(ctx.canvas.width / panel.width, ctx.canvas.height / panel.height);
-  ctx.textAlign = 'center';
-  ctx.textBaseline = 'middle';
-  const print = (label, y, width, height) => {
-    const x = panel.width / 2;
-    ctx.fillStyle = '#040305';
-    ctx.fillRect(x - width / 2, y - height / 2, width, height);
-    ctx.font = '900 ' + Math.round(height * .95) + 'px Impact, Arial, sans-serif';
-    ctx.lineJoin = 'round';
-    ctx.lineWidth = 2.5;
-    ctx.strokeStyle = '#30293f';
-    ctx.strokeText(label, x, y, width - 10);
-    ctx.fillStyle = '#fff';
-    ctx.fillText(label, x, y, width - 10);
-  };
-  if (!icon) print('', 204, 142, 48);
-  if (number !== '22') print(number, 297, 132, 119);
-  if (name !== 'VASITA') print(name, 391, 202, 51);
-  ctx.restore();
 }
 
 function usePanel(url, board, side, print) {
@@ -67,7 +45,7 @@ function usePanel(url, board, side, print) {
     ctx.fillRect(0, 0, canvas.width, canvas.height);
     if (url) ctx.drawImage(image, 0, 0, canvas.width, canvas.height);
     else drawPanel(ctx, image, side);
-    if (!url && print) changeBackPrint(ctx, print.name, print.number, print.icon);
+    if (print) drawBackPrint(ctx, print);
     const map = new THREE.CanvasTexture(canvas);
     map.colorSpace = THREE.SRGBColorSpace;
     map.anisotropy = 4;
@@ -192,16 +170,21 @@ class PreviewBoundary extends Component {
   render() { return this.state.failed ? this.props.fallback : this.props.children; }
 }
 
-function FlatPreview({ board, front, back, team }) {
+function FlatPreview({ board, front, back, team, printed, label }) {
+  const canvas = useRef(null);
+  useEffect(() => {
+    if (printed) canvas.current.getContext('2d').drawImage(printed, 0, 0);
+  }, [printed]);
   return <div className="jersey-flat">
-    {front || back ? <div>{[front, back].map((src, i) => src && <img key={i} src={src} alt={i ? 'Back design' : 'Front design'} />)}</div>
+    {printed ? <canvas ref={canvas} width={printed.width} height={printed.height} role="img" aria-label={label} />
+      : front || back ? <div>{[front, back].map((src, i) => src && <img key={i} src={src} alt={i ? 'Back design' : 'Front design'} />)}</div>
       : <img src={board || '/assets/jersey/mpl-panel-guide.svg'} alt={board ? team.name + ' jersey artwork' : 'Blank jersey template'} />}
     <p>3D is unavailable on this device. Showing the flat artwork.</p>
   </div>;
 }
 
-export default function JerseyViewer({ team, jersey, draft, blank, playerName, playerNumber, showIcon }) {
-  const [view, setView] = useState('front');
+export default function JerseyViewer({ team, jersey, draft, blank, playerName, playerNumber, showIcon, backRequest }) {
+  const [view, setView] = useState(backRequest ? 'back' : 'front');
   const [revision, setRevision] = useState(0);
   const [aligned, setAligned] = useState(true);
   const [rotating, setRotating] = useState(false);
@@ -213,29 +196,43 @@ export default function JerseyViewer({ team, jersey, draft, blank, playerName, p
     return () => document.removeEventListener('fullscreenchange', sync);
   }, []);
   const [unavailable, setUnavailable] = useState(() => !supportsPreview());
-  const board = !blank && getJerseyBoard(team)?.src;
+  const [fontReady, setFontReady] = useState(false);
+  useEffect(() => {
+    document.fonts.load('700 120px Teko').then(() => setFontReady(true)).catch(() => {});
+  }, []);
+  const design = !blank && getJerseyBoard(team);
+  const board = design?.src;
   const frontUrl = !blank && (draft.front?.dataUrl || jersey?.frontImageUrl);
   const backUrl = !blank && (draft.back?.dataUrl || jersey?.backImageUrl);
-  const print = useMemo(() => team?.id === 's1-dbxi' ? {
-    name: playerName.trim().toUpperCase() || 'VASITA', number: playerNumber || '22', icon: showIcon
-  } : null, [team?.id, playerName, playerNumber, showIcon]);
+  const original = !backUrl && design;
+  const print = useMemo(() => {
+    const name = playerName.trim().toUpperCase();
+    if (blank || (!name && !playerNumber && (showIcon || !original))) return null;
+    return { name, number: playerNumber, icon: showIcon, original };
+  }, [playerName, playerNumber, showIcon, original, blank, fontReady]);
   const front = usePanel(!unavailable && frontUrl, !unavailable && board, 'front');
-  const back = usePanel(!unavailable && backUrl, !unavailable && board, 'back', print);
+  const back = usePanel(backUrl, board, 'back', print);
   const choose = (side) => {
     setRotating(false);
     setView(side);
     setRevision((n) => n + 1);
   };
-  const fallback = <FlatPreview team={team} front={frontUrl} back={backUrl} board={board} />;
+  useEffect(() => {
+    if (backRequest && (view !== 'back' || !aligned || rotating)) choose('back');
+  }, [backRequest]);
+  const printLabel = ['Personalised back', print?.name || original?.name, print?.number || original?.number].filter(Boolean).join(' · ');
+  const fallback = <FlatPreview team={team} front={frontUrl} back={backUrl} board={board}
+    printed={print && back.texture?.image} label={printLabel} />;
   let status = board ? 'Team artwork' : 'Blank template';
   if (frontUrl || backUrl) status = draft.front || draft.back ? 'Unsaved preview' : 'Saved artwork';
   if (!board && Boolean(frontUrl) !== Boolean(backUrl)) status += frontUrl ? ' · Blank back' : ' · Blank front';
+  if (print && back.texture) status = printLabel;
   if (front.loading || back.loading) status = 'Loading artwork…';
   if (front.failed || back.failed) status = 'Could not load the ' + (front.failed ? 'front' : 'back') + ' artwork.';
   if (unavailable) return fallback;
   return <PreviewBoundary fallback={fallback}>
     <div className="jersey-stage" ref={stage}>
-      <Canvas frameloop="demand" fallback={fallback} dpr={[1, 2]} camera={{ position: [0, .33, 5.3], fov: 34 }}
+      <Canvas frameloop="demand" dpr={[1, 2]} camera={{ position: [0, .33, 5.3], fov: 34 }}
         gl={{ antialias: true, alpha: true, powerPreference: 'low-power' }}
         onCreated={({ gl }) => gl.domElement.addEventListener('webglcontextlost', () => setUnavailable(true), { once: true })}>
         <hemisphereLight args={['#ffffff', '#858493', 1.16]} />

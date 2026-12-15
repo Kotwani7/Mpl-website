@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   Activity, ArrowRight, ArrowUpRight, BarChart3, CalendarDays, ChevronDown, ChevronUp,
-  ChevronRight, CircleDot, Clock3, Instagram, MapPin, Medal, Menu, Shield,
+  ChevronRight, CircleDot, Instagram, MapPin, Medal, Menu, Shield,
   Trophy, Users, X, Youtube
 } from 'lucide-react';
 import SectionHeading from './components/SectionHeading';
@@ -14,6 +14,8 @@ import RegistrationForm from './components/RegistrationForm';
 import AuctionRoom from './components/AuctionRoom';
 import { api } from './lib/api';
 import KitRoom from './components/KitRoom';
+import { EditionBanner, TournamentCards } from './components/TournamentEdition';
+import { editions } from '../../shared/editions.mjs';
 
 const metrics = [
   { id: 'mostRuns', label: 'Most Runs', short: 'RUNS', unit: 'runs' },
@@ -85,7 +87,7 @@ function useLeagueData() {
   return { data, error, loading, updateSponsors, retry: () => setRetryCount((value) => value + 1), saveJersey };
 }
 
-function Header({ page, onNavigate, registrationOpen }) {
+function Header({ page, onNavigate }) {
   const [menuOpen, setMenuOpen] = useState(false);
   const headerRef = useRef(null);
   const menuButtonRef = useRef(null);
@@ -143,7 +145,7 @@ function Header({ page, onNavigate, registrationOpen }) {
       </nav>
       <div className="league-header__actions">
         <a className="action action--red" href="/register" onClick={(event) => goTo(event, '/register')}>
-          {registrationOpen === false ? 'Entry details' : 'Register'} <ArrowUpRight size={16} aria-hidden="true" />
+          Register <ArrowUpRight size={16} aria-hidden="true" />
         </a>
         <div className="site-menu-control">
           <button ref={menuButtonRef} className="site-menu-toggle" type="button" aria-label={menuOpen ? 'Close navigation menu' : 'Open navigation menu'} aria-expanded={menuOpen} aria-controls="site-menu-panel" onClick={() => setMenuOpen((open) => !open)}>
@@ -200,22 +202,6 @@ function MatchTicker({ matches = [], onNavigate }) {
     })}</div>
     <button className="match-ticker__all" type="button" onClick={() => onNavigate('/tournaments')}>ALL SCORES <ArrowRight size={14} /></button>
   </section>;
-}
-
-function TournamentCards({ tournaments = [], onNavigate, registrationOpen = true }) {
-  const ground = tournaments.find((t) => t.type === 'ground');
-  const turf = tournaments.find((t) => t.type === 'turf');
-  const cards = [
-    { type: 'ground', number: '01', title: 'OPEN GROUND', subtitle: 'THE CLASSIC FORMAT', desc: ground?.description || 'Full-ground cricket. Big boundaries. Bigger moments. Build your squad and compete for the title.', overs: ground?.overs, teamSize: ground?.teamSize || 'Squad size to be announced', venue: 'Outdoor grounds', style: 'ground' },
-    { type: 'turf', number: '02', title: 'TURF LEAGUE', subtitle: 'THE FAST FORMAT', desc: turf?.description || 'Quick, intense and made for the turf. Short-format cricket where every delivery can change the game.', overs: turf?.overs, teamSize: turf?.teamSize || 'Squad size to be announced', venue: 'Turf arenas', style: 'turf' }
-  ];
-  return <div className="tournament-grid">{cards.map((card) => <article className={`tournament-card tournament-card--${card.style}`} key={card.type}>
-    <div className="tournament-card__top"><span>FORMAT {card.number}</span><span className="status-pill"><i /> REGISTRATION {registrationOpen ? 'OPEN' : 'CLOSED'}</span></div>
-    <div className="format-illustration"><div className="format-circle"><span>{card.overs ? `${card.overs}` : 'TBA'}</span><small>{card.overs ? 'OVERS' : 'FORMAT'}</small></div><div className="format-graphic"><span /><span /><span /></div></div>
-    <span className="eyebrow">{card.subtitle}</span><h3>{card.title}</h3><p>{card.desc}</p>
-    <div className="tournament-facts"><span><Clock3 size={15} /> {card.overs ? `${card.overs} overs` : 'Overs TBA'}</span><span><Users size={15} /> {card.teamSize}</span><span><MapPin size={15} /> {card.venue}</span></div>
-    <button className="text-link" type="button" onClick={() => onNavigate(card.type === 'ground' ? '/ground' : '/turf')}>Explore this format <ArrowRight size={16} /></button>
-  </article>)}</div>;
 }
 
 function MatchCard({ match, onNavigate }) {
@@ -297,7 +283,18 @@ function TeamsDirectory({ data, loading, activeTab = 'teams', onNavigate }) {
   );
   const formats = [{ id: 'overall', label: 'All formats' }, { id: 'ground', label: 'Open Ground' }, { id: 'turf', label: 'Turf' }];
   return <section className="roster-page section-shell" aria-labelledby="roster-title">
-    <header className="roster-page__masthead"><div><span className="eyebrow">THE MPL CLUBHOUSE · {activeTab === 'teams' ? 'TEAM INDEX' : 'PLAYER INDEX'}</span><h1 id="roster-title">{activeTab === 'teams' ? <>Meet the <em>teams.</em></> : <>Meet the <em>players.</em></>}</h1><p>{activeTab === 'teams' ? 'Explore the MPL franchises and their season records.' : 'Browse player cards and open a profile for career figures.'}</p></div><div className="roster-count"><strong>{loading ? '—' : activeTab === 'teams' ? teams.length : players.length}</strong><span>{activeTab === 'teams' ? 'TEAMS' : 'PLAYER RECORDS'}<br />IN THIS VIEW</span></div></header>
+    {activeTab === 'teams' && format !== 'overall'
+      ? <EditionBanner format={format} titleId="roster-title" title={<>{editions[format].format} <em>teams</em></>} />
+      : <header className="roster-page__masthead">
+        <div>
+          <h1 id="roster-title">Meet the <em>{activeTab === 'teams' ? 'teams.' : 'players.'}</em></h1>
+          <p>{activeTab === 'teams' ? 'Explore the MPL franchises and their season records.' : 'Browse player cards and open a profile for career figures.'}</p>
+        </div>
+        <div className="roster-count">
+          <strong>{loading ? '—' : activeTab === 'teams' ? teams.length : players.length}</strong>
+          <span>{activeTab === 'teams' ? 'TEAMS' : 'PLAYER RECORDS'}<br />IN THIS VIEW</span>
+        </div>
+      </header>}
     <nav className="roster-view-tabs" aria-label="Teams and players"><button type="button" aria-current={activeTab === 'teams' ? 'page' : undefined} className={activeTab === 'teams' ? 'is-active' : ''} onClick={() => onNavigate('/teams?format=' + format)}>Teams</button><button type="button" aria-current={activeTab === 'players' ? 'page' : undefined} className={activeTab === 'players' ? 'is-active' : ''} onClick={() => onNavigate('/players?format=' + format)}>Players</button></nav>
     <div className="roster-toolbar">
       <div className="roster-format-tabs" role="group" aria-label="Filter teams and players by format">
@@ -313,7 +310,7 @@ function TeamsDirectory({ data, loading, activeTab = 'teams', onNavigate }) {
     {activeTab === 'players' && <div className="roster-search">
       <input type="search" aria-label="Search players by name" placeholder="Search players by name" value={search} onChange={(event) => setSearch(event.target.value)} />
     </div>}
-    {activeTab === 'teams' ? <section className="roster-teams" aria-labelledby="roster-teams-title"><div className="roster-section-heading"><div><span className="eyebrow">FRANCHISE FILES</span><h2 id="roster-teams-title">Teams</h2></div><span>{teams.length} {teams.length === 1 ? 'TEAM' : 'TEAMS'}</span></div>{loading ? <div className="empty-state">Loading team records…</div> : teams.length ? <TeamCards teams={teams} onNavigate={onNavigate} /> : <p className="empty-state">No teams have been announced for this format.</p>}</section> : <section className="roster-players" aria-labelledby="roster-players-title"><div className="roster-section-heading"><div><span className="eyebrow">SQUAD DIRECTORY</span><h2 id="roster-players-title">Players</h2></div><span aria-live="polite">{players.length} {players.length === 1 ? 'PLAYER' : 'PLAYERS'}</span></div>{loading ? <div className="empty-state">Loading player records…</div> : players.length ? <PlayerCards players={players} teams={teams} onSelect={(player, trigger) => { profileTriggerRef.current = trigger; setSelectedPlayer(player); }} /> : <div className="empty-state">{query ? 'No matching players. Try another name or change the filters.' : 'No players have been announced for this selection.'}</div>}</section>}
+    {activeTab === 'teams' ? <section className="roster-teams" aria-labelledby="roster-teams-title"><div className="roster-section-heading"><div><span className="eyebrow">FRANCHISE FILES</span><h2 id="roster-teams-title">Teams</h2></div><span>{teams.length ? teams.length + ' LISTED' : 'PENDING'}</span></div>{loading ? <div className="empty-state">Loading team records…</div> : teams.length ? <TeamCards teams={teams} onNavigate={onNavigate} /> : <p className="empty-state">No teams have been announced for this format.</p>}</section> : <section className="roster-players" aria-labelledby="roster-players-title"><div className="roster-section-heading"><div><span className="eyebrow">SQUAD DIRECTORY</span><h2 id="roster-players-title">Players</h2></div><span aria-live="polite">{players.length} {players.length === 1 ? 'PLAYER' : 'PLAYERS'}</span></div>{loading ? <div className="empty-state">Loading player records…</div> : players.length ? <PlayerCards players={players} teams={teams} onSelect={(player, trigger) => { profileTriggerRef.current = trigger; setSelectedPlayer(player); }} /> : <div className="empty-state">{query ? 'No matching players. Try another name or change the filters.' : 'No players have been announced for this selection.'}</div>}</section>}
     <PlayerProfile player={selectedPlayer} teams={data.teams} onClose={closePlayerProfile} />
   </section>;
 }
@@ -358,9 +355,11 @@ function LeagueHub({ data, loading, onNavigate, initialFormat = 'turf', lockedFo
     return () => { active = false; };
   }, [format, season]);
 
-  const FormatIcon = format === 'ground' ? MapPin : Activity;
+  const edition = editions[format];
   return <section className={`league-section section-shell format-page format-page--${format}`} id="league">
-    <header className="format-masthead"><div className="format-masthead__mark"><span>FORMAT</span><strong>{format === 'ground' ? '01' : '02'}</strong><FormatIcon size={21} /></div><div className="format-masthead__copy"><span className="eyebrow">{format === 'ground' ? 'OPEN GROUND SERIES' : 'TURF SERIES'} · {season || 'SEASON TO BE ANNOUNCED'}</span><h1>{format === 'ground' ? 'The open ground.' : 'Turf, under lights.'}</h1><p>{format === 'ground' ? 'Longer boundaries, full-size grounds and a season built around the big moments.' : 'Browse turf fixtures, match results and the season table.'}</p></div><div className="format-masthead__numbers"><div><strong>{matches.length}</strong><span>MATCHES</span></div><div><strong>{teams.length}</strong><span>TEAMS</span></div></div></header>
+    {!season || season === edition.season
+      ? <EditionBanner format={format} title={<>{edition.format} <em>tournament</em></>} />
+      : <header className="format-masthead"><h1>{edition.format} · {season}</h1></header>}
     <div className="league-console">
       <div className="league-console__head">
         {!lockedFormat ? <div className="format-switch"><button className={format === 'ground' ? 'is-selected' : ''} onClick={() => { setFormat('ground'); setSeasonOverride(''); }}><span className="switch-icon">OG</span> OPEN GROUND</button><button className={format === 'turf' ? 'is-selected' : ''} onClick={() => { setFormat('turf'); setSeasonOverride(''); }}><span className="switch-icon">TF</span> TURF</button></div> : <div className="format-switch format-switch--locked"><span className="is-selected"><span className="switch-icon">{format === 'ground' ? 'OG' : 'TF'}</span> {format === 'ground' ? 'OPEN GROUND' : 'TURF'}</span></div>}
@@ -443,10 +442,11 @@ function Leaderboards({ teams, tournaments = [] }) {
 
 function Registration({ site, teams }) {
   return <section className="registration-section section-shell" id="register">
-    <div className="registration-top"><div><span className="eyebrow"><i /> YOUR TURN TO PLAY</span><h1>STEP ONTO<br /><em>THE FIELD.</em></h1><p>Open to passionate players. Tell us how you play, choose your format and submit your interest. The MPL team will take it from there.</p><div className="registration-points"><span><CheckMark /> Open to all</span><span><CheckMark /> Ground + Turf</span><span><CheckMark /> Individual entries welcome</span></div></div>
-      <div className="registration-seal"><img src="/assets/mpl-season-2-transparent.png" width="640" height="619" alt="MPL Season 2 crest" /><span>THE LEAGUE<br />CALLS YOU</span></div>
+    <EditionBanner format="ground" title={<>Ground <em>registration</em></>} registration />
+    <div className="registration-main">
+      <h2>Turf registration</h2>
+      {site ? <RegistrationForm open={site.registrationOpen} teams={teams} /> : <p role="status">Waiting for registration details…</p>}
     </div>
-    <div className="registration-main"><div className="registration-form-title"><span className="eyebrow">PLAYER ENTRY</span><h3>REGISTRATION <em>{!site ? 'STATUS' : site.registrationOpen ? 'FORM' : 'CLOSED'}</em></h3><p>{!site ? '' : site.registrationOpen ? 'Fields marked required must be completed.' : 'Entry dates and details will be announced here when registration opens.'}</p></div>{site ? <RegistrationForm open={site.registrationOpen} teams={teams} /> : <p role="status">Waiting for registration details…</p>}</div>
     <div className="contact-row"><div><span className="eyebrow">STAY IN THE LOOP</span><h3>FOLLOW THE <em>LEAGUE.</em></h3></div><div className="social-links">
       {site?.socials?.instagram && <a href={site.socials.instagram} target="_blank" rel="noreferrer"><Instagram size={17} /> Instagram <ArrowUpRight size={14} /></a>}
       {site?.socials?.youtube && <a href={site.socials.youtube} target="_blank" rel="noreferrer"><Youtube size={18} /> YouTube <ArrowUpRight size={14} /></a>}
@@ -455,7 +455,6 @@ function Registration({ site, teams }) {
     </div></div>
   </section>;
 }
-function CheckMark() { return <span className="check-mark">✓</span>; }
 
 function Footer({ site, onNavigate }) {
   const navigate = (event, path) => { if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return; event.preventDefault(); onNavigate(path); };
@@ -510,17 +509,20 @@ export default function App() {
   }, []);
   return <>
     <a className="skip-link" href="#main-content">Skip to content</a>
-    <Header page={page} onNavigate={navigate} registrationOpen={data.site?.registrationOpen} />
+    <Header page={page} onNavigate={navigate} />
     <main id="main-content" className={`site-page site-page--${page}`} tabIndex={-1}>
       {page === 'home' ? <HomePage data={data} matches={matches} loading={loading} onNavigate={navigate} /> : <>
         {matchId && <MatchScorecard key={matchId} matchId={matchId} data={data} onNavigate={navigate} />}
-        {page === 'tournaments' && <section className="tournament-page section-shell"><header className="tournament-page__masthead"><div><span className="eyebrow">THE SEASON GUIDE · TWO FORMATS</span><h1>Choose your <em>ground.</em></h1><p>Pick the kind of cricket you want to play. Each format keeps its own fixtures, records and season table.</p></div><div className="tournament-page__seal"><Trophy size={28} /><strong>01<br /><small>LEAGUE</small></strong><span>·</span><strong>02<br /><small>FORMATS</small></strong></div></header><TournamentCards tournaments={data.tournaments} registrationOpen={data.site?.registrationOpen} onNavigate={navigate} /></section>}
+        {page === 'tournaments' && <section className="tournament-page section-shell">
+          <header className="tournament-page__masthead"><h1>Match <em>centre</em></h1></header>
+          <TournamentCards onNavigate={navigate} />
+        </section>}
         {page === 'ground' && <LeagueHub onNavigate={navigate} data={data} loading={loading} initialFormat="ground" lockedFormat="ground" />}
         {page === 'turf' && <LeagueHub onNavigate={navigate} data={data} loading={loading} initialFormat="turf" lockedFormat="turf" />}
         {(page === 'teams' || page === 'players') && <TeamsDirectory key={location} data={data} loading={loading} activeTab={page} onNavigate={navigate} />}
         {page === 'leaderboards' && <Leaderboards teams={data.teams} tournaments={data.tournaments} />}
         {page === 'sponsors' && <SponsorsPage sponsors={data.sponsors} onUpdate={updateSponsors} />}
-        {page === 'jerseys' && <KitRoom registrationOpen={data.site?.registrationOpen} teams={data.teams} jerseys={data.jerseys} onJerseySaved={saveJersey} onNavigate={navigate} />}
+        {page === 'jerseys' && <KitRoom teams={data.teams} jerseys={data.jerseys} onJerseySaved={saveJersey} onNavigate={navigate} />}
         {page === 'auction' && <AuctionRoom />}
         {page === 'register' && <Registration site={data.site} teams={data.teams} />}
       </>}

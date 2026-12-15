@@ -4,6 +4,8 @@ import SponsorCarousel from './SponsorCarousel';
 import RotatingMPLLogo from './RotatingMPLLogo';
 import MatchGallery from './MatchGallery';
 import TeamCardMark from './TeamCardMark';
+import { GroundFormLink, groundDates } from './TournamentEdition';
+import { editions } from '../../../shared/editions.mjs';
 
 function SeasonHero({ site, onNavigate }) {
   return <section className="season" aria-labelledby="league-name">
@@ -141,7 +143,6 @@ function Records({ players, teams, onNavigate }) {
 }
 
 export default function HomePage({ data, matches, loading, onNavigate }) {
-  const open = data.site?.registrationOpen;
   return <>
     <SeasonHero site={data.site} onNavigate={onNavigate} />
     <div className="pavilion-width league-home">
@@ -156,9 +157,9 @@ export default function HomePage({ data, matches, loading, onNavigate }) {
           <Records players={data.players} teams={data.teams} onNavigate={onNavigate} />
           <section className="player-entry">
             <Trophy size={29} strokeWidth={1.5} aria-hidden="true" />
-            <h2>Player registration</h2>
-            <p>{open ? 'Choose Open Ground or Turf and tell the league how you play.' : open === false ? 'Registration is closed. New dates will appear here when announced.' : 'Registration details are currently unavailable.'}</p>
-            <button className="action action--red" onClick={() => onNavigate('/register')}>{open ? 'Register to play' : 'Entry details'} <ArrowRight size={17} /></button>
+            <h2>Ground registration</h2>
+            <p>{groundDates}<br />{editions.ground.venue}<br />{editions.ground.teamCount} teams · {editions.ground.overs} overs</p>
+            <GroundFormLink />
           </section>
         </div>
         <MatchGallery />

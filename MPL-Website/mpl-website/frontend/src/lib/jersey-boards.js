@@ -4,51 +4,51 @@
 const JERSEY_BOARDS = Object.freeze({
   's1-dbxi': {
     src: '/assets/jersey/teams/db-xi-vasita-22.jpg',
-    caption: 'VASITA · #22'
+    name: 'VASITA', number: '22'
   },
   's1-sitaramxi': {
     src: '/assets/jersey/teams/sitaram-xi-mitra-25.jpg',
-    caption: 'MITRA · #25'
+    name: 'MITRA', number: '25'
   },
   's1-shambhuxi': {
     src: '/assets/jersey/teams/shambhu-xi-bt-16.jpg',
-    caption: 'B.T. · #16'
+    name: 'B.T.', number: '16', darkInk: true
   },
   's1-punjabititans': {
     src: '/assets/jersey/teams/punjabi-titans-jay-1008.jpg',
-    caption: 'JAY · #1008'
+    name: 'JAY', number: '1008'
   },
   's1-chintamanixi': {
     src: '/assets/jersey/teams/chintamani-xi-vb-21.jpg',
-    caption: 'V.B. · #21'
+    name: 'V.B.', number: '21'
   },
   's1-dardaxi': {
     src: '/assets/jersey/teams/darda-xi-icon.jpg',
-    caption: 'DARDA XI'
+    name: '', number: '', darkInk: true
   },
   's1-dariyashahknightriders': {
     src: '/assets/jersey/teams/dariyashah-knight-riders-achal-1.jpg',
-    caption: 'ACHAL · #1'
+    name: 'ACHAL', number: '1', darkInk: true
   },
   's1-theroyalwarriors': {
     src: '/assets/jersey/teams/the-royal-warriors-amit-7.jpg',
-    caption: 'AMIT · #7'
+    name: 'AMIT', number: '7'
   },
   's1-nanyawarriors': {
     src: '/assets/jersey/teams/nanya-warriors-adi-12.jpg',
-    caption: 'ADI · #12'
+    name: 'ADI', number: '12'
   },
   's1-absrhinos': {
     src: '/assets/jersey/teams/abs-rhinos-kamra-23.jpg',
-    caption: 'KAMRA · #23'
+    name: 'KAMRA', number: '23', darkInk: true
   },
   's1-mokshasportsxi': {
     src: '/assets/jersey/teams/moksha-sports-xi-mohan-08.jpg',
-    caption: 'MOHAN · #08'
+    name: 'MOHAN', number: '08'
   },
   's1-akshuxi': {
     src: '/assets/jersey/teams/akshu-xi-sahil-m-10.jpg',
-    caption: 'SAHIL M. · #10'
+    name: 'SAHIL M.', number: '10'
   }
 });
 

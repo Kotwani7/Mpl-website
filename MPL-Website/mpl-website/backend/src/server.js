@@ -9,6 +9,7 @@ import helmet from 'helmet';
 import rateLimit from 'express-rate-limit';
 import { z } from 'zod';
 import { randomUUID, timingSafeEqual } from 'node:crypto';
+import { editions } from '../../shared/editions.mjs';
 import { all, one, run, transaction, initStore, closeStore, getDatabaseStatus } from './store.js';
 
 const backendDir = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -386,9 +387,11 @@ function getLeaderboard({type='',season='',metric='mostRuns',limit=200}) {
 }
 function getTeam(teamId) { return mapTeam(one('SELECT * FROM teams WHERE id=?',[teamId])); }
 function mapTournament(row) {
+  const edition = editions[row.type];
   return { id:row.id,type:row.type,name:row.name,season:row.season,year:row.year,format:row.format,
     description:row.description,overs:row.overs,teamSize:row.team_size,registrationStatus:row.registration_status,
-    startDate:row.start_date,endDate:row.end_date || null };
+    startDate:row.start_date,endDate:row.end_date || null,
+    ...(edition?.id === row.id ? edition : {}) };
 }
 function mapMatch(row, team = getTeam) {
   return {
