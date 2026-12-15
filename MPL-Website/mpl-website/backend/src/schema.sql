@@ -108,6 +108,18 @@ CREATE TABLE IF NOT EXISTS team_jersey_assets (
   PRIMARY KEY (team_id, side)
 );
 
+-- Keep original artwork private, including files from earlier publications.
+-- Public panels remain in team_jersey_assets for existing clients.
+CREATE TABLE IF NOT EXISTS team_jersey_sources (
+  id INTEGER PRIMARY KEY,
+  team_id TEXT NOT NULL REFERENCES teams(id) ON DELETE CASCADE,
+  part TEXT NOT NULL CHECK (part IN ('board','front','back','left','right')),
+  original_name TEXT NOT NULL,
+  mime_type TEXT NOT NULL CHECK (mime_type IN ('image/png','image/jpeg','image/webp')),
+  content BLOB NOT NULL,
+  uploaded_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+
 CREATE INDEX IF NOT EXISTS idx_players_name ON players(name COLLATE NOCASE);
 CREATE INDEX IF NOT EXISTS idx_players_primary_team ON players(primary_team_id);
 CREATE INDEX IF NOT EXISTS idx_players_type ON players(type);

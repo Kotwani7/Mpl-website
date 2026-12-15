@@ -1,4 +1,4 @@
-import { useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { ArrowRight, ArrowUpRight, CalendarDays, ChevronLeft, ChevronRight, Trophy } from 'lucide-react';
 import SponsorCarousel from './SponsorCarousel';
 import RotatingMPLLogo from './RotatingMPLLogo';
@@ -65,8 +65,26 @@ function MatchHighlight({ matches, onNavigate }) {
   </button>;
 }
 
-function TeamRail({ teams, onNavigate }) {
+function TeamRail({ format, teams, onNavigate }) {
+  const label = format === 'ground' ? 'Ground' : 'Turf';
+  const heading = format + '-teams';
   const rail = useRef(null);
+  const [overflow, setOverflow] = useState(false);
+  useEffect(() => {
+    const row = rail.current;
+    if (!row) return;
+    const resize = new ResizeObserver(() => setOverflow(row.scrollWidth > row.clientWidth + 1));
+    resize.observe(row);
+    return () => resize.disconnect();
+  }, [teams.length]);
+  function moveFocus(event) {
+    const cards = rail.current.children;
+    const index = Array.prototype.indexOf.call(cards, event.target);
+    const target = { ArrowLeft: index - 1, ArrowRight: index + 1, Home: 0, End: cards.length - 1 }[event.key];
+    if (target === undefined) return;
+    event.preventDefault();
+    cards[(target + cards.length) % cards.length].focus();
+  }
   const scroll = (direction) => {
     const row = rail.current;
     const step = row.children[1]?.offsetLeft - row.children[0]?.offsetLeft || row.clientWidth;
@@ -75,22 +93,21 @@ function TeamRail({ teams, onNavigate }) {
     else if (direction < 0 && row.scrollLeft <= 1) row.scrollTo({ left: row.scrollWidth });
     else row.scrollBy({ left: direction * step * Math.max(1, Math.floor(row.clientWidth / step)) });
   };
-  return <section className="franchises" aria-labelledby="franchise-heading">
+  return <section className="franchises" aria-labelledby={heading}>
     <header className="pavilion-heading">
-      <h2 id="franchise-heading">{teams.length && teams.every((team) => team.type === 'turf') ? 'Turf teams' : 'Teams'}</h2>
-      <button className="route-link" onClick={() => onNavigate('/teams')}>All teams <ArrowUpRight size={16} /></button>
-      {teams.length > 1 && <div className="franchises__arrows">
-        <button onClick={() => scroll(-1)} aria-label="Previous teams"><ChevronLeft size={19} /></button>
-        <button onClick={() => scroll(1)} aria-label="Next teams"><ChevronRight size={19} /></button>
+      <h2 id={heading}>{label} teams</h2>
+      <button className="route-link" onClick={() => onNavigate('/teams?format=' + format)}>All teams <ArrowUpRight size={16} /></button>
+      {teams.length > 1 && overflow && <div className="franchises__arrows">
+        <button onClick={() => scroll(-1)} aria-label={'Previous ' + label + ' teams'}><ChevronLeft size={19} /></button>
+        <button onClick={() => scroll(1)} aria-label={'Next ' + label + ' teams'}><ChevronRight size={19} /></button>
       </div>}
     </header>
-    <div className="franchises__rail" ref={rail}>
+    {teams.length ? <div className="franchises__rail" ref={rail} onKeyDown={moveFocus}>
       {teams.map((team) => <button key={team.id} className="franchise" aria-label={'View ' + team.name + ' squad'} onClick={() => onNavigate('/players?team=' + encodeURIComponent(team.id))}>
         <span className="franchise__crest"><TeamCardMark team={team} /></span>
         <span>{team.name}</span>
       </button>)}
-    </div>
-    {!teams.length && <p>Team announcements will appear here.</p>}
+    </div> : <p className="franchises__empty">{label} teams to be announced.</p>}
   </section>;
 }
 
@@ -133,7 +150,8 @@ export default function HomePage({ data, matches, loading, onNavigate }) {
         <MatchHighlight matches={matches} onNavigate={onNavigate} />
       </div>
       {loading ? <p className="league-home__loading" role="status">Loading squads and results…</p> : <>
-        <TeamRail teams={data.teams} onNavigate={onNavigate} />
+        {['turf', 'ground'].map(format => <TeamRail key={format} format={format} onNavigate={onNavigate}
+          teams={data.teams.filter(team => team.type === format || team.type === 'both')} />)}
         <div className="league-home__lower">
           <Records players={data.players} teams={data.teams} onNavigate={onNavigate} />
           <section className="player-entry">

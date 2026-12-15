@@ -28,7 +28,7 @@ Keep the palette and shared layout in `frontend/src/pavilion.css`. The entry sty
 - Use `--lift` for raised actions and crest holders, `--well` for recessed controls and `--soft` for grouped content. Keep light on the upper left. Borders and visible focus outlines keep the controls legible without shadows.
 - Keep display type in the Baskerville or Georgia family and use a system sans serif with tabular numerals for scores and controls. The interface makes no remote font request.
 - Respect reduced motion. Sponsors advance every four seconds and support pause, arrow keys and swipes. Only visible partners with artwork appear. Without them, the band keeps its height and announces that partners are pending.
-- Keep the 3D viewer behind the explicit preview button. Check its front, back and side controls on both screen sizes.
+- Keep the 3D viewer behind the explicit preview button. Check the front, back, left and right controls on both screen sizes. Each tournament format has an independent team row and a filtered directory link. Teams with both formats appear in both rows.
 
 ## Match days
 

@@ -1,9 +1,10 @@
 import { useEffect, useMemo, useState } from 'react';
 import {
-  Activity, Award, CheckCircle2, CircleDollarSign, Clock3, Coins, Gavel,
+  Activity, CheckCircle2, Clock3, Coins, Gavel,
   LockKeyhole, RefreshCw, Search, Settings2, ShieldCheck, ShoppingBag,
   UserRound, Users, XCircle
 } from 'lucide-react';
+import TeamCardMark from './TeamCardMark';
 import SectionHeading from './SectionHeading';
 import { api } from '../lib/api';
 
@@ -186,7 +187,7 @@ export default function AuctionRoom() {
             {summary?.teams.map((team) => {
               const spentPercent=team.purseTotal ? Math.min(100,team.pointsSpent/team.purseTotal*100) : 0;
               return <article className={`auction-wallet ${selectedTeamId===team.teamId?'is-selected':''}`} key={team.teamId} onClick={() => setSelectedTeamId(team.teamId)} role="button" tabIndex={0} onKeyDown={(e)=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();setSelectedTeamId(team.teamId);}}}>
-                <div className="auction-wallet__top"><i style={{background:team.color}} /><strong>{team.name}</strong><b>{number(team.purseRemaining)} <small>PTS</small></b></div>
+                <div className="auction-wallet__top"><TeamCardMark team={team} /><strong>{team.name}</strong><b>{number(team.purseRemaining)} <small>PTS</small></b></div>
                 <div className="auction-wallet__bar"><span style={{width:`${spentPercent}%`}} /></div>
                 <div className="auction-wallet__meta"><span>{team.playersSold} PLAYERS BOUGHT</span><span>{number(team.pointsSpent)} / {number(team.purseTotal)} SPENT</span></div>
               </article>;

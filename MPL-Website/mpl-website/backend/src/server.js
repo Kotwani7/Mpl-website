@@ -28,7 +28,6 @@ app.use(helmet({
   contentSecurityPolicy: { directives: { imgSrc: ["'self'", 'data:', 'blob:', 'https:'] } }
 }));
 app.use(cors({ origin: (origin, callback) => { if (!origin || allowedOrigins.has(origin)) return callback(null, true); return callback(new Error(`Origin ${origin} is not allowed by MPL API CORS settings.`)); }, methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE'] }));
-app.use(express.json({ limit: '12mb' }));
 // Even direct navigation to an uploaded SVG must not run scripts in the site's origin.
 app.use('/uploads/sponsors', (_req, res, next) => {
   res.set('Content-Security-Policy', "sandbox; default-src 'none'; style-src 'unsafe-inline'; img-src data:");
@@ -36,6 +35,9 @@ app.use('/uploads/sponsors', (_req, res, next) => {
 });
 app.use('/uploads', express.static(uploadsDir, { maxAge: '1d', immutable: true }));
 app.use('/api', rateLimit({ windowMs: 15 * 60 * 1000, limit: 500, standardHeaders: 'draft-7', legacyHeaders: false }));
+// Authenticate before buffering up to five original images and two rendered panels.
+app.post('/api/admin/teams/:id/jersey', adminOnly, express.json({ limit: '38mb' }), publishJersey);
+app.use(express.json({ limit: '12mb' }));
 
 const registrationSchema = z.object({
   fullName: z.string().trim().min(2).max(80),
@@ -103,7 +105,11 @@ const jerseySideSchema = z.object({
 });
 const jerseyUploadSchema = z.object({
   front: jerseySideSchema.optional(),
-  back: jerseySideSchema.optional()
+  back: jerseySideSchema.optional(),
+  originals: z.object({
+    board: jerseySideSchema.optional(), front: jerseySideSchema.optional(), back: jerseySideSchema.optional(),
+    left: jerseySideSchema.optional(), right: jerseySideSchema.optional()
+  }).strict().optional()
 }).refine((value) => value.front || value.back, { message: 'Upload at least one jersey side.' });
 const teamSchema = z.object({
   name: z.string().trim().min(2).max(90),
@@ -479,16 +485,16 @@ function findOrCreatePlayer({ fullName, tournamentType, role = 'Player', age = n
 }
 
 function verifyImageSignature(buffer, mimeType) {
-  if (mimeType === 'image/png') return buffer.length > 8 && buffer.subarray(0, 8).equals(Buffer.from([137,80,78,71,13,10,26,10]));
-  if (mimeType === 'image/jpeg') return buffer.length > 3 && buffer[0] === 0xff && buffer[1] === 0xd8 && buffer[2] === 0xff;
-  if (mimeType === 'image/webp') return buffer.length > 12 && buffer.toString('ascii', 0, 4) === 'RIFF' && buffer.toString('ascii', 8, 12) === 'WEBP';
+  if (mimeType === 'image/png') return buffer.length > 40 && buffer.subarray(0, 8).equals(Buffer.from([137,80,78,71,13,10,26,10]))
+    && buffer.toString('ascii', 12, 16) === 'IHDR' && buffer.toString('ascii', buffer.length - 8, buffer.length - 4) === 'IEND';
+  if (mimeType === 'image/jpeg') return buffer.length > 12 && buffer.readUInt16BE(0) === 0xffd8
+    && buffer[2] === 0xff && buffer.includes(Buffer.from([0xff, 0xda])) && buffer.lastIndexOf(Buffer.from([0xff, 0xd9])) > 3;
+  if (mimeType === 'image/webp') return buffer.length > 20 && buffer.toString('ascii', 0, 4) === 'RIFF'
+    && buffer.toString('ascii', 8, 15) === 'WEBPVP8' && buffer.readUInt32LE(4) + 8 === buffer.length;
   return false;
 }
 function jerseyExtension(mimeType) {
   return mimeType === 'image/png' ? 'png' : mimeType === 'image/webp' ? 'webp' : 'jpg';
-}
-function mapJersey(row) {
-  return row ? { teamId: row.team_id, imageUrl: row.image_url, originalName: row.original_name, mimeType: row.mime_type, uploadedAt: row.uploaded_at } : null;
 }
 
 app.get('/api/health', (_req, res, next) => {
@@ -771,7 +777,7 @@ app.patch('/api/admin/teams/:id', adminOnly, (req,res) => {
   }
   res.json(getTeam(req.params.id));
 });
-app.post('/api/admin/teams/:id/jersey', adminOnly, (req,res,next) => {
+function publishJersey(req, res, next) {
   const savedPaths=[];
   try {
     const team=getTeam(req.params.id);
@@ -779,16 +785,18 @@ app.post('/api/admin/teams/:id/jersey', adminOnly, (req,res,next) => {
     const payload=req.body?.front || req.body?.back ? req.body : {front:req.body};
     const parsed=jerseyUploadSchema.safeParse(payload);
     if(!parsed.success)return res.status(400).json({error:'Choose a PNG, JPG or WebP image under 4 MB for at least one jersey side.'});
-    const preparedAssets=[];
-    for(const side of ['front','back']){
-      const input=parsed.data[side];
-      if(!input)continue;
+    const {originals, ...panels} = parsed.data;
+    const preparedAssets=[], sources=[];
+    const inputs = [...Object.entries(panels), ...Object.entries(originals || {})];
+    for(const [side,input] of inputs){
       const match=input.dataUrl.match(/^data:(image\/(?:png|jpeg|webp));base64,([A-Za-z0-9+/=]+)$/);
       if(!match || match[1]!==input.mimeType)return res.status(400).json({error:`The ${side} image does not match its declared file type.`});
       const buffer=Buffer.from(match[2],'base64');
       if(buffer.length>4*1024*1024)return res.status(413).json({error:`The ${side} jersey image must be 4 MB or smaller.`});
       if(!verifyImageSignature(buffer,input.mimeType))return res.status(400).json({error:`The ${side} file is not a valid PNG, JPG or WebP image.`});
-      preparedAssets.push({side,buffer,originalName:input.fileName.replace(/[\\/]/g,'_'),mimeType:input.mimeType});
+      const asset = {side,buffer,originalName:input.fileName.replace(/[\\/]/g,'_'),mimeType:input.mimeType};
+      if (panels[side] === input) preparedAssets.push(asset);
+      else sources.push(asset);
     }
     const newAssets=[];
     try {
@@ -803,9 +811,12 @@ app.post('/api/admin/teams/:id/jersey', adminOnly, (req,res,next) => {
       for(const file of savedPaths)try { fs.unlinkSync(file); } catch { /* best effort cleanup */ }
       throw error;
     }
-    const previous=all('SELECT side,file_name FROM team_jersey_assets WHERE team_id=?',[team.id]);
     try {
       transaction(()=>{
+        for(const source of sources.length ? sources : preparedAssets) {
+          run('INSERT INTO team_jersey_sources (team_id,part,original_name,mime_type,content) VALUES (?,?,?,?,?)',
+            [team.id,source.side,source.originalName,source.mimeType,source.buffer]);
+        }
         for(const asset of newAssets)run(`INSERT INTO team_jersey_assets
           (team_id,side,image_url,file_name,original_name,mime_type,uploaded_at)
           VALUES (?,?,?,?,?,?,CURRENT_TIMESTAMP)
@@ -817,14 +828,10 @@ app.post('/api/admin/teams/:id/jersey', adminOnly, (req,res,next) => {
       for(const file of savedPaths)try { fs.unlinkSync(file); } catch { /* best effort cleanup */ }
       throw error;
     }
-    const replaced=new Set(newAssets.map((asset)=>asset.side));
-    for(const old of previous.filter((asset)=>replaced.has(asset.side))){
-      const oldPath=path.join(jerseyUploadsDir,path.basename(old.file_name));
-      if(!savedPaths.includes(oldPath) && fs.existsSync(oldPath))try { fs.unlinkSync(oldPath); } catch { /* old upload cleanup best effort */ }
-    }
     res.status(201).json({message:'Team jersey artwork saved.',jersey:getJerseys(team.id)[0]});
   } catch(error) { next(error); }
-});
+}
+
 app.post('/api/admin/sponsors/artwork', adminOnly, (req, res) => {
   const upload = /^data:image\/(png|jpeg|webp|svg\+xml);base64,([A-Za-z0-9+/=]+)$/.exec(req.body?.dataUrl);
   if (!upload) return res.status(400).json({ error: 'Choose a PNG, JPEG, WebP or SVG image.' });

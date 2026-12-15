@@ -184,9 +184,13 @@ If the website shows disconnected, check that the backend terminal prints `SQLit
 
 ## 3D team jerseys
 
-Open **3D Jerseys** on the website and select a team. The Three.js / React Three Fiber viewer builds a shaped shirt model with torso panels, sleeves, collar, cuffs and hem. Drag to rotate, zoom, or choose the front and back views. For DB XI, the source design in `frontend/public/assets/jersey/` supplies the front and back textures. Other teams display a clearly marked artwork-needed preview until their real design is uploaded.
+Open **3D Jerseys** and choose a team to see its original artwork. All 12 Season 1 teams have front-and-back design boards in `frontend/public/assets/jersey/teams/`, matched by team ID in `frontend/src/lib/jersey-boards.js`. A saved upload overrides only its corresponding side. Teams without any artwork use the blank model.
 
-An organiser can enter the admin key and upload separate front and back PNG, JPG or WebP artwork (up to 4 MB per side). Both textures and their file references are persisted in SQLite and `backend/uploads/jerseys/`. Replacing either side updates that team's existing artwork record for that side. Use straight-on, centered artwork so the print maps cleanly to the model.
+Choose **Load 3D preview** to rotate and zoom. The downloadable blank GLB uses separate Front and Back materials. The SVG guides in **Preview or upload artwork** follow the same UV coordinates. Export finished artwork as PNG, JPG or WebP at the original aspect ratio. Run `node frontend/scripts/export-jersey.mjs` after editing the garment geometry to regenerate the downloads.
+
+Preview a combined board, separate panels, or individual sleeves without signing in. The editor recognises the league’s 16:9 layout. Other boards start with a left/right split. Adjust the crop for each part, then scale, move or rotate it. Sleeve files apply to the same physical arm on both sides. Files must be PNG, JPG or WebP, up to 4 MB and 24 megapixels each.
+
+Publishing requires the organiser key. The API saves the rendered WebP panels under `backend/uploads/jerseys/` and links them through `team_jersey_assets`. The additive `team_jersey_sources` table stores the private original files as BLOBs. Back up both SQLite and the uploads directory. The free Render configuration uses temporary storage for both. Keep registration closed and publishing disabled until durable storage is available for live use.
 
 ## REST API
 

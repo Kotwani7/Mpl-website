@@ -1,7 +1,6 @@
 // These files are full front-and-back design boards, shown alongside the 3D kit.
 // Player-only labels were matched to the existing roster: JAY/Jayy Somai, KAMRA/Sachin Kamra,
 // and SAHIL M./Sahil Multani. The black VASITA #22 board matches the existing DB XI preview.
-// No reference board was supplied for Dariyashah Knight Riders.
 const JERSEY_BOARDS = Object.freeze({
   's1-dbxi': {
     src: '/assets/jersey/teams/db-xi-vasita-22.jpg',
@@ -26,6 +25,10 @@ const JERSEY_BOARDS = Object.freeze({
   's1-dardaxi': {
     src: '/assets/jersey/teams/darda-xi-icon.jpg',
     caption: 'DARDA XI'
+  },
+  's1-dariyashahknightriders': {
+    src: '/assets/jersey/teams/dariyashah-knight-riders-achal-1.jpg',
+    caption: 'ACHAL · #1'
   },
   's1-theroyalwarriors': {
     src: '/assets/jersey/teams/the-royal-warriors-amit-7.jpg',
