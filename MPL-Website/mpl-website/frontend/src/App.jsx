@@ -82,14 +82,13 @@ function useLeagueData() {
     return () => { alive = false; if (timer) window.clearTimeout(timer); };
   }, [retryCount]);
 
-  const saveJersey = (jersey) => setData((current) => ({ ...current, jerseys: [...current.jerseys.filter((item) => item.teamId !== jersey.teamId), jersey] }));
   const updateSponsors = (sponsors) => setData((current) => ({ ...current, sponsors }));
-  return { data, error, loading, updateSponsors, retry: () => setRetryCount((value) => value + 1), saveJersey };
+  return { data, error, loading, updateSponsors, retry: () => setRetryCount((value) => value + 1) };
 }
 
 function Header({ page, onNavigate }) {
   const [menuOpen, setMenuOpen] = useState(false);
-  const headerRef = useRef(null);
+  const menuRef = useRef(null);
   const menuButtonRef = useRef(null);
   const menuPanelRef = useRef(null);
   const firstMenuLinkRef = useRef(null);
@@ -98,9 +97,10 @@ function Header({ page, onNavigate }) {
   }, [page]);
   useEffect(() => {
     if (!menuOpen) return undefined;
-    firstMenuLinkRef.current?.focus();
+    // WebKit can blur a link with no relatedTarget before a tap becomes
+    // a click. Only dismiss when focus or a pointer actually moves outside.
     const closeOutside = (event) => {
-      if (!headerRef.current?.contains(event.target)) setMenuOpen(false);
+      if (!menuRef.current?.contains(event.target)) setMenuOpen(false);
     };
     const closeOnEscape = (event) => {
       if (event.key !== 'Escape') return;
@@ -108,9 +108,11 @@ function Header({ page, onNavigate }) {
       menuButtonRef.current?.focus();
     };
     document.addEventListener('pointerdown', closeOutside);
+    document.addEventListener('focusin', closeOutside);
     document.addEventListener('keydown', closeOnEscape);
     return () => {
       document.removeEventListener('pointerdown', closeOutside);
+      document.removeEventListener('focusin', closeOutside);
       document.removeEventListener('keydown', closeOnEscape);
     };
   }, [menuOpen]);
@@ -134,9 +136,7 @@ function Header({ page, onNavigate }) {
   const menuItems = navItems.filter((item) => item.id !== 'register');
   const isCurrent = (id) => id === page || (id === 'tournaments' && ['ground', 'turf', 'scorecard'].includes(page));
   return <header className="league-header">
-    <div className="league-header__inner pavilion-width" ref={headerRef} onBlur={(event) => {
-      if (!event.currentTarget.contains(event.relatedTarget)) setMenuOpen(false);
-    }}>
+    <div className="league-header__inner pavilion-width">
       <a className="league-wordmark" href="/" onClick={(event) => goTo(event, '/')} aria-label="MPL home">
         <img src="/assets/mpl-nav.webp" width="51" height="51" alt="" /> MPL
       </a>
@@ -147,8 +147,12 @@ function Header({ page, onNavigate }) {
         <a className="action action--red" href="/register" onClick={(event) => goTo(event, '/register')}>
           Register <ArrowUpRight size={16} aria-hidden="true" />
         </a>
-        <div className="site-menu-control">
-          <button ref={menuButtonRef} className="site-menu-toggle" type="button" aria-label={menuOpen ? 'Close navigation menu' : 'Open navigation menu'} aria-expanded={menuOpen} aria-controls="site-menu-panel" onClick={() => setMenuOpen((open) => !open)}>
+        <div className="site-menu-control" ref={menuRef}>
+          <button ref={menuButtonRef} className="site-menu-toggle" type="button" aria-label={menuOpen ? 'Close navigation menu' : 'Open navigation menu'}
+            aria-expanded={menuOpen} aria-controls="site-menu-panel" onClick={event => {
+              setMenuOpen(!menuOpen);
+              if (!menuOpen && event.detail === 0) requestAnimationFrame(() => firstMenuLinkRef.current?.focus());
+            }}>
             {menuOpen ? <X size={20} aria-hidden="true" /> : <Menu size={20} aria-hidden="true" />}
           </button>
           <nav id="site-menu-panel" ref={menuPanelRef} className="site-menu-panel" aria-label="MPL destinations" hidden={!menuOpen} onKeyDown={moveMenuFocus}>
@@ -477,7 +481,7 @@ function Footer({ site, onNavigate }) {
 }
 
 export default function App() {
-  const { data, error, loading, retry, saveJersey, updateSponsors } = useLeagueData();
+  const { data, error, loading, retry, updateSponsors } = useLeagueData();
   const [location, setLocation] = useState(() => window.location.pathname + window.location.search);
   const page = pageFromPath(location.split('?')[0]);
   const matchId = page === 'scorecard' ? location.split('?')[0].split('/')[2] : null;
@@ -522,11 +526,11 @@ export default function App() {
         {(page === 'teams' || page === 'players') && <TeamsDirectory key={location} data={data} loading={loading} activeTab={page} onNavigate={navigate} />}
         {page === 'leaderboards' && <Leaderboards teams={data.teams} tournaments={data.tournaments} />}
         {page === 'sponsors' && <SponsorsPage sponsors={data.sponsors} onUpdate={updateSponsors} />}
-        {page === 'jerseys' && <KitRoom teams={data.teams} jerseys={data.jerseys} onJerseySaved={saveJersey} onNavigate={navigate} />}
+        {page === 'jerseys' && <KitRoom teams={data.teams} jerseys={data.jerseys} loading={loading} />}
         {page === 'auction' && <AuctionRoom />}
         {page === 'register' && <Registration site={data.site} teams={data.teams} />}
       </>}
-      {page !== 'sponsors' && page !== 'leaderboards' && <MatchTicker matches={data.matches} onNavigate={navigate} />}
+      {!['sponsors', 'leaderboards', 'jerseys'].includes(page) && <MatchTicker matches={data.matches} onNavigate={navigate} />}
       <Footer site={data.site} onNavigate={navigate} />
     </main>
     {error && <div className="api-notice" role="alert"><span className="api-notice__dot" /><span>Live league information is temporarily unavailable.</span><button type="button" onClick={retry}>Try again</button></div>}

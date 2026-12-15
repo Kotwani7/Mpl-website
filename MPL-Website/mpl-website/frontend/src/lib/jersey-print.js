@@ -31,11 +31,10 @@ function lettering(ctx, value, y, maxWidth, height, darkInk) {
   ctx.restore();
 }
 
-export function drawBackPrint(ctx, { name, number, icon, original }) {
+export function drawBackPrint(ctx, { name, number, original }) {
   ctx.save();
   ctx.scale(ctx.canvas.width / panel.width, ctx.canvas.height / panel.height);
   // Never erase an unknown uploaded design or a blank area on Darda XI.
-  if (original && !icon) clearLettering(ctx, 182, 154, 49);
   if (original?.number && number) clearLettering(ctx, 239, original.number.length > 2 ? 166 : 116, 122);
   if (original?.name && name) {
     // Follow the curved boundary with the dark lower panel at both corners.

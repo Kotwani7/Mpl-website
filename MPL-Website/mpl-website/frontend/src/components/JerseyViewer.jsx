@@ -13,7 +13,7 @@ const views = { front: 0, back: Math.PI, left: Math.PI / 2, right: -Math.PI / 2 
 const fabric = '#deded9';
 
 // Some browsers expose WebGL2RenderingContext even when no GPU context can
-// be created. Probe on demand, then release the small test context.
+// be created. Probe when the tab opens, then release the small test context.
 function supportsPreview() {
   try {
     const context = document.createElement('canvas').getContext('webgl2');
@@ -52,7 +52,7 @@ function usePanel(url, board, side, print) {
     return map;
   }, [image, url, side, print]);
   useEffect(() => () => texture?.dispose(), [texture]);
-  return { texture, loading: src && source?.src !== src, failed: src && source?.src === src && source.error };
+  return { texture, failed: src && source?.src === src && source.error };
 }
 
 // A shared height map adds fine knitted ribs and stitched hems without
@@ -84,14 +84,15 @@ function Shirt({ front, back }) {
   const geometry = useMemo(createJerseyGeometry, []);
   const weave = useMemo(fabricRelief, []);
   useEffect(() => () => { geometry.dispose(); weave.dispose(); }, [geometry, weave]);
+  if (!front || !back) return null;
   return <>
     <mesh geometry={geometry}>
-      {[front, back].map((map, i) => <meshStandardMaterial key={i + (map ? 'printed' : 'plain')}
-        attach={'material-' + i} map={map} color={map ? '#ffffff' : fabric}
+      {[front, back].map((map, i) => <meshStandardMaterial key={i}
+        attach={'material-' + i} map={map}
         vertexColors bumpMap={weave} bumpScale={.0015} roughness={.91} metalness={0} />)}
     </mesh>
     <mesh geometry={geometry}>
-      <meshStandardMaterial side={THREE.BackSide} color={front || back ? '#252528' : '#94938e'} roughness={1} />
+      <meshStandardMaterial side={THREE.BackSide} color="#252528" roughness={1} />
     </mesh>
   </>;
 }
@@ -170,20 +171,19 @@ class PreviewBoundary extends Component {
   render() { return this.state.failed ? this.props.fallback : this.props.children; }
 }
 
-function FlatPreview({ board, front, back, team, printed, label }) {
-  const canvas = useRef(null);
-  useEffect(() => {
-    if (printed) canvas.current.getContext('2d').drawImage(printed, 0, 0);
-  }, [printed]);
-  return <div className="jersey-flat">
-    {printed ? <canvas ref={canvas} width={printed.width} height={printed.height} role="img" aria-label={label} />
-      : front || back ? <div>{[front, back].map((src, i) => src && <img key={i} src={src} alt={i ? 'Back design' : 'Front design'} />)}</div>
-      : <img src={board || '/assets/jersey/mpl-panel-guide.svg'} alt={board ? team.name + ' jersey artwork' : 'Blank jersey template'} />}
-    <p>3D is unavailable on this device. Showing the flat artwork.</p>
+export default function JerseyViewer(props) {
+  const [attempt, setAttempt] = useState(0);
+  const retry = () => setAttempt(n => n + 1);
+  const fallback = <div className="kit-message" role="alert">
+    <span>3D is unavailable. Try a browser with WebGL enabled.</span>
+    <button className="action" type="button" onClick={retry}>Try again</button>
   </div>;
+  return <PreviewBoundary key={attempt} fallback={fallback}>
+    <Viewer {...props} fallback={fallback} onRetry={retry} />
+  </PreviewBoundary>;
 }
 
-export default function JerseyViewer({ team, jersey, draft, blank, playerName, playerNumber, showIcon, backRequest }) {
+function Viewer({ team, jersey, playerName, playerNumber, backRequest, fallback, onRetry }) {
   const [view, setView] = useState(backRequest ? 'back' : 'front');
   const [revision, setRevision] = useState(0);
   const [aligned, setAligned] = useState(true);
@@ -200,18 +200,16 @@ export default function JerseyViewer({ team, jersey, draft, blank, playerName, p
   useEffect(() => {
     document.fonts.load('700 120px Teko').then(() => setFontReady(true)).catch(() => {});
   }, []);
-  const design = !blank && getJerseyBoard(team);
+  const design = getJerseyBoard(team);
   const board = design?.src;
-  const frontUrl = !blank && (draft.front?.dataUrl || jersey?.frontImageUrl);
-  const backUrl = !blank && (draft.back?.dataUrl || jersey?.backImageUrl);
-  const original = !backUrl && design;
+  const original = !jersey?.backImageUrl && design;
   const print = useMemo(() => {
     const name = playerName.trim().toUpperCase();
-    if (blank || (!name && !playerNumber && (showIcon || !original))) return null;
-    return { name, number: playerNumber, icon: showIcon, original };
-  }, [playerName, playerNumber, showIcon, original, blank, fontReady]);
-  const front = usePanel(!unavailable && frontUrl, !unavailable && board, 'front');
-  const back = usePanel(backUrl, board, 'back', print);
+    if (!name && !playerNumber) return null;
+    return { name, number: playerNumber, original };
+  }, [playerName, playerNumber, original, fontReady]);
+  const front = usePanel(!unavailable && jersey?.frontImageUrl, !unavailable && board, 'front');
+  const back = usePanel(!unavailable && jersey?.backImageUrl, !unavailable && board, 'back', print);
   const choose = (side) => {
     setRotating(false);
     setView(side);
@@ -220,45 +218,42 @@ export default function JerseyViewer({ team, jersey, draft, blank, playerName, p
   useEffect(() => {
     if (backRequest && (view !== 'back' || !aligned || rotating)) choose('back');
   }, [backRequest]);
-  const printLabel = ['Personalised back', print?.name || original?.name, print?.number || original?.number].filter(Boolean).join(' · ');
-  const fallback = <FlatPreview team={team} front={frontUrl} back={backUrl} board={board}
-    printed={print && back.texture?.image} label={printLabel} />;
-  let status = board ? 'Team artwork' : 'Blank template';
-  if (frontUrl || backUrl) status = draft.front || draft.back ? 'Unsaved preview' : 'Saved artwork';
-  if (!board && Boolean(frontUrl) !== Boolean(backUrl)) status += frontUrl ? ' · Blank back' : ' · Blank front';
-  if (print && back.texture) status = printLabel;
-  if (front.loading || back.loading) status = 'Loading artwork…';
-  if (front.failed || back.failed) status = 'Could not load the ' + (front.failed ? 'front' : 'back') + ' artwork.';
   if (unavailable) return fallback;
-  return <PreviewBoundary fallback={fallback}>
-    <div className="jersey-stage" ref={stage}>
-      <Canvas frameloop="demand" dpr={[1, 2]} camera={{ position: [0, .33, 5.3], fov: 34 }}
-        gl={{ antialias: true, alpha: true, powerPreference: 'low-power' }}
-        onCreated={({ gl }) => gl.domElement.addEventListener('webglcontextlost', () => setUnavailable(true), { once: true })}>
-        <hemisphereLight args={['#ffffff', '#858493', 1.16]} />
-        <directionalLight position={[-3.5, 5, 4]} intensity={2.15} />
-        <directionalLight position={[3, 2.5, -4]} intensity={2.2} />
-        <directionalLight position={[5, 1, 2]} intensity={.75} />
-        <Shirt front={front.texture} back={back.texture} />
-        <CameraRig view={view} revision={revision} rotating={rotating} setRotating={setRotating} setAligned={setAligned} />
-      </Canvas>
-      <div className="jersey-stage__tools">
-        <button type="button" aria-label={rotating ? 'Pause rotation' : 'Rotate automatically'}
-          aria-pressed={rotating} onClick={() => { setAligned(false); setRotating(!rotating); }}>
-          {rotating ? <Pause size={18} /> : <RotateCw size={18} />}
-        </button>
-        <span>Drag to rotate · Pinch or scroll to zoom</span>
-        {document.fullscreenEnabled && <button type="button" aria-label={expanded ? 'Exit fullscreen' : 'Enter fullscreen'}
-          onClick={() => (expanded ? document.exitFullscreen() : stage.current.parentElement.requestFullscreen()).catch(() => setExpanded(false))}>
-          {expanded ? <Minimize size={18} /> : <Maximize size={18} />}
-        </button>}
-      </div>
-      <div className="jersey-stage__views" role="group" aria-label="Jersey camera controls">
-        {Object.keys(views).map((side) => <button type="button" key={side} className={aligned && view === side ? 'is-active' : ''}
-          aria-pressed={aligned && view === side} onClick={() => choose(side)}>{side.toUpperCase()}</button>)}
-        <button type="button" onClick={() => choose('front')}>RESET</button>
-      </div>
-      <span className="jersey-stage__uploaded" role="status">{status}</span>
+  if (front.failed || back.failed) return <div className="kit-message" role="alert">
+    <span>Could not load the {team.name} jersey.</span>
+    <button type="button" className="action" onClick={onRetry}>Try again</button>
+  </div>;
+  const ready = front.texture && back.texture;
+  const label = [team.name, print?.name || original?.name, print?.number || original?.number].filter(Boolean).join(' · ');
+  return <div className="jersey-stage" ref={stage} aria-busy={!ready}>
+    <Canvas frameloop="demand" dpr={[1, 2]} camera={{ position: [0, .33, 5.3], fov: 34 }}
+      gl={{ antialias: true, alpha: true, powerPreference: 'low-power' }}
+      onCreated={({ gl }) => gl.domElement.addEventListener('webglcontextlost', () => setUnavailable(true), { once: true })}>
+      <hemisphereLight args={['#ffffff', '#858493', 1.16]} />
+      <directionalLight position={[-3.5, 5, 4]} intensity={2.15} />
+      <directionalLight position={[3, 2.5, -4]} intensity={2.2} />
+      <directionalLight position={[5, 1, 2]} intensity={.75} />
+    <Shirt front={front.texture} back={back.texture} />
+      <CameraRig view={view} revision={revision} rotating={rotating} setRotating={setRotating} setAligned={setAligned} />
+    </Canvas>
+    <div className="jersey-stage__tools">
+      <button type="button" aria-label={rotating ? 'Pause rotation' : 'Rotate automatically'}
+        aria-pressed={rotating} onClick={() => { setAligned(false); setRotating(!rotating); }}>
+        {rotating ? <Pause size={18} /> : <RotateCw size={18} />}
+      </button>
+      <span>Drag to rotate · Pinch or scroll to zoom</span>
+      {document.fullscreenEnabled && <button type="button" aria-label={expanded ? 'Exit fullscreen' : 'Enter fullscreen'}
+        onClick={() => (expanded ? document.exitFullscreen() : stage.current.parentElement.requestFullscreen()).catch(() => setExpanded(false))}>
+        {expanded ? <Minimize size={18} /> : <Maximize size={18} />}
+      </button>}
     </div>
-  </PreviewBoundary>;
+    <div className="jersey-stage__views" role="group" aria-label="Jersey camera controls">
+      {Object.keys(views).map((side) => <button type="button" key={side} className={aligned && view === side ? 'is-active' : ''}
+        aria-pressed={aligned && view === side} onClick={() => choose(side)}>{side.toUpperCase()}</button>)}
+      <button type="button" onClick={() => choose('front')}>RESET</button>
+    </div>
+    <span className={ready ? 'kit-feedback' : 'kit-message'} role="status">
+      {ready ? label : 'Loading 3D jersey…'}
+    </span>
+  </div>;
 }

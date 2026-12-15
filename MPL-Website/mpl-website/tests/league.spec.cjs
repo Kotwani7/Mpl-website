@@ -66,7 +66,7 @@ test('Stadium Noir, 12 logos and all page widths', async ({ page }, info) => {
   const routes = {
     '/?theme=ivory': '.crest-motion', '/tournaments': '.tournament-card', '/ground': '.match-list',
     '/turf': '.match-card', '/teams': '.team-card', '/players': '.player-card', '/leaderboards': '.leaderboard-row',
-    '/jerseys': '.jersey-preview-prompt', '/auction': '.auction-row-action', '/register': '.registration-form',
+    '/jerseys': '.jersey-stage canvas', '/auction': '.auction-row-action', '/register': '.registration-form',
     '/sponsors': '.partners-empty', '/matches/s1m-27901599': '.innings-total'
   };
   for (const [route, selector] of Object.entries(routes)) {
@@ -158,6 +158,41 @@ test('four-innings final, sharing, profile, print, history and refresh', async (
   await expect(page).toHaveURL(/matches\/s1m-/);
   await page.locator('.match-ticker__match').first().click();
   await expect(page).toHaveURL(finalUrl);
+});
+
+test.describe('mobile menu', () => {
+  test.use({ hasTouch: true, isMobile: true, viewport: { width: 375, height: 667 } });
+  test('a tap still navigates after a link loses focus without a target', async ({ page }) => {
+    await page.goto('/');
+    const toggle = page.locator('.site-menu-toggle');
+    const menu = page.locator('#site-menu-panel');
+    await toggle.tap();
+    await expect(menu).toBeVisible();
+    // WebKit can clear focus before dispatching a tap on the next link.
+    await menu.locator('a').first().evaluate(link => { link.focus(); link.blur(); });
+    await expect(menu).toBeVisible();
+    await menu.getByText('3D Jerseys').tap();
+    await expect(page).toHaveURL(/\/jerseys$/);
+    await expect(menu).toBeHidden();
+    await expect(page.locator('.jersey-stage canvas')).toBeVisible();
+    await toggle.tap();
+    await menu.getByText('Teams').tap();
+    await page.locator('.team-card').first().waitFor();
+    await page.evaluate(() => window.scrollTo(0, 650));
+    await toggle.tap();
+    await menu.getByText('Sponsors').tap();
+    await expect(page).toHaveURL(/\/sponsors$/);
+    await toggle.tap();
+    await page.touchscreen.tap(4, 200);
+    await expect(menu).toBeHidden();
+    await toggle.press('Enter');
+    await expect(menu.getByRole('link', { name: 'Home' })).toBeFocused();
+    await page.keyboard.press('End');
+    await expect(menu.getByRole('link', { name: 'Sponsors' })).toBeFocused();
+    await page.keyboard.press('Escape');
+    await expect(toggle).toBeFocused();
+    await expect(menu).toBeHidden();
+  });
 });
 
 test('phone navigation, player filters, profiles, leaderboards and auction', async ({ page }) => {
@@ -285,7 +320,7 @@ test('the crest completes a continuous turn every twelve seconds', async ({ page
   expect((await page.screenshot({ clip })).equals(initial)).toBe(true);
 });
 
-test('WebGL unavailable keeps the original PNG', async ({ page }) => {
+test('WebGL unavailable keeps the home crest and offers a retry without a flat jersey', async ({ page }) => {
   await page.addInitScript(() => {
     const get = HTMLCanvasElement.prototype.getContext;
     HTMLCanvasElement.prototype.getContext = function (kind, ...args) {
@@ -298,14 +333,10 @@ test('WebGL unavailable keeps the original PNG', async ({ page }) => {
   await expect(page.locator('.crest-model canvas')).toHaveCount(0);
   await images(page);
   await page.goto('/jerseys?team=s1-dariyashahknightriders');
-  await page.getByText('Load 3D preview').click();
-  await expect(page.locator('.jersey-flat img')).toHaveAttribute('src', /achal-1.jpg$/);
-  await page.getByLabel('Back name').fill('RAJ');
-  await expect(page.locator('.jersey-flat canvas')).toHaveAttribute('aria-label', /RAJ · 1$/);
-  await page.getByText('Reset print').click();
-  await expect(page.locator('.jersey-flat img')).toHaveAttribute('src', /achal-1.jpg$/);
-  await page.getByText('Blank template', { exact: true }).click();
-  await expect(page.locator('.jersey-flat img')).toHaveAttribute('src', /mpl-panel-guide.svg$/);
+  await expect(page.locator('#jerseys [role="alert"]')).toContainText('WebGL');
+  await expect(page.locator('#jerseys img, #jerseys canvas')).toHaveCount(0);
+  await page.getByRole('button', { name: 'Try again' }).click();
+  await expect(page.locator('#jerseys [role="alert"]')).toBeVisible();
 });
 
 test('Turf and Ground rails filter independently and open squads', async ({ page }) => {
@@ -344,50 +375,29 @@ test('Turf and Ground rails filter independently and open squads', async ({ page
   await expect(page.locator('.team-card')).toHaveCount(8);
 });
 
-test('every Season 1 squad has a distinct full-resolution board and working templates', async ({ page, request }) => {
+test('the 3D viewer opens directly and loads all 12 kits without artwork or template controls', async ({ page }) => {
+  const textures = new Set();
+  page.on('response', response => {
+    if (response.ok() && response.url().includes('/assets/jersey/teams/')) textures.add(response.url());
+  });
   await page.goto('/jerseys');
   const select = page.getByLabel('Choose team');
   await expect(select.locator('option')).toHaveCount(12);
-  const teams = await select.locator('option').evaluateAll(options => options.map(o => o.value));
-  const boards = new Set();
-  const image = page.locator('.jersey-preview-prompt img');
-  for (const id of teams) {
-    await select.selectOption(id);
-    const { src, width, height } = await image.evaluate(async img => {
-      await img.decode();
-      return { src: img.getAttribute('src'), width: img.naturalWidth, height: img.naturalHeight };
-    });
-    expect([width, height]).toEqual([1280, 720]);
-    if (id === 's1-dariyashahknightriders') expect(src).toBe('/assets/jersey/teams/dariyashah-knight-riders-achal-1.jpg');
-    boards.add(src);
+  await expect(page.locator('#jerseys img, #jerseys details, #jerseys a[download], #jerseys input[type=file], #jerseys input[type=checkbox]')).toHaveCount(0);
+  await expect(page.locator('#jerseys input, #jerseys select')).toHaveCount(3);
+  await expect(page.locator('.jersey-stage canvas')).toBeVisible();
+  for (const option of await select.locator('option').evaluateAll(list => list.map(o => ({ id: o.value, name: o.text })))) {
+    await select.selectOption(option.id);
+    await expect(page.locator('.kit-feedback')).toContainText(option.name);
+    await expect(page.locator('.jersey-stage')).toHaveAttribute('aria-busy', 'false');
   }
-  expect(boards.size).toBe(12);
-  const urls = await page.locator('#jerseys a[download]').evaluateAll(links => links.map(a => a.href));
-  expect(urls).toHaveLength(8);
-  for (const url of urls) {
-    const res = await request.get(url);
-    expect(res.ok()).toBe(true);
-    if (url.endsWith('.glb')) {
-      const bytes = await res.body();
-      expect(bytes.toString('ascii', 0, 4)).toBe('glTF');
-      expect(bytes.readUInt32LE(8)).toBe(bytes.length);
-      const gltf = JSON.parse(bytes.toString('utf8', 20, 20 + bytes.readUInt32LE(12)));
-      expect(gltf.materials.map(m => m.name)).toEqual(['Front', 'Back']);
-    } else {
-      expect(await res.text()).toMatch(/^<svg /);
-    }
-  }
+  expect(textures.size).toBe(12);
+  expect([...textures].some(url => url.endsWith('achal-1.jpg'))).toBe(true);
 });
 
-test('lazy jersey viewer and camera controls on desktop and mobile', async ({ page }) => {
+test('jersey camera controls on desktop and mobile', async ({ page }) => {
   await page.goto('/jerseys');
-  await expect(page.locator('.jersey-preview-prompt')).toBeVisible();
-  await expect(page.locator('canvas')).toHaveCount(0);
-  await page.getByText('Load 3D preview').click();
   await expect(page.locator('.jersey-stage canvas')).toBeVisible();
-  await page.getByLabel('Choose team').selectOption('s1-dariyashahknightriders');
-  await expect(page.locator('.jersey-stage__uploaded')).toHaveText('Team artwork');
-  await expect(page.locator('.jersey-board summary')).toContainText('ACHAL · #1');
   await page.getByRole('button', { name: 'Rotate automatically' }).click();
   await page.getByRole('button', { name: 'Pause rotation' }).click();
   for (const width of [1280, 390]) {
@@ -405,14 +415,13 @@ test('personalised back follows the selected kit and resets without publishing',
   const writes = [];
   page.on('request', req => { if (req.method() !== 'GET') writes.push(req.url()); });
   await page.goto('/jerseys?team=s1-dariyashahknightriders');
-  await page.getByRole('button', { name: 'Personalise jersey' }).click();
-  const name = page.getByLabel('Back name');
+  const name = page.getByLabel('Player name');
   const number = page.getByLabel('Jersey number');
   const back = page.locator('.jersey-stage__views').getByText('BACK');
-  const status = page.locator('.jersey-stage__uploaded');
-  await expect(name).toBeFocused();
+  const status = page.locator('.kit-feedback');
+  await back.click();
   await expect(back).toHaveAttribute('aria-pressed', 'true');
-  await expect(status).toHaveText('Team artwork');
+  await expect(status).toContainText('ACHAL · 1');
   const canvas = page.locator('.jersey-stage canvas');
   const frame = async () => {
     await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
@@ -428,7 +437,7 @@ test('personalised back follows the selected kit and resets without publishing',
   await expect(status).toContainText('VANSH · 07');
   expect((await frame()).equals(original)).toBe(false);
   await page.getByRole('button', { name: 'Reset print' }).click();
-  await expect(status).toHaveText('Team artwork');
+  await expect(status).toContainText('ACHAL · 1');
   expect((await frame()).equals(original)).toBe(true);
   await page.setViewportSize({ width: 320, height: 780 });
   await number.fill('1008');
@@ -439,17 +448,13 @@ test('personalised back follows the selected kit and resets without publishing',
     await expect(status).toContainText('SINGH · 1008');
     expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBe(0);
   }
-  await page.getByText('Blank template', { exact: true }).click();
-  await expect(status).toHaveText('Blank template');
-  await page.getByText('Team design', { exact: true }).click();
-  await expect(status).toContainText('SINGH · 1008');
   await page.reload();
   await expect(name).toHaveValue('');
   await expect(number).toHaveValue('');
   expect(writes).toEqual([]);
 });
 
-test('preview, adjust, discard and publish kit originals with organiser access', async ({ page, request }) => {
+test('organiser API preserves original files and published panels load only as 3D textures', async ({ page, request }) => {
   const team = 's1-dariyashahknightriders';
   const endpoint = '/api/admin/teams/' + team + '/jersey';
   const board = 'frontend/public/assets/jersey/teams/dariyashah-knight-riders-achal-1.jpg';
@@ -457,44 +462,35 @@ test('preview, adjust, discard and publish kit originals with organiser access',
   expect((await request.post(endpoint, { headers, data: {
     fileName: 'invalid.png', mimeType: 'image/png', dataUrl: 'data:image/png;base64,' + 'A'.repeat(120)
   } })).status()).toBe(400);
-  await page.goto('/jerseys');
-  await page.getByLabel('Choose team').selectOption(team);
-  await page.getByText('Preview or upload artwork').click();
-  await page.getByLabel('MPL design board').setInputFiles(board);
-  await expect(page.locator('.jersey-stage__uploaded')).toHaveText('Unsaved preview');
-  await expect(page.getByText('Save selected sides')).toBeDisabled();
-  await page.getByRole('slider', { name: /Scale/ }).fill('120');
-  await page.getByRole('slider', { name: /Rotation/ }).fill('15');
-  await page.getByRole('slider', { name: /Crop width/ }).fill('28');
-  await page.getByText('Reset adjustments').click();
-  await expect(page.getByRole('slider', { name: /Scale/ })).toHaveValue('100');
-  await page.getByText('Discard preview').click();
-  await expect(page.locator('.jersey-stage__uploaded')).toHaveText('Team artwork');
-  await page.getByLabel('Front panel', { exact: true }).setInputFiles('frontend/public/assets/jersey/sultan-front.png');
-  await page.getByLabel('Back panel', { exact: true }).setInputFiles('frontend/public/assets/jersey/sultan-back.png');
-  await expect(page.locator('.jersey-stage__uploaded')).toHaveText('Unsaved preview');
-  await expect(page.getByLabel('Editing').locator('option')).toHaveCount(2);
-  await page.getByText('Discard preview').click();
-  await page.getByLabel('MPL design board').setInputFiles(board);
-  await page.getByLabel('Left sleeve').setInputFiles('frontend/public/assets/team-logos/256/dkr.webp');
-  await page.getByLabel('Right sleeve').setInputFiles('frontend/public/assets/mpl-season-2-transparent.png');
-  await page.getByLabel('Organiser access key').fill(key);
-  await page.getByText('Save selected sides').click();
-  await expect(page.getByText('Artwork saved for Dariyashah Knight Riders.')).toBeVisible();
+  const asset = (file, mimeType) => ({
+    fileName: path.basename(file), mimeType,
+    dataUrl: 'data:' + mimeType + ';base64,' + readFileSync(file).toString('base64')
+  });
+  const response = await request.post(endpoint, { headers, data: {
+    front: asset('frontend/public/assets/jersey/sultan-front.png', 'image/png'),
+    back: asset('frontend/public/assets/jersey/sultan-back.png', 'image/png'),
+    originals: {
+      board: asset(board, 'image/jpeg'),
+      left: asset('frontend/public/assets/team-logos/256/dkr.webp', 'image/webp'),
+      right: asset('frontend/public/assets/mpl-season-2-transparent.png', 'image/png')
+    }
+  } });
+  expect(response.status()).toBe(201);
   const db = new DatabaseSync(path.join(dir, 'mpl.sqlite'), { readOnly: true });
   try {
     const originals = db.prepare('SELECT part,content FROM team_jersey_sources WHERE team_id=?').all(team);
     expect(originals).toHaveLength(3);
     expect(Buffer.from(originals.find(row => row.part === 'board').content).equals(readFileSync(board))).toBe(true);
   } finally { db.close(); }
-  await page.reload();
-  await expect(page.locator('.kit-panels img')).toHaveCount(2);
   const published = await (await request.get('/api/jerseys/' + team)).json();
-  await expect(page.locator('.kit-panels img').first()).toHaveAttribute('src', published.frontImageUrl);
-  await page.getByLabel('Choose team').selectOption('s1-dardaxi');
-  await expect(page.locator('.jersey-preview-prompt img')).toHaveAttribute('src', /darda-xi-icon.jpg$/);
-  await page.getByLabel('Choose team').selectOption(team);
-  await expect(page.locator('.kit-panels img').last()).toHaveAttribute('src', published.backImageUrl);
+  const requests = new Set();
+  page.on('response', res => { if (res.ok()) requests.add(new URL(res.url()).pathname); });
+  await page.goto('/jerseys?team=' + team);
+  await expect(page.locator('.kit-feedback')).toContainText('Dariyashah Knight Riders');
+  expect(requests.has(published.frontImageUrl)).toBe(true);
+  expect(requests.has(published.backImageUrl)).toBe(true);
+  await expect(page.locator('#jerseys img')).toHaveCount(0);
+  await expect(page.locator('.jersey-stage canvas')).toBeVisible();
 });
 
 test('protected sponsor artwork, ordering, four-second interval, keyboard and swipe', async ({ page, request }, info) => {

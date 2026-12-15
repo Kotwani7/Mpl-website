@@ -42,7 +42,6 @@ export const api = {
   tournaments: (type = '') => request(`/tournaments${type && type !== 'overall' ? `?type=${encodeURIComponent(type)}` : ''}`),
   teams: (type = '') => request(`/teams${type && type !== 'overall' ? `?type=${encodeURIComponent(type)}` : ''}`),
   jerseys: () => request('/jerseys'),
-  uploadTeamJersey: (teamId, payload, key) => request(`/admin/teams/${encodeURIComponent(teamId)}/jersey`, { method: 'POST', headers: adminHeaders(key), body: jsonBody(payload) }),
   players: (type = '') => request(`/players${type && type !== 'overall' ? `?type=${encodeURIComponent(type)}` : ''}`),
   matches: (type = '', season = '') => { const query = new URLSearchParams(); if (type) query.set('type', type); if (season) query.set('season', season); const queryString = query.toString(); return request(`/matches${queryString ? `?${queryString}` : ''}`); },
   standings: (type = '', season = '') => { const query = new URLSearchParams(); if (type) query.set('type', type); if (season) query.set('season', season); const queryString = query.toString(); return request(`/standings${queryString ? `?${queryString}` : ''}`); },

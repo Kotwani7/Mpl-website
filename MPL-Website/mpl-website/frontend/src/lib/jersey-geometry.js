@@ -123,22 +123,6 @@ function collar(u, t, face, folded) {
   return [x, y, z, 10 + 33 * sin(a), front ? 180 - 22 * raised : 172 - 24 * raised + 31 * flap];
 }
 
-// Trace the same UV perimeter for sleeve-only uploads. The panel canvas
-// reflects this outline to put the design on the wearer's opposite arm.
-export function sleeveOutline(side) {
-  const path = new Path2D();
-  const point = (t, length) => {
-    const [, , , x, y] = sleeve(t, length, side === 'front' ? 1 : -1);
-    path.lineTo(226 - x, y - 143);
-  };
-  for (let i = 0; i <= arm; i++) point(i / arm, 0);
-  for (let j = 1; j <= 32; j++) point(1, j / 32);
-  for (let i = arm - 1; i >= 0; i--) point(i / arm, 1);
-  for (let j = 31; j >= 0; j--) point(0, j / 32);
-  path.closePath();
-  return path;
-}
-
 // Turn the cloth under at the open edges. These rows share the actual
 // cuff and hem vertices and use the last two pixels of the print.
 function turnedEdge(sample, u, t, face) {
