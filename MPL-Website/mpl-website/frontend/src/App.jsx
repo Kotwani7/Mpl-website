@@ -6,6 +6,7 @@ import {
 } from 'lucide-react';
 import SectionHeading from './components/SectionHeading';
 import PlayerProfile from './components/PlayerProfile';
+import GroundPlayers, { PlayerPhotoAdmin } from './components/GroundPlayers';
 import MatchScorecard from './components/MatchScorecard';
 import TeamCardMark from './components/TeamCardMark';
 import HomePage from './components/HomePage';
@@ -44,6 +45,7 @@ const navItems = [
 function pageFromPath(pathname) {
   const path = pathname.replace(/\/+$/, '') || '/';
   if (/^\/matches\/[^/]+$/.test(path)) return 'scorecard';
+  if (path === '/admin/players') return 'photo-admin';
   return navItems.find((item) => item.path === path)?.id || ({ '/ground': 'ground', '/turf': 'turf' }[path]) || 'home';
 }
 
@@ -292,11 +294,11 @@ function TeamsDirectory({ data, loading, activeTab = 'teams', onNavigate }) {
       : <header className="roster-page__masthead">
         <div>
           <h1 id="roster-title">Meet the <em>{activeTab === 'teams' ? 'teams.' : 'players.'}</em></h1>
-          <p>{activeTab === 'teams' ? 'Explore the MPL franchises and their season records.' : 'Browse player cards and open a profile for career figures.'}</p>
+          <p>{activeTab === 'teams' ? 'Explore the MPL franchises and their season records.' : format === 'ground' ? 'Follow Ground registrations and announced squads.' : 'Browse player cards and open a profile for career figures.'}</p>
         </div>
         <div className="roster-count">
           <strong>{loading ? '—' : activeTab === 'teams' ? teams.length : players.length}</strong>
-          <span>{activeTab === 'teams' ? 'TEAMS' : 'PLAYER RECORDS'}<br />IN THIS VIEW</span>
+          <span>{activeTab === 'teams' ? 'TEAMS' : 'SQUAD PLAYERS'}<br />IN THIS VIEW</span>
         </div>
       </header>}
     <nav className="roster-view-tabs" aria-label="Teams and players"><button type="button" aria-current={activeTab === 'teams' ? 'page' : undefined} className={activeTab === 'teams' ? 'is-active' : ''} onClick={() => onNavigate('/teams?format=' + format)}>Teams</button><button type="button" aria-current={activeTab === 'players' ? 'page' : undefined} className={activeTab === 'players' ? 'is-active' : ''} onClick={() => onNavigate('/players?format=' + format)}>Players</button></nav>
@@ -304,6 +306,9 @@ function TeamsDirectory({ data, loading, activeTab = 'teams', onNavigate }) {
       <div className="roster-format-tabs" role="group" aria-label="Filter teams and players by format">
         {formats.map((item) => <button type="button" key={item.id} className={format === item.id ? 'is-active' : ''} aria-pressed={format === item.id} onClick={() => { setFormat(item.id); updateTeam('all', item.id); }}>{item.label}</button>)}
       </div>
+      {activeTab === 'teams' && format === 'turf' && <button type="button" className="route-link ground-players-link" onClick={() => onNavigate('/teams?format=ground')}>
+        Ground registrations <ArrowRight size={16} aria-hidden="true" />
+      </button>}
       {activeTab === 'players' && <label className="roster-team-filter">Team
         <select value={teamFilter} onChange={(event) => updateTeam(event.target.value)}>
           <option value="all">All teams</option>
@@ -314,6 +319,8 @@ function TeamsDirectory({ data, loading, activeTab = 'teams', onNavigate }) {
     {activeTab === 'players' && <div className="roster-search">
       <input type="search" aria-label="Search players by name" placeholder="Search players by name" value={search} onChange={(event) => setSearch(event.target.value)} />
     </div>}
+    {format !== 'turf' && (activeTab === 'teams' || teamFilter === 'all') &&
+      <GroundPlayers search={activeTab === 'players' ? search : undefined} />}
     {activeTab === 'teams' ? <section className="roster-teams" aria-labelledby="roster-teams-title"><div className="roster-section-heading"><div><span className="eyebrow">FRANCHISE FILES</span><h2 id="roster-teams-title">Teams</h2></div><span>{teams.length ? teams.length + ' LISTED' : 'PENDING'}</span></div>{loading ? <div className="empty-state">Loading team records…</div> : teams.length ? <TeamCards teams={teams} onNavigate={onNavigate} /> : <p className="empty-state">No teams have been announced for this format.</p>}</section> : <section className="roster-players" aria-labelledby="roster-players-title"><div className="roster-section-heading"><div><span className="eyebrow">SQUAD DIRECTORY</span><h2 id="roster-players-title">Players</h2></div><span aria-live="polite">{players.length} {players.length === 1 ? 'PLAYER' : 'PLAYERS'}</span></div>{loading ? <div className="empty-state">Loading player records…</div> : players.length ? <PlayerCards players={players} teams={teams} onSelect={(player, trigger) => { profileTriggerRef.current = trigger; setSelectedPlayer(player); }} /> : <div className="empty-state">{query ? 'No matching players. Try another name or change the filters.' : 'No players have been announced for this selection.'}</div>}</section>}
     <PlayerProfile player={selectedPlayer} teams={data.teams} onClose={closePlayerProfile} />
   </section>;
@@ -375,7 +382,8 @@ function LeagueHub({ data, loading, onNavigate, initialFormat = 'turf', lockedFo
           <div className="console-content__head"><div><span className="eyebrow">{format === 'ground' ? 'OPEN GROUND SERIES' : 'TURF SERIES'} · {season || 'SEASON TO BE ANNOUNCED'}</span><h3>{tabs.find((tab) => tab.id === view)?.label}</h3></div><span className="count-tag">{view === 'matches' ? `${matches.length} FIXTURES` : view === 'players' ? `${players.length} PLAYERS` : view === 'teams' ? `${teams.length} TEAMS` : `${standings.length} TEAMS`}</span></div>
           {loading ? <div className="empty-state">Loading league data...</div> : <>
             {view === 'matches' && <div className="match-list">{(showAll ? matches : matches.slice(0, 4)).map((match) => <MatchCard key={match.id} match={match} onNavigate={onNavigate} />)}{matches.length === 0 && <div className="empty-state">No verified {format === 'ground' ? 'open-ground' : 'turf'} fixtures are published for {season || 'this season'} yet.</div>}</div>}
-            {view === 'players' && (players.length ? <PlayerCards players={players} teams={teams} onSelect={setSelectedPlayer} /> : <p className="empty-state">Players to be announced.</p>)}
+            {format === 'ground' && (!season || season === edition.season) && ['teams', 'players'].includes(view) && <GroundPlayers />}
+            {view === 'players' && (players.length ? <PlayerCards players={players} teams={teams} onSelect={setSelectedPlayer} /> : <p className="empty-state">Squads to be announced.</p>)}
             {view === 'teams' && (teams.length ? <TeamCards teams={teams} onNavigate={onNavigate} /> : <p className="empty-state">{format === 'ground' ? 'Ground' : 'Turf'} teams to be announced.</p>)}
             {view === 'table' && (standingsError ? <p className="empty-state" role="alert">{standingsError}</p>
               : standingsLoading ? <div className="empty-state">Loading the season table…</div> : <StandingsTable standings={standings} />)}
@@ -487,7 +495,7 @@ export default function App() {
   const matchId = page === 'scorecard' ? location.split('?')[0].split('/')[2] : null;
   useEffect(() => {
     if (!matchId) {
-      const title = navItems.find((item) => item.id === page)?.label || (page === 'ground' ? 'Open Ground' : 'Turf');
+      const title = navItems.find((item) => item.id === page)?.label || (page === 'photo-admin' ? 'Player photos' : page === 'ground' ? 'Open Ground' : 'Turf');
       document.title = page === 'home' ? 'Mahakal Premier League | MPL' : title + ' | Mahakal Premier League';
     }
   }, [page, matchId]);
@@ -526,11 +534,12 @@ export default function App() {
         {(page === 'teams' || page === 'players') && <TeamsDirectory key={location} data={data} loading={loading} activeTab={page} onNavigate={navigate} />}
         {page === 'leaderboards' && <Leaderboards teams={data.teams} tournaments={data.tournaments} />}
         {page === 'sponsors' && <SponsorsPage sponsors={data.sponsors} onUpdate={updateSponsors} />}
+        {page === 'photo-admin' && <PlayerPhotoAdmin />}
         {page === 'jerseys' && <KitRoom teams={data.teams} jerseys={data.jerseys} loading={loading} />}
         {page === 'auction' && <AuctionRoom />}
         {page === 'register' && <Registration site={data.site} teams={data.teams} />}
       </>}
-      {!['sponsors', 'leaderboards', 'jerseys'].includes(page) && <MatchTicker matches={data.matches} onNavigate={navigate} />}
+      {!['sponsors', 'leaderboards', 'jerseys', 'photo-admin'].includes(page) && <MatchTicker matches={data.matches} onNavigate={navigate} />}
       <Footer site={data.site} onNavigate={navigate} />
     </main>
     {error && <div className="api-notice" role="alert"><span className="api-notice__dot" /><span>Live league information is temporarily unavailable.</span><button type="button" onClick={retry}>Try again</button></div>}

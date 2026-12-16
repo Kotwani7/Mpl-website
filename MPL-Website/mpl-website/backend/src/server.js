@@ -10,6 +10,7 @@ import rateLimit from 'express-rate-limit';
 import { z } from 'zod';
 import { randomUUID, timingSafeEqual } from 'node:crypto';
 import { editions } from '../../shared/editions.mjs';
+import { registerGroundRoutes } from './groundRegistrations.js';
 import { all, one, run, transaction, initStore, closeStore, getDatabaseStatus } from './store.js';
 
 const backendDir = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -35,7 +36,10 @@ app.use('/uploads/sponsors', (_req, res, next) => {
   next();
 });
 app.use('/uploads', express.static(uploadsDir, { maxAge: '1d', immutable: true }));
-app.use('/api', rateLimit({ windowMs: 15 * 60 * 1000, limit: 500, standardHeaders: 'draft-7', legacyHeaders: false }));
+// Loading a gallery of lazy thumbnails should not consume the league data allowance.
+app.use('/api/ground/portraits', rateLimit({ windowMs: 60000, limit: 600, legacyHeaders: false }));
+app.use('/api', rateLimit({ windowMs: 15 * 60 * 1000, limit: 500, standardHeaders: 'draft-7', legacyHeaders: false,
+  skip: req => req.path.startsWith('/ground/portraits/') }));
 // Authenticate before buffering up to five original images and two rendered panels.
 app.post('/api/admin/teams/:id/jersey', adminOnly, express.json({ limit: '38mb' }), publishJersey);
 app.use(express.json({ limit: '12mb' }));
@@ -561,6 +565,8 @@ app.get('/api/leaderboards', (req,res) => {
   const rows=getLeaderboard({type,season,metric,limit:req.query.limit});
   res.json(rows);
 });
+
+registerGroundRoutes(app);
 
 app.post('/api/registrations', (req,res,next) => {
   try {

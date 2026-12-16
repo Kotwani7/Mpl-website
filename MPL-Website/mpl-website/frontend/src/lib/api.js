@@ -47,6 +47,7 @@ export const api = {
   standings: (type = '', season = '') => { const query = new URLSearchParams(); if (type) query.set('type', type); if (season) query.set('season', season); const queryString = query.toString(); return request(`/standings${queryString ? `?${queryString}` : ''}`); },
   leaderboard: (type = 'overall', metric = 'mostRuns', season = '') => { const query = new URLSearchParams({ type, metric, limit: '200' }); if (season) query.set('season', season); return request(`/leaderboards?${query}`); },
   register: (payload) => request('/registrations', { method: 'POST', body: jsonBody(payload) }),
+  groundRegistrations: () => request('/ground/registrations'),
 
   auctionSummary: () => request('/auction/summary'),
   auctionPlayers: (status = '', search = '') => {

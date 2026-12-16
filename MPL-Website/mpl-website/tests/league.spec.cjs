@@ -222,6 +222,7 @@ test('phone navigation, player filters, profiles, leaderboards and auction', asy
 });
 
 test('announced tournament details, season crests and Ground form agree across pages', async ({ page, request }) => {
+  await page.route('**/api/ground/registrations', route => route.fulfill({ json: { players: [], stale: false } }));
   const form = 'https://docs.google.com/forms/d/e/1FAIpQLSchWel1b5I3G1FoRBPeEX0OAtLmttyMlbiPNGUyx6f60UDZwg/viewform?usp=publish-editor';
   const editions = await (await request.get('/api/tournaments')).json();
   expect(editions.find(t => t.id === 's2-ground-2027')).toMatchObject({
@@ -250,6 +251,41 @@ test('announced tournament details, season crests and Ground form agree across p
   await expect(page.locator('.edition-facts')).toContainText('12 teams · 8 overs');
   await expect(page.locator('a[href*="docs.google.com/forms"]')).toHaveCount(0);
   await images(page);
+});
+
+test('Ground registrations separate squads, match photo rows and work on mobile', async ({ page }) => {
+  const players = [
+    { name: 'Test Player', sheetRow: 2, photo: '/assets/mpl-nav.webp' },
+    { name: 'Test Player', sheetRow: 5, photo: null },
+    { name: 'Second Name', sheetRow: 6, photo: null }
+  ];
+  await page.route('**/api/ground/registrations', route => route.fulfill({ json: { players, stale: false } }));
+  await page.setViewportSize({ width: 375, height: 840 });
+  await page.goto('/teams');
+  await expect(page.locator('.ground-player')).toHaveCount(0);
+  await page.getByRole('button', { name: 'Ground registrations' }).click();
+  await expect(page.locator('.ground-player')).toHaveCount(3);
+  await expect(page.locator('.ground-player img')).toHaveCount(1);
+  await images(page);
+  await expect(page.locator('.ground-player a')).toHaveCount(0);
+  await page.getByRole('searchbox').fill('test');
+  await expect(page.locator('.ground-player')).toHaveCount(2);
+  await page.getByRole('searchbox').fill('unknown');
+  await expect(page.getByText('No registered players match your search.')).toBeVisible();
+  await page.locator('.roster-format-tabs').getByText('Turf').click();
+  await expect(page.locator('.ground-players')).toHaveCount(0);
+  await page.goto('/admin/players');
+  await expect(page.locator('.ground-player a').nth(0)).toHaveAttribute('href', /&range=B2$/);
+  await expect(page.locator('.ground-player a').nth(1)).toHaveAttribute('href', /&range=B5$/);
+  await page.getByRole('searchbox').fill('second');
+  await expect(page.locator('.ground-player a')).toHaveAttribute('href', /&range=B6$/);
+  for (const width of widths) {
+    await page.setViewportSize({ width, height: 800 });
+    expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBe(0);
+  }
+  await page.route('**/api/ground/registrations', route => route.fulfill({ json: { players: [], stale: false } }));
+  await page.goto('/teams?format=ground');
+  await expect(page.locator('.ground-players')).toContainText('No players listed yet.');
 });
 
 test('Turf registration stays closed on production seed and validates when enabled', async ({ page, request }) => {
@@ -340,6 +376,7 @@ test('WebGL unavailable keeps the home crest and offers a retry without a flat j
 });
 
 test('Turf and Ground rails filter independently and open squads', async ({ page }) => {
+  await page.route('**/api/ground/registrations', route => route.fulfill({ json: { players: [], stale: false } }));
   await page.setViewportSize({ width: 375, height: 900 });
   await page.goto('/');
   const turf = page.getByRole('region', { name: 'Turf teams' });

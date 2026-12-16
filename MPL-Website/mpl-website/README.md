@@ -20,6 +20,18 @@ The PDFs list Seva Sadan College, Ulhasnagar as the venue. Per the organiser's c
 
 **Source-data limitations:** The scorecards do not provide official NRR or MVP award records. The table derives NRR from the scorecard innings and displays it as a calculated statistic; confirm the league's official NRR rules before using it for tie-break decisions. MVP leaderboard records remain unavailable until official awards are entered. Team points use a display assumption of 2 points per win because a points rule was not confirmed in the PDFs. Match rules for Season 2 (overs, squad sizes, dates and venues) are not assumed; they remain “to be announced”.
 
+## Open Ground registrations and player photos
+
+The Season 2 Ground form sends submissions to a private Google spreadsheet. Its **Website names** tab checks the timestamp and the **Your Name** header, filters out contact-like values and preserves blank rows. A separate workbook imports just that column. Its published **Players** tab contains **Registered player** and **Public photo**. Only the latter workbook's published view is read by the API. Never publish the response workbook or grant public edit access to either file.
+
+1. Open `/admin/players` and choose **Add photo** or **Change photo**. The link selects that registration's column B cell. Editing requires the organizer's Google account. No site-wide administrator key is involved.
+2. Confirm the name beside the cell and use **Insert → Image → Insert an image in the cell** in Sheets. Only insert an approved public portrait. Clear the photo cell to remove it.
+3. Check **Teams → Open Ground** after Google republishes the change. Allow several minutes. The website checks the published list once per minute while the page is open.
+
+Keep the response and photo rows in their original order. To withdraw a registration, clear its photo and name without sorting, shifting or deleting rows. Search on the website instead of sorting the sheet. The public list is separate from assigned squads, player statistics, private registrations and auction entries.
+
+The public API reads exactly two columns and accepts only Google-hosted in-cell images. It returns a temporary error if the sheet layout changes or Google is unreachable for more than five minutes. If the form questions change, check the header guard in **Website names** and verify the published columns before resuming sync. Run `node --test tests/ground-registrations.test.mjs` and `npm run test:e2e` after changes.
+
 ## Technology
 
 - **Frontend:** React 18, Vite, CSS, Lucide icons, Three.js + OrbitControls
