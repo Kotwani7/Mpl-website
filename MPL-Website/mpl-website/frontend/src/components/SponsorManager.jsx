@@ -16,9 +16,9 @@ function readFile(file) {
   });
 }
 
-function SponsorEditor({ onUpdate }) {
-  const [key, setKey] = useState('');
-  const [list, setList] = useState(null);
+export function SponsorEditor({ onUpdate, organiserKey = '', sponsors = null }) {
+  const [key, setKey] = useState(organiserKey);
+  const [list, setList] = useState(() => sponsors?.filter(row => !isDemoSponsor(row)) || null);
   const [fileVersion, setFileVersion] = useState(0);
   const [item, setItem] = useState(initial);
   const [message, setMessage] = useState('');

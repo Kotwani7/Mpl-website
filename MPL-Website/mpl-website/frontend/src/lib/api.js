@@ -7,6 +7,7 @@ async function request(path, options = {}) {
   try {
     response = await fetch(`${API_BASE}${path}`, {
       ...options,
+      ...(options.headers?.['x-admin-key'] && { redirect: 'error', cache: 'no-store' }),
       headers: { ...(options.body ? { 'Content-Type': 'application/json' } : {}), ...(options.headers || {}) }
     });
   } catch (cause) {
@@ -29,6 +30,19 @@ const jsonBody = (payload) => JSON.stringify(payload);
 
 export const api = {
   health: () => request('/health'),
+  admin: (key, path, method = 'GET', payload) => request('/admin/' + path, {
+    method, headers: adminHeaders(key), body: payload ? jsonBody(payload) : undefined,
+    cache: 'no-store', redirect: 'error'
+  }),
+  async backup(key, file) {
+    const response = await fetch(API_BASE + (file ? '/admin/restore' : '/admin/backup'), {
+      method: file ? 'POST' : 'GET', cache: 'no-store', redirect: 'error',
+      headers: { ...adminHeaders(key), ...(file && { 'Content-Type': 'application/octet-stream' }) },
+      body: file
+    });
+    if (!response.ok) throw new Error((await response.json().catch(() => ({}))).error || 'Backup operation failed.');
+    return file ? null : response.blob();
+  },
   site: () => request('/site'),
   manageSponsors: (key) => request('/admin/sponsors', { headers: adminHeaders(key) }),
   uploadSponsor: (dataUrl, key) => request('/admin/sponsors/artwork', {

@@ -27,7 +27,7 @@ Open `http://localhost:5173`. The Vite development server proxies API calls to t
 
 The repository includes [`render.yaml`](render.yaml) for one free Render web service in Singapore. It builds the frontend and serves it with the API from one HTTPS address. The Free service sleeps after 15 minutes without traffic; the next request can take about a minute to load. It has no persistent disk, so SQLite records and uploaded jersey images reset after a restart, spin-down, or deploy. Use this setup as a public preview, not for keeping live registrations, auction changes, or uploaded artwork. Render also limits free web services to 750 instance hours per workspace per month.
 
-The initial production database keeps player registration closed. This avoids collecting contact details until the league is ready to publish its privacy and contact information. Organiser actions stay disabled until you add a private `ADMIN_API_KEY` in Render's dashboard; never commit that key to GitHub. For durable records and uploads, switch to paid hosting with persistent storage.
+The initial production database keeps Turf registration closed. Use the [league admin dashboard](https://mpl-website-73hr.onrender.com/admin) for organiser actions. The live host has a deployment-specific owner key verifier. An explicit `ADMIN_API_KEY` replaces it and other hosts need their own key. Never commit an admin key. The [admin guide](MPL-Website/mpl-website/README.md#league-admin) covers backup, restore and key rotation. For durable records and uploads use persistent storage.
 
 ## Project documentation
 

@@ -47,7 +47,7 @@ test('only listed photos resolve and removing a photo revokes its endpoint', asy
   const app = express();
   let data = { players: [{ name: 'Sample Player', sheetRow: 2, photo: src, private: 'hidden' }], stale: false };
   let reads = 0;
-  registerGroundRoutes(app, async () => data, async url => {
+  registerGroundRoutes(app, null, async () => data, async url => {
     assert.equal(url, src);
     reads++;
     return { type: 'image/png', bytes: Buffer.from('test') };

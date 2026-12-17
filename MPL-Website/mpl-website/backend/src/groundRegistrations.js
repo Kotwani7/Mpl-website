@@ -88,16 +88,30 @@ function portraitId({ sheetRow, name }) {
   return createHash('sha256').update(sheetRow + ':' + name).digest('hex').slice(0, 24);
 }
 
-export function registerGroundRoutes(app, readRoster = createRosterReader(), loadImage = fetchPortrait) {
+export function registerGroundRoutes(app, store, readRoster = createRosterReader(), loadImage = fetchPortrait) {
   const cache = new Map();
+  if (store) app.patch('/api/admin/ground/portraits/:row', store.adminOnly, async (req, res) => {
+    const roster = await readRoster();
+    const player = roster?.players.find(p => p.sheetRow === Number(req.params.row) && p.name === req.body?.name);
+    if (!player || roster.stale) return res.status(409).json({ error: 'Refresh the registration list and check the player.' });
+    const url = req.body.photo;
+    if (url !== '' && (typeof url !== 'string' || !/^\/uploads\/sponsors\/[a-f0-9-]{36}\.(jpeg|png|webp)$/.test(url))) {
+      return res.status(400).json({ error: 'Choose a player photo.' });
+    }
+    const key = 'portrait:' + portraitId(player);
+    if (url) store.run('INSERT OR REPLACE INTO site_settings(key,value) VALUES (?,?)', [key, url]);
+    else store.run('DELETE FROM site_settings WHERE key=?', [key]);
+    res.status(204).end();
+  });
   app.get('/api/ground/registrations', async (_req, res) => {
     res.set('Cache-Control', 'no-store');
     const roster = await readRoster();
     if (!roster) return res.status(503).json({ error: 'Ground registrations are temporarily unavailable.' });
     const version = Math.floor(Date.now() / 120000);
+    const photos = new Map(store?.all("SELECT key, value FROM site_settings WHERE key LIKE 'portrait:%'").map(row => [row.key, row.value]));
     const players = roster.players.map(player => ({
       sheetRow: player.sheetRow, name: player.name,
-      photo: player.photo ? '/api/ground/portraits/' + portraitId(player) + '?v=' + version : null
+      photo: photos.get('portrait:' + portraitId(player)) || (player.photo ? '/api/ground/portraits/' + portraitId(player) + '?v=' + version : null)
     }));
     res.json({ players, stale: roster.stale });
   });

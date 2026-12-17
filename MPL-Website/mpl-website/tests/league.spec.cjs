@@ -61,6 +61,70 @@ async function images(page) {
   expect(broken).toEqual([]);
 }
 
+test('league admin protects edits and restores encrypted records and uploads', async ({ page, request }) => {
+  for (const path of ['access', 'backup', 'registrations', 'teams', 'players', 'sponsors']) {
+    expect((await request.get('/api/admin/' + path)).status()).toBe(401);
+  }
+  expect((await request.get('/api/admin/access', { headers })).headers()['cache-control']).toContain('no-store');
+  const original = await (await request.get('/api/admin/backup', { headers })).body();
+  const restore = data => request.post('/api/admin/restore', { headers: { ...headers, 'Content-Type': 'application/octet-stream' }, data });
+  await page.setViewportSize({ width: 375, height: 860 });
+  await page.route('**/api/ground/registrations', route => route.fulfill({ json: { players: [], stale: false } }));
+  await page.goto('/admin');
+  await expect(page.getByLabel('Admin tools')).toHaveCount(0);
+  await page.getByLabel('Admin key').fill(key);
+  await page.getByRole('button', { name: 'Sign in' }).click();
+  const panel = page.locator('.admin-panel');
+  const tab = name => page.getByLabel('Admin tools').getByRole('button', { name, exact: true }).click();
+  await panel.getByLabel('Name', { exact: true }).fill('Temporary Ground Team');
+  await panel.getByLabel('Short name').fill('TGT');
+  await panel.getByRole('button', { name: 'Save team' }).click();
+  await expect(panel.getByText('Temporary Ground Team saved.')).toBeVisible();
+  await tab('Players');
+  await panel.getByLabel('Name', { exact: true }).fill('Temporary League Player');
+  await panel.getByLabel('Squad').selectOption({ label: 'Temporary Ground Team' });
+  await panel.getByLabel('Upload photo', { exact: false }).setInputFiles('frontend/public/assets/mpl-nav.webp');
+  await panel.getByRole('button', { name: 'Save player' }).click();
+  await expect(panel.getByText('Temporary League Player saved.')).toBeVisible();
+  const getPlayers = async () => (await request.get('/api/players')).json();
+  const player = (await getPlayers()).find(p => p.name === 'Temporary League Player');
+  expect(player.profileImage).toMatch(/^\/uploads\//);
+  const response = await request.patch('/api/admin/players/' + player.id, { headers, data: { jerseyNumber: 32 } });
+  expect((await response.json()).jerseyNumber).toBe(32);
+  const teams = (await (await request.get('/api/teams?type=turf')).json()).slice(0, 2);
+  const fixture = await request.post('/api/admin/fixtures', { headers, data: {
+    type: 'turf', stage: 'Final', matchNo: 1, teamAId: teams[0].id, teamBId: teams[1].id,
+    date: '2027-02-17', time: '14:00', venue: 'Test venue', status: 'scheduled'
+  } });
+  expect(fixture.status()).toBe(201);
+  await tab('Sponsors');
+  await expect(panel.getByText('Save sponsor')).toBeVisible();
+  await tab('Registrations');
+  await expect(panel.getByText('No Ground registrations yet.')).toBeVisible();
+  await tab('Auction');
+  await expect(panel.locator('.auction-console')).toBeVisible();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBe(0);
+  await expect(panel.locator('input[type=password]')).toHaveCount(0);
+  for (const name of ['Jerseys', 'Fixtures', 'Website', 'Backups']) {
+    await tab(name);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth), name).toBe(0);
+  }
+  const download = page.waitForEvent('download');
+  await panel.getByText('Download backup').click();
+  const saved = readFileSync(await (await download).path());
+  expect(saved.includes('Temporary League Player')).toBe(false);
+  expect((await restore(saved.subarray(0, 128))).status()).toBe(400);
+  expect((await restore(original)).status()).toBe(204);
+  expect((await getPlayers()).some(p => p.id === player.id)).toBe(false);
+  expect((await restore(saved)).status()).toBe(204);
+  expect((await getPlayers()).find(p => p.id === player.id).jerseyNumber).toBe(32);
+  expect((await request.get(player.profileImage)).status()).toBe(200);
+  expect((await restore(original)).status()).toBe(204);
+  await page.getByRole('button', { name: 'Sign out' }).click();
+  await expect(page.getByLabel('Admin key')).toHaveValue('');
+  expect(await page.evaluate(() => JSON.stringify([localStorage, sessionStorage]))).not.toContain(key);
+});
+
 test('Stadium Noir, 12 logos and all page widths', async ({ page }, info) => {
   await page.addInitScript(() => localStorage.setItem('mpl-theme', 'midnight'));
   const routes = {
@@ -306,11 +370,22 @@ test('original two-sided crest, edge views, reduced motion and pause', async ({ 
   await page.goto('/');
   await page.locator('.crest-motion').waitFor();
   const canvas = page.locator('.crest-model canvas');
+  await images(page);
   const box = await canvas.boundingBox();
   const frame = () => page.screenshot({ clip: box });
-  await images(page);
-  await page.evaluate(() => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))));
-  const front = await frame();
+  // A WebGL frame may still be in the compositor after requestAnimationFrame.
+  // Establish a stable baseline before checking the full motion-free interval.
+  const settledFrame = async () => {
+    let last = await frame();
+    await expect.poll(async () => {
+      const next = await frame();
+      const stable = next.equals(last);
+      last = next;
+      return stable;
+    }, { timeout: 4000, intervals: [100] }).toBe(true);
+    return last;
+  };
+  const front = await settledFrame();
   await delay(260);
   expect((await frame()).equals(front)).toBe(true);
   for (const degrees of [0, 90, 180, 270]) {
@@ -335,7 +410,7 @@ test('original two-sided crest, edge views, reduced motion and pause', async ({ 
   // Let the last queued WebGL frame reach the compositor before comparing pixels.
   await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
   await delay(250);
-  const paused = await frame();
+  const paused = await settledFrame();
   await delay(350);
   expect((await frame()).equals(paused)).toBe(true);
   expect(await page.evaluate(() => performance.getEntriesByType('resource').some((r) => r.name.includes('JerseyViewer')))).toBe(false);

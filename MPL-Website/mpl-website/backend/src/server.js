@@ -8,7 +8,9 @@ import compression from 'compression';
 import helmet from 'helmet';
 import rateLimit from 'express-rate-limit';
 import { z } from 'zod';
-import { randomUUID, timingSafeEqual } from 'node:crypto';
+import { randomUUID } from 'node:crypto';
+import { adminOnly } from './organiser.js';
+import { registerBackupRoutes } from './adminBackup.js';
 import { editions } from '../../shared/editions.mjs';
 import { registerGroundRoutes } from './groundRegistrations.js';
 import { all, one, run, transaction, initStore, closeStore, getDatabaseStatus } from './store.js';
@@ -40,6 +42,12 @@ app.use('/uploads', express.static(uploadsDir, { maxAge: '1d', immutable: true }
 app.use('/api/ground/portraits', rateLimit({ windowMs: 60000, limit: 600, legacyHeaders: false }));
 app.use('/api', rateLimit({ windowMs: 15 * 60 * 1000, limit: 500, standardHeaders: 'draft-7', legacyHeaders: false,
   skip: req => req.path.startsWith('/ground/portraits/') }));
+app.get('/api/admin/access', adminOnly, (_req, res) => res.json({
+  authenticated: true,
+  temporary: Boolean(renderOrigin) && (!process.env.MPL_DATA_DIR || !process.env.MPL_UPLOADS_DIR ||
+    uploadsDir.startsWith('/tmp/') || process.env.MPL_DATA_DIR.startsWith('/tmp/'))
+}));
+registerBackupRoutes(app, uploadsDir);
 // Authenticate before buffering up to five original images and two rendered panels.
 app.post('/api/admin/teams/:id/jersey', adminOnly, express.json({ limit: '38mb' }), publishJersey);
 app.use(express.json({ limit: '12mb' }));
@@ -75,9 +83,9 @@ const siteSchema = z.object({
   contactEmail: z.union([z.string().trim().email().max(120), z.literal('')]).optional(),
   contactPhone: z.string().trim().max(30).optional(),
   socials: z.object({
-    instagram: z.union([z.string().url().max(300), z.literal('')]).optional(),
-    youtube: z.union([z.string().url().max(300), z.literal('')]).optional(),
-    whatsapp: z.union([z.string().url().max(300), z.literal('')]).optional()
+    instagram: z.union([z.string().url().startsWith('https://').max(300), z.literal('')]).optional(),
+    youtube: z.union([z.string().url().startsWith('https://').max(300), z.literal('')]).optional(),
+    whatsapp: z.union([z.string().url().startsWith('https://').max(300), z.literal('')]).optional()
   }).partial().optional()
 }).partial();
 const sponsorUrl = z.string().trim().max(500).optional().default('').refine((value) => {
@@ -119,7 +127,7 @@ const jerseyUploadSchema = z.object({
 const teamSchema = z.object({
   name: z.string().trim().min(2).max(90),
   shortName: z.string().trim().min(1).max(8),
-  logoUrl: z.string().trim().max(500).optional().default(''),
+  logoUrl: artworkUrl.optional().default(''),
   type: z.enum(['ground','turf','both']).default('ground'),
   city: z.string().trim().max(80).optional().nullable(),
   color: z.string().regex(/^#[0-9a-fA-F]{6}$/).optional().default('#d9a21b'),
@@ -137,19 +145,6 @@ function normalizePlayerName(value = '') {
   return String(value).normalize('NFKD').replace(/[\u0300-\u036f]/g, '')
     .replace(/\(\s*(?:RHB|LHB|C|WK|C\s*&\s*WK)\s*\)/gi, '')
     .toLowerCase().replace(/[^a-z0-9]/g, '');
-}
-function adminOnly(req, res, next) {
-  const expected = process.env.ADMIN_API_KEY;
-  const provided = req.header('x-admin-key');
-  if (!expected || expected === 'change-this-to-a-long-random-secret') {
-    return res.status(503).json({ error: 'Organiser access is unavailable.' });
-  }
-  const expectedBuffer = Buffer.from(expected);
-  const providedBuffer = Buffer.from(provided || '');
-  if (providedBuffer.length !== expectedBuffer.length || !timingSafeEqual(providedBuffer, expectedBuffer)) {
-    return res.status(401).json({ error: 'Invalid organiser key.' });
-  }
-  next();
 }
 function parseSite() {
   const row = one("SELECT value FROM site_settings WHERE key='site'");
@@ -197,7 +192,7 @@ function getPlayers({ type = '', teamId = '' } = {}) {
 }
 function getStandings(type = '', season = '') {
   const format = ['ground','turf'].includes(type) ? type : '';
-  const clauses=[]; const params=[];
+  const clauses=["m.status='completed'"]; const params=[];
   if(format){clauses.push('m.type=?');params.push(format);}
   if(season){clauses.push('m.season=?');params.push(season);}
   const matches=all(`SELECT m.id,m.result,m.team_a_id,m.team_b_id,m.match_date,m.type,m.season,
@@ -566,7 +561,7 @@ app.get('/api/leaderboards', (req,res) => {
   res.json(rows);
 });
 
-registerGroundRoutes(app);
+registerGroundRoutes(app, { adminOnly, all, run });
 
 app.post('/api/registrations', (req,res,next) => {
   try {
@@ -739,20 +734,74 @@ app.patch('/api/admin/site', adminOnly, (req,res) => {
 app.get('/api/admin/registrations', adminOnly, (_req,res) => res.json(all('SELECT * FROM registrations ORDER BY created_at DESC')));
 app.get('/api/admin/import-info', adminOnly, (_req,res) => res.json(one('SELECT * FROM source_imports ORDER BY imported_at DESC LIMIT 1')));
 app.get('/api/admin/players', adminOnly, (_req,res) => res.json(getPlayers()));
-app.post('/api/admin/players', adminOnly, (req,res) => {
-  const name=String(req.body.name||'').trim();const normalized=normalizePlayerName(name);
-  if(name.length<2 || !normalized)return res.status(400).json({error:'Enter a valid player name with at least two letters or numbers.'});
-  const existing=one('SELECT id,name FROM players WHERE normalized_name=?',[normalized]);
-  if(existing)return res.status(409).json({error:`${existing.name} is already in the database.`,existingPlayerId:existing.id});
-  const id=`p-${randomUUID()}`;const type=['ground','turf','both'].includes(req.body.type)?req.body.type:'ground';
-  const settings=getAuctionSettings();
-  transaction(()=>{
-    run(`INSERT INTO players(id,name,normalized_name,role,age,type,source_season) VALUES (?,?,?,?,?,?,?)`,
-      [id,name,normalized,req.body.role||'Player',Number(req.body.age)||null,type,req.body.sourceSeason||'Manual']);
-    run(`INSERT INTO auction_players(season,player_id,base_price,status) VALUES (?,?,?,'pending')`,[settings.season,id,settings.basePrice]);
-  });
-  res.status(201).json(mapPlayer(one('SELECT * FROM players WHERE id=?',[id])));
+const playerSchema = z.object({
+  name: z.string().trim().min(2).max(80),
+  type: z.enum(['ground', 'turf', 'both']).default('ground'),
+  teamId: z.string().max(100).nullable().default(null),
+  age: z.coerce.number().int().min(1).max(110).nullable().default(null),
+  role: z.string().trim().min(1).max(60).default('Player'),
+  jerseyNumber: z.coerce.number().int().min(0).max(9999).nullable().default(null),
+  profileImage: artworkUrl.optional().default(''),
+  sourceSeason: z.string().max(70).default('Manual')
 });
+function savePlayer(req, res) {
+  const current = req.params.id && one('SELECT * FROM players WHERE id=?', [req.params.id]);
+  if (req.params.id && !current) return res.status(404).json({ error: 'Player not found.' });
+  const parsed = playerSchema.safeParse({ ...(current && mapPlayer(current)), ...req.body });
+  if (!parsed.success) return res.status(400).json({ error: 'Check the player details.' });
+  const p = parsed.data;
+  const normalized = current?.name === p.name ? current.normalized_name : normalizePlayerName(p.name);
+  if (!normalized) return res.status(400).json({ error: 'Enter a valid player name.' });
+  if (p.teamId) {
+    const team = getTeam(p.teamId);
+    if (!team || (p.type !== 'both' && ![p.type, 'both'].includes(team.type))) {
+      return res.status(400).json({ error: 'Choose a team that plays this format.' });
+    }
+  }
+  const existing = one('SELECT id,name FROM players WHERE normalized_name=?', [normalized]);
+  if (existing && existing.id !== current?.id) return res.status(409).json({ error: existing.name + ' already exists. Select that player to edit.', existingPlayerId: existing.id });
+  const id = current?.id || 'p-' + randomUUID();
+  transaction(() => {
+    if (!current) {
+      const settings = getAuctionSettings();
+      run('INSERT INTO players(id,name,normalized_name,source_season) VALUES (?,?,?,?)', [id,p.name,normalized,p.sourceSeason]);
+      run("INSERT INTO auction_players(season,player_id,base_price,status) VALUES (?,?,?,'pending')", [settings.season,id,settings.basePrice]);
+    }
+    run('UPDATE players SET name=?,normalized_name=?,role=?,age=?,type=?,primary_team_id=?,jersey_number=?,profile_image=? WHERE id=?',
+      [p.name,normalized,p.role,p.age,p.type,p.teamId || null,p.jerseyNumber,p.profileImage,id]);
+  });
+  res.status(current ? 200 : 201).json(mapPlayer(one('SELECT * FROM players WHERE id=?', [id])));
+}
+app.post('/api/admin/players', adminOnly, savePlayer);
+app.patch('/api/admin/players/:id', adminOnly, savePlayer);
+
+const fixtureSchema = z.object({
+  type: z.enum(['ground','turf']), matchNo: z.coerce.number().int().positive().max(9999),
+  stage: z.string().trim().min(1).max(70), date: z.string().date(), time: z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/),
+  teamAId: z.string().min(1), teamBId: z.string().min(1), venue: z.string().trim().min(2).max(140),
+  status: z.enum(['scheduled','live','completed']), scoreA: z.string().trim().max(48).default(''),
+  scoreB: z.string().trim().max(48).default(''), result: z.string().trim().max(190).default('')
+});
+function saveFixture(req, res) {
+  const parsed = fixtureSchema.safeParse(req.body);
+  if (!parsed.success) return res.status(400).json({ error: 'Check the fixture details.' });
+  const m = parsed.data;
+  if (m.teamAId === m.teamBId || ![m.teamAId, m.teamBId].every(id => [m.type, 'both'].includes(getTeam(id)?.type))) {
+    return res.status(400).json({ error: 'Select two different teams in this format.' });
+  }
+  const id = req.params.id || 'fixture-' + randomUUID();
+  const values = [m.type, editions[m.type].format + ' Tournament', m.matchNo, m.stage, m.teamAId, m.teamBId,
+    m.date, m.time, m.venue, m.status, m.scoreA, m.scoreB, m.result, id];
+  if (req.params.id) {
+    const saved = run("UPDATE matches SET type=?,tournament=?,match_no=?,stage=?,team_a_id=?,team_b_id=?,match_date=?,match_time=?,venue=?,status=?,score_a=?,score_b=?,result=? WHERE id=? AND id LIKE 'fixture-%' AND source_scorecard_id IS NULL", values);
+    if (!saved.changes) return res.status(404).json({ error: 'Editable fixture not found.' });
+  } else {
+    run("INSERT INTO matches(type,tournament,match_no,stage,team_a_id,team_b_id,match_date,match_time,venue,status,score_a,score_b,result,id,season,source_datetime_zone) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,'Season 2','Asia/Kolkata')", values);
+  }
+  res.status(req.params.id ? 200 : 201).json(mapMatch(one('SELECT * FROM matches WHERE id=?', [id])));
+}
+app.post('/api/admin/fixtures', adminOnly, saveFixture);
+app.patch('/api/admin/fixtures/:id', adminOnly, saveFixture);
 app.get('/api/admin/teams', adminOnly, (_req,res) => res.json(getTeams()));
 app.post('/api/admin/teams', adminOnly, (req,res) => {
   const parsed=teamSchema.safeParse(req.body);

@@ -20,11 +20,19 @@ The PDFs list Seva Sadan College, Ulhasnagar as the venue. Per the organiser's c
 
 **Source-data limitations:** The scorecards do not provide official NRR or MVP award records. The table derives NRR from the scorecard innings and displays it as a calculated statistic; confirm the league's official NRR rules before using it for tie-break decisions. MVP leaderboard records remain unavailable until official awards are entered. Team points use a display assumption of 2 points per win because a points rule was not confirmed in the PDFs. Match rules for Season 2 (overs, squad sizes, dates and venues) are not assumed; they remain “to be announced”.
 
+## League admin
+
+Use the Admin link in the footer or go to `/admin`. The dashboard checks the key on the server, holds it in memory while open, and signs out on reload, navigation away or Sign out. It covers teams, players, Ground photo overrides, private website signups, Season 2 fixtures and scores, jersey panels, sponsors, auction and website settings. Historical scorecard data stays in the archive. The existing auction and sponsor forms accept the same key.
+
+The specific production hostname is paired with a SHA-256 verifier of a randomly generated 256-bit owner key in `backend/src/organiser.js`. The actual key stays outside the repository. Other deployments and local servers need their own `ADMIN_API_KEY`. Explicitly setting that variable on the host replaces the verifier. Setting it to an empty string disables access. To permanently revoke the original key, also remove or replace the pinned verifier before removing the override. Never put a key in frontend environment variables.
+
+The free Render service uses temporary storage. Download a backup in **Admin → Backups** after updates and before redeploying. Backups include the database and referenced uploads, are encrypted with the current admin key, and require that same key for restoration. The restore limit is 48 MB compressed. Restore replaces the current records after confirmation. Keep the backup and key separately. Use persistent storage before relying on this site for live auction or registration data.
+
 ## Open Ground registrations and player photos
 
 The Season 2 Ground form sends submissions to a private Google spreadsheet. Its **Website names** tab checks the timestamp and the **Your Name** header, filters out contact-like values and preserves blank rows. A separate workbook imports just that column. Its published **Players** tab contains **Registered player** and **Public photo**. Only the latter workbook's published view is read by the API. Never publish the response workbook or grant public edit access to either file.
 
-1. Open `/admin/players` and choose **Add photo** or **Change photo**. The link selects that registration's column B cell. Editing requires the organizer's Google account. No site-wide administrator key is involved.
+1. For a durable photo, open `/admin/players` and choose **Add photo** or **Change photo**. The link selects that registration's column B cell. Editing the sheet requires the organizer's Google account. An image uploaded directly in **Admin → Registrations** takes priority until cleared or the server resets.
 2. Confirm the name beside the cell and use **Insert → Image → Insert an image in the cell** in Sheets. Only insert an approved public portrait. Clear the photo cell to remove it.
 3. Check **Teams → Open Ground** after Google republishes the change. Allow several minutes. The website checks the published list once per minute while the page is open.
 

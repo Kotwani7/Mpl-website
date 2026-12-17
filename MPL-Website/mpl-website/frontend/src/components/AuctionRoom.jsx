@@ -15,7 +15,7 @@ function StatusPill({ status }) {
   return <span className={`auction-status auction-status--${status}`}>{label}</span>;
 }
 
-export default function AuctionRoom() {
+export default function AuctionRoom({ organiserKey = '' }) {
   const [summary, setSummary] = useState(null);
   const [players, setPlayers] = useState([]);
   const [events, setEvents] = useState([]);
@@ -23,7 +23,7 @@ export default function AuctionRoom() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
-  const [adminKey, setAdminKey] = useState('');
+  const [adminKey, setAdminKey] = useState(organiserKey);
   const [search, setSearch] = useState('');
   const [filter, setFilter] = useState('pending');
   const [selectedTeamId, setSelectedTeamId] = useState('');
@@ -137,10 +137,10 @@ export default function AuctionRoom() {
         </div>
       </div>
 
-      <div className="auction-admin-bar">
+      {!organiserKey && <div className="auction-admin-bar">
         <div className="auction-admin-copy"><LockKeyhole size={16} /><span><strong>ORGANISER ACCESS</strong><small>Required to nominate, sell and update auction rules.</small></span></div>
         <label className="auction-key-field"><span>ADMIN KEY</span><input type="password" value={adminKey} onChange={(e) => setAdminKey(e.target.value)} placeholder="Enter organiser access key" autoComplete="off" /></label>
-      </div>
+      </div>}
 
       {error && <div className="auction-message auction-message--error"><XCircle size={16} /> {error}</div>}
       {notice && <div className="auction-message auction-message--success"><CheckCircle2 size={16} /> {notice}</div>}

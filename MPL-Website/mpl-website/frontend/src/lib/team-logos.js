@@ -40,5 +40,5 @@ export function getTeamLogoSrc(team) {
     .map((key) => TEAM_LOGO_ASSETS[key])
     .find(Boolean);
   const storedLogo = typeof team?.logoUrl === 'string' ? team.logoUrl.trim() : '';
-  return mappedLogo || storedLogo || '';
+  return storedLogo || mappedLogo || '';
 }

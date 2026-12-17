@@ -8,6 +8,8 @@
 @import './pavilion.css';
 @import './match-day.css';
 @import './ground-players.css';
+.player-avatar img, .profile-avatar img { width: 100%; height: 100%; border-radius: inherit; object-fit: cover; }
+.player-avatar:has(img), .profile-avatar:has(img) { overflow: hidden; padding: 0; }
 
 @layer components {
 /* Leaderboard: image banner, data filters, and a compact four-column score table. */

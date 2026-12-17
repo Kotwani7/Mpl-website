@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react';
 import {
   Activity, ArrowRight, ArrowUpRight, BarChart3, CalendarDays, ChevronDown, ChevronUp,
   ChevronRight, CircleDot, Instagram, MapPin, Medal, Menu, Shield,
@@ -18,6 +18,7 @@ import KitRoom from './components/KitRoom';
 import { EditionBanner, TournamentCards } from './components/TournamentEdition';
 import { editions } from '../../shared/editions.mjs';
 
+const AdminPage = lazy(() => import('./components/AdminPage'));
 const metrics = [
   { id: 'mostRuns', label: 'Most Runs', short: 'RUNS', unit: 'runs' },
   { id: 'mostWickets', label: 'Most Wickets', short: 'WICKETS', unit: 'wkts' },
@@ -46,6 +47,7 @@ function pageFromPath(pathname) {
   const path = pathname.replace(/\/+$/, '') || '/';
   if (/^\/matches\/[^/]+$/.test(path)) return 'scorecard';
   if (path === '/admin/players') return 'photo-admin';
+  if (path === '/admin') return 'admin';
   return navItems.find((item) => item.path === path)?.id || ({ '/ground': 'ground', '/turf': 'turf' }[path]) || 'home';
 }
 
@@ -244,7 +246,7 @@ function PlayerCards({ players = [], teams = [], onSelect }) {
   return <div className="player-grid">{players.map((player) => {
     const team = teamMap.get(player.teamId);
     return <button className="player-card" key={player.id} onClick={(event) => onSelect(player, event.currentTarget)} aria-label={`View ${player.name} player profile`}>
-      <div className="player-avatar" style={{ '--team-color': team?.color || '#e11d2e' }}>{player.name.split(' ').map((n) => n[0]).join('').slice(0, 2)}</div>
+      <div className="player-avatar" style={{ '--team-color': team?.color || '#e11d2e' }}>{player.profileImage ? <img src={player.profileImage} loading="lazy" alt="" /> : player.name.split(' ').map((n) => n[0]).join('').slice(0, 2)}</div>
       <div className="player-card__info">
         <strong>{player.name}</strong>
         <span className="player-team">{team && <TeamCardMark team={team} />}{team?.name || 'MPL Player'}</span>
@@ -457,6 +459,7 @@ function Registration({ site, teams }) {
     <EditionBanner format="ground" title={<>Ground <em>registration</em></>} registration />
     <div className="registration-main">
       <h2>Turf registration</h2>
+      {site?.about && <p className="form-note">{site.about}</p>}
       {site ? <RegistrationForm open={site.registrationOpen} teams={teams} /> : <p role="status">Waiting for registration details…</p>}
     </div>
     <div className="contact-row"><div><span className="eyebrow">STAY IN THE LOOP</span><h3>FOLLOW THE <em>LEAGUE.</em></h3></div><div className="social-links">
@@ -480,6 +483,7 @@ function Footer({ site, onNavigate }) {
       </nav>
       <div className="league-footer__fine">
         <span>© {new Date().getFullYear()} Mahakal Premier League</span>
+        <a href="/admin" onClick={(event) => navigate(event, '/admin')}>Admin</a>
         {site?.contactEmail && <a href={'mailto:' + site.contactEmail}>{site.contactEmail}</a>}
         {site?.contactPhone && <a href={'tel:' + site.contactPhone}>{site.contactPhone}</a>}
         {site?.tagline && <span>{site.tagline}</span>}
@@ -495,7 +499,7 @@ export default function App() {
   const matchId = page === 'scorecard' ? location.split('?')[0].split('/')[2] : null;
   useEffect(() => {
     if (!matchId) {
-      const title = navItems.find((item) => item.id === page)?.label || (page === 'photo-admin' ? 'Player photos' : page === 'ground' ? 'Open Ground' : 'Turf');
+      const title = navItems.find((item) => item.id === page)?.label || ({ admin: 'League admin', 'photo-admin': 'Player photos', ground: 'Open Ground' }[page] || 'Turf');
       document.title = page === 'home' ? 'Mahakal Premier League | MPL' : title + ' | Mahakal Premier League';
     }
   }, [page, matchId]);
@@ -535,11 +539,14 @@ export default function App() {
         {page === 'leaderboards' && <Leaderboards teams={data.teams} tournaments={data.tournaments} />}
         {page === 'sponsors' && <SponsorsPage sponsors={data.sponsors} onUpdate={updateSponsors} />}
         {page === 'photo-admin' && <PlayerPhotoAdmin />}
+        {page === 'admin' && <Suspense fallback={<p className="empty-state">Loading league admin…</p>}>
+          <AdminPage data={data} refresh={retry} onUpdate={updateSponsors} />
+        </Suspense>}
         {page === 'jerseys' && <KitRoom teams={data.teams} jerseys={data.jerseys} loading={loading} />}
         {page === 'auction' && <AuctionRoom />}
         {page === 'register' && <Registration site={data.site} teams={data.teams} />}
       </>}
-      {!['sponsors', 'leaderboards', 'jerseys', 'photo-admin'].includes(page) && <MatchTicker matches={data.matches} onNavigate={navigate} />}
+      {!['sponsors', 'leaderboards', 'jerseys', 'photo-admin', 'admin'].includes(page) && <MatchTicker matches={data.matches} onNavigate={navigate} />}
       <Footer site={data.site} onNavigate={navigate} />
     </main>
     {error && <div className="api-notice" role="alert"><span className="api-notice__dot" /><span>Live league information is temporarily unavailable.</span><button type="button" onClick={retry}>Try again</button></div>}
