@@ -20,6 +20,14 @@ The PDFs list Seva Sadan College, Ulhasnagar as the venue. Per the organiser's c
 
 **Source-data limitations:** The scorecards do not provide official NRR or MVP award records. The table derives NRR from the scorecard innings and displays it as a calculated statistic; confirm the league's official NRR rules before using it for tie-break decisions. MVP leaderboard records remain unavailable until official awards are entered. Team points use a display assumption of 2 points per win because a points rule was not confirmed in the PDFs. Match rules for Season 2 (overs, squad sizes, dates and venues) are not assumed; they remain “to be announced”.
 
+## Season 1 Turf player photos
+
+The [CricMatters Season 1 roster](https://cricmatters.com/t/KXk7JFWbRq3LbTIR1nAp?tab=players) lists 132 squad entries and 60 unsold entries. The 190 available thumbnails live in `frontend/public/assets/players/season-1/`, named by tournament player ID. Vinu Valecha and Lakhan use initials.
+
+`shared/season1-auction.mjs` links 112 entries by team and name, including spelling variants and short names, to the existing scorecard IDs. On first startup with this release, the server fills empty Season 1 Turf portrait fields once. Later edits or removals in **Admin → Players** take precedence. The profile cards show both names where the auction name differs from the scorecard.
+
+The remaining 20 squad entries and 60 unsold entries appear separately in the Season 1 archive on **Turf → Players** and **Players**. They carry no scorecard stats and do not add players to the Season 2 auction or Ground registrations.
+
 ## League admin
 
 Use the Admin link in the footer or go to `/admin`. The dashboard checks the key on the server, holds it in memory while open, and signs out on reload, navigation away or Sign out. It covers teams, players, Ground photo overrides, private website signups, Season 2 fixtures and scores, jersey panels, sponsors, auction and website settings. Historical scorecard data stays in the archive. The existing auction and sponsor forms accept the same key.

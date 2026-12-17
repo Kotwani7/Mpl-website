@@ -259,12 +259,53 @@ test.describe('mobile menu', () => {
   });
 });
 
+test('Season 1 portraits stay with the completed Turf tournament', async ({ page, request }, info) => {
+  const { season1Auction } = await import('../shared/season1-auction.mjs');
+  const linked = season1Auction.filter(p => p.playerId);
+  const players = await (await request.get('/api/players')).json();
+  expect(players).toHaveLength(143);
+  expect(new Set(linked.map(p => p.playerId)).size).toBe(linked.length);
+  for (const entry of linked) {
+    expect(players.find(p => p.id === entry.playerId)).toMatchObject({
+      sourceSeason: 'Season 1', type: 'turf', teamId: entry.teamId, profileImage: entry.profileImage
+    });
+  }
+  expect((await (await request.get('/api/auction/summary')).json()).totals.totalPlayers).toBe(143);
+  await page.goto('/players');
+  await expect(page.locator('.player-avatar img')).toHaveCount(190);
+  await images(page);
+  const photos = await page.locator('.player-avatar img').evaluateAll(nodes => nodes.map(img => img.getAttribute('src')));
+  expect(new Set(photos).size).toBe(190);
+  expect(photos.sort()).toEqual(season1Auction.map(p => p.profileImage).filter(Boolean).sort());
+  await expect(page.locator('.auction-archive .player-card').filter({ hasText: 'Unsold' })).toHaveCount(60);
+  for (const width of [1440, 390]) {
+    await page.setViewportSize({ width, height: 940 });
+    await page.screenshot({ path: info.outputPath('players-' + width + '.png') });
+  }
+  const search = page.getByRole('searchbox');
+  await search.fill('Vansh Kotwani');
+  await page.locator('.player-card').click();
+  await expect(page.locator('.profile-avatar img')).toHaveAttribute('src', season1Auction.find(p => p.name === 'Vansh Kotwani').profileImage);
+  await page.keyboard.press('Escape');
+  await search.fill('Lakhan');
+  await expect(page.locator('.player-avatar')).toHaveText('L');
+  await page.locator('.player-card').click();
+  await expect(page.locator('.profile-stats')).toHaveCount(0);
+  await page.keyboard.press('Escape');
+  await page.goto('/turf');
+  await page.locator('.console-tab').filter({ hasText: 'Players' }).click();
+  await expect(page.locator('.player-avatar img')).toHaveCount(190);
+  await page.locator('.season-select-label select').selectOption('Season 2');
+  await expect(page.locator('.player-card, .auction-archive')).toHaveCount(0);
+  await expect(page.getByText('Squads to be announced.')).toBeVisible();
+});
+
 test('phone navigation, player filters, profiles, leaderboards and auction', async ({ page }) => {
   await page.setViewportSize({ width: 375, height: 840 });
   await page.goto('/');
   await page.locator('.site-menu-toggle').click();
   await page.locator('#site-menu-panel a[href="/players"]').click();
-  await expect(page.locator('.player-card')).toHaveCount(143);
+  await expect(page.locator('.roster-players:not(.auction-archive) .player-card')).toHaveCount(143);
   await page.locator('.roster-team-filter select').selectOption('s1-theroyalwarriors');
   await page.getByRole('searchbox').fill('Praveen Ochani');
   await expect(page.locator('.player-card')).toHaveCount(1);

@@ -465,18 +465,26 @@ main:focus { outline: none; }
 .site-page .player-card__info span, .site-page .player-mini-stats small, .form-note, .registration-points span { color: var(--text-secondary); font-size: 12px; }
 .roster-players .player-grid { grid-template-columns: repeat(auto-fit, minmax(min(420px, 100%), 1fr)); gap: 12px; padding-top: 14px; }
 .site-page .player-card {
-  grid-template-columns: 42px minmax(0, 1fr) auto;
+  --portrait-size: clamp(54px, 6vw, 68px);
+  grid-template-columns: var(--portrait-size) minmax(0, 1fr) auto;
   text-align: left;
   padding: 16px;
   border: 1px solid var(--border-primary);
   gap: 12px;
 }
 .player-card__arrow { color: var(--brass); }
-.player-card .player-avatar { width: 42px; height: 42px; display: grid; place-items: center; border-radius: 50%; }
+.player-card .player-avatar { width: var(--portrait-size); height: var(--portrait-size); display: grid; place-items: center; border-radius: 50%; }
+.profile-identity .profile-avatar { width: clamp(72px, 18vw, 112px); height: auto; aspect-ratio: 1; flex: none; }
+.profile-identity > div { min-width: 0; overflow-wrap: anywhere; }
+.profile-modal .profile-footnote { font-size: 13px; color: var(--text-secondary); }
+.roster-page__masthead a { display: block; width: fit-content; color: var(--brass); text-decoration: underline; text-underline-offset: 3px; }
+.auction-archive { margin-top: 32px; }
+.auction-archive h2 { scroll-margin-top: 110px; }
+.auction-archive p { margin: 12px 0 0; color: var(--text-secondary); font-size: 14px; }
 .player-card__info :is(strong, span) { white-space: normal; overflow-wrap: anywhere; }
 .site-page .player-mini-stats { display: none; }
 @media (min-width: 760px) {
-  .site-page .roster-players .player-card { grid-template-columns: 42px minmax(0, 1fr) auto auto; }
+  .site-page .roster-players:not(.auction-archive) .player-card { grid-template-columns: var(--portrait-size) minmax(0, 1fr) auto auto; }
   .site-page .roster-players .player-mini-stats { display: flex; padding: 0; gap: 14px; }
 }
 .roster-search { display: block; margin: 16px 0; }

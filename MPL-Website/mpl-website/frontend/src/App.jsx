@@ -6,6 +6,7 @@ import {
 } from 'lucide-react';
 import SectionHeading from './components/SectionHeading';
 import PlayerProfile from './components/PlayerProfile';
+import PlayerAvatar from './components/PlayerAvatar';
 import GroundPlayers, { PlayerPhotoAdmin } from './components/GroundPlayers';
 import MatchScorecard from './components/MatchScorecard';
 import TeamCardMark from './components/TeamCardMark';
@@ -17,6 +18,7 @@ import { api } from './lib/api';
 import KitRoom from './components/KitRoom';
 import { EditionBanner, TournamentCards } from './components/TournamentEdition';
 import { editions } from '../../shared/editions.mjs';
+import { season1Auction } from '../../shared/season1-auction.mjs';
 
 const AdminPage = lazy(() => import('./components/AdminPage'));
 const metrics = [
@@ -241,18 +243,45 @@ function TeamCards({ teams = [], onNavigate }) {
   </article>)}</div>;
 }
 
+const auctionByPlayer = new Map(season1Auction.filter(entry => entry.playerId).map(entry => [entry.playerId, entry]));
+function withSeason1Details(player) {
+  const entry = auctionByPlayer.get(player.id);
+  if (!entry || player.sourceSeason !== 'Season 1' || player.type !== 'turf' || entry.teamId !== player.teamId) return player;
+  return {
+    ...player,
+    auctionName: entry.name !== player.name ? entry.name : '',
+    role: player.role === 'Player' ? entry.role : player.role
+  };
+}
+
+const auctionOnly = season1Auction.filter(entry => !entry.playerId).map(entry => ({
+  ...entry, auctionOnly: true, type: 'turf', sourceSeason: 'Season 1'
+}));
+
+function Season1AuctionPlayers({ players, teams, onSelect }) {
+  if (!players.length) return null;
+  return <section className="roster-players auction-archive" aria-labelledby="auction-players">
+    <div className="roster-section-heading">
+      <h2 id="auction-players" tabIndex={-1}>Season 1 auction</h2>
+      <span>{players.length} {players.length === 1 ? 'ENTRY' : 'ENTRIES'}</span>
+    </div>
+    <p>These Turf auction entries have no confirmed match in the Season 1 scorecards.</p>
+    <PlayerCards players={players} teams={teams} onSelect={onSelect} />
+  </section>;
+}
+
 function PlayerCards({ players = [], teams = [], onSelect }) {
   const teamMap = new Map(teams.map((team) => [team.id, team]));
   return <div className="player-grid">{players.map((player) => {
     const team = teamMap.get(player.teamId);
-    return <button className="player-card" key={player.id} onClick={(event) => onSelect(player, event.currentTarget)} aria-label={`View ${player.name} player profile`}>
-      <div className="player-avatar" style={{ '--team-color': team?.color || '#e11d2e' }}>{player.profileImage ? <img src={player.profileImage} loading="lazy" alt="" /> : player.name.split(' ').map((n) => n[0]).join('').slice(0, 2)}</div>
+    return <button className="player-card" key={player.id} onClick={(event) => onSelect(player, event.currentTarget)} aria-label={`View ${player.auctionName || player.name} player profile`}>
+      <PlayerAvatar player={player} team={team} />
       <div className="player-card__info">
-        <strong>{player.name}</strong>
-        <span className="player-team">{team && <TeamCardMark team={team} />}{team?.name || 'MPL Player'}</span>
-        <small>{player.role}{player.jerseyNumber ? ' · #' + player.jerseyNumber : ''}</small>
+        <strong>{player.auctionName || player.name}</strong>
+        <span className="player-team">{team && <TeamCardMark team={team} />}{team?.name || (player.auctionOnly ? 'Unsold' : 'MPL Player')}</span>
+        <small>{player.auctionName ? 'Scorecard · ' + player.name : player.role}{player.jerseyNumber ? ' · #' + player.jerseyNumber : ''}</small>
       </div>
-      <div className="player-mini-stats"><span><b>{player.runs}</b><small>RUNS</small></span><span><b>{player.wickets}</b><small>WKTS</small></span></div>
+      {!player.auctionOnly && <div className="player-mini-stats"><span><b>{player.runs}</b><small>RUNS</small></span><span><b>{player.wickets}</b><small>WKTS</small></span></div>}
       <ChevronRight className="player-card__arrow" size={18} aria-hidden="true" />
     </button>;
   })}</div>;
@@ -278,17 +307,24 @@ function TeamsDirectory({ data, loading, activeTab = 'teams', onNavigate }) {
   }, [data.teams, loading, teamFilter]);
   const [selectedPlayer, setSelectedPlayer] = useState(null);
   const profileTriggerRef = useRef(null);
+  const openProfile = (player, trigger) => {
+    profileTriggerRef.current = trigger;
+    setSelectedPlayer(player);
+  };
   const closePlayerProfile = () => {
     setSelectedPlayer(null);
     requestAnimationFrame(() => profileTriggerRef.current?.focus());
   };
   const teams = data.teams.filter((team) => format === 'overall' || team.type === format || team.type === 'both');
   const query = search.trim().toLowerCase();
-  const players = data.players.filter((player) =>
-    (format === 'overall' || player.type === format || player.type === 'both')
-    && (teamFilter === 'all' || player.teamId === teamFilter)
-    && player.name.toLowerCase().includes(query)
+  const matchesTeam = player => teamFilter === 'all' || player.teamId === teamFilter;
+  const players = data.players.map(withSeason1Details).filter(player =>
+    (format === 'overall' || player.type === format || player.type === 'both') && matchesTeam(player)
+    && (player.name.toLowerCase().includes(query) || player.auctionName?.toLowerCase().includes(query))
   );
+  const morePlayers = activeTab === 'players' && format !== 'ground'
+    ? auctionOnly.filter(player => matchesTeam(player) && player.name.toLowerCase().includes(query))
+    : [];
   const formats = [{ id: 'overall', label: 'All formats' }, { id: 'ground', label: 'Open Ground' }, { id: 'turf', label: 'Turf' }];
   return <section className="roster-page section-shell" aria-labelledby="roster-title">
     {activeTab === 'teams' && format !== 'overall'
@@ -296,11 +332,13 @@ function TeamsDirectory({ data, loading, activeTab = 'teams', onNavigate }) {
       : <header className="roster-page__masthead">
         <div>
           <h1 id="roster-title">Meet the <em>{activeTab === 'teams' ? 'teams.' : 'players.'}</em></h1>
-          <p>{activeTab === 'teams' ? 'Explore the MPL franchises and their season records.' : format === 'ground' ? 'Follow Ground registrations and announced squads.' : 'Browse player cards and open a profile for career figures.'}</p>
+          <p>{activeTab === 'teams' ? 'Explore the MPL franchises and their season records.' : format === 'ground' ? 'Follow Ground registrations and announced squads.' : 'Open a profile for match stats.'}
+            {morePlayers.length > 0 && players.length > 0 && !loading && <> <a href="#auction-players">{morePlayers.length} more from the Season 1 auction</a></>}
+          </p>
         </div>
         <div className="roster-count">
-          <strong>{loading ? '—' : activeTab === 'teams' ? teams.length : players.length}</strong>
-          <span>{activeTab === 'teams' ? 'TEAMS' : 'SQUAD PLAYERS'}<br />IN THIS VIEW</span>
+          <strong>{loading ? '—' : activeTab === 'teams' ? teams.length : players.length || morePlayers.length}</strong>
+          <span>{activeTab === 'teams' ? 'TEAMS' : !players.length && morePlayers.length ? 'AUCTION ENTRIES' : 'SQUAD PLAYERS'}<br />IN THIS VIEW</span>
         </div>
       </header>}
     <nav className="roster-view-tabs" aria-label="Teams and players"><button type="button" aria-current={activeTab === 'teams' ? 'page' : undefined} className={activeTab === 'teams' ? 'is-active' : ''} onClick={() => onNavigate('/teams?format=' + format)}>Teams</button><button type="button" aria-current={activeTab === 'players' ? 'page' : undefined} className={activeTab === 'players' ? 'is-active' : ''} onClick={() => onNavigate('/players?format=' + format)}>Players</button></nav>
@@ -323,7 +361,19 @@ function TeamsDirectory({ data, loading, activeTab = 'teams', onNavigate }) {
     </div>}
     {format !== 'turf' && (activeTab === 'teams' || teamFilter === 'all') &&
       <GroundPlayers search={activeTab === 'players' ? search : undefined} />}
-    {activeTab === 'teams' ? <section className="roster-teams" aria-labelledby="roster-teams-title"><div className="roster-section-heading"><div><span className="eyebrow">FRANCHISE FILES</span><h2 id="roster-teams-title">Teams</h2></div><span>{teams.length ? teams.length + ' LISTED' : 'PENDING'}</span></div>{loading ? <div className="empty-state">Loading team records…</div> : teams.length ? <TeamCards teams={teams} onNavigate={onNavigate} /> : <p className="empty-state">No teams have been announced for this format.</p>}</section> : <section className="roster-players" aria-labelledby="roster-players-title"><div className="roster-section-heading"><div><span className="eyebrow">SQUAD DIRECTORY</span><h2 id="roster-players-title">Players</h2></div><span aria-live="polite">{players.length} {players.length === 1 ? 'PLAYER' : 'PLAYERS'}</span></div>{loading ? <div className="empty-state">Loading player records…</div> : players.length ? <PlayerCards players={players} teams={teams} onSelect={(player, trigger) => { profileTriggerRef.current = trigger; setSelectedPlayer(player); }} /> : <div className="empty-state">{query ? 'No matching players. Try another name or change the filters.' : 'No players have been announced for this selection.'}</div>}</section>}
+    {activeTab === 'teams' ? <section className="roster-teams" aria-labelledby="roster-teams-title"><div className="roster-section-heading"><div><span className="eyebrow">FRANCHISE FILES</span><h2 id="roster-teams-title">Teams</h2></div><span>{teams.length ? teams.length + ' LISTED' : 'PENDING'}</span></div>{loading ? <div className="empty-state">Loading team records…</div> : teams.length ? <TeamCards teams={teams} onNavigate={onNavigate} /> : <p className="empty-state">No teams have been announced for this format.</p>}</section> : loading ? (
+      <div className="empty-state">Loading player records…</div>
+    ) : <>
+      {players.length > 0 && <section className="roster-players" aria-labelledby="roster-players-title">
+        <div className="roster-section-heading">
+          <h2 id="roster-players-title">{format === 'turf' && players.every(p => p.sourceSeason === 'Season 1') ? 'Season 1 players' : 'Players'}</h2>
+          <span aria-live="polite">{players.length} {players.length === 1 ? 'PLAYER' : 'PLAYERS'}</span>
+        </div>
+        <PlayerCards players={players} teams={teams} onSelect={openProfile} />
+      </section>}
+      <Season1AuctionPlayers players={morePlayers} teams={teams} onSelect={openProfile} />
+      {!players.length && !morePlayers.length && <div className="empty-state">{query ? 'No matching players. Try another name or change the filters.' : 'No players have been announced for this selection.'}</div>}
+    </>}
     <PlayerProfile player={selectedPlayer} teams={data.teams} onClose={closePlayerProfile} />
   </section>;
 }
@@ -345,7 +395,7 @@ function LeagueHub({ data, loading, onNavigate, initialFormat = 'turf', lockedFo
   const populatedSeason = seasons.find((item) => data.matches.some((match) => match.type === format && match.season === item.season));
   const season = seasons.some((item) => item.season === seasonOverride) ? seasonOverride : (populatedSeason?.season || seasons[0]?.season || '');
   const teams = data.teams.filter((team) => team.type === format || team.type === 'both');
-  const players = data.players.filter((player) => (player.type === format || player.type === 'both') && (!season || !player.sourceSeason || player.sourceSeason === season));
+  const players = data.players.filter((player) => (player.type === format || player.type === 'both') && (!season || !player.sourceSeason || player.sourceSeason === season)).map(withSeason1Details);
   const matches = data.matches.filter((match) => match.type === format && (!season || match.season === season));
   const tabs = [{ id: 'matches', label: 'Matches', icon: CalendarDays }, { id: 'players', label: 'Players', icon: Users }, { id: 'teams', label: 'Teams', icon: Shield }, { id: 'table', label: 'Season table', icon: BarChart3 }];
 
@@ -386,6 +436,8 @@ function LeagueHub({ data, loading, onNavigate, initialFormat = 'turf', lockedFo
             {view === 'matches' && <div className="match-list">{(showAll ? matches : matches.slice(0, 4)).map((match) => <MatchCard key={match.id} match={match} onNavigate={onNavigate} />)}{matches.length === 0 && <div className="empty-state">No verified {format === 'ground' ? 'open-ground' : 'turf'} fixtures are published for {season || 'this season'} yet.</div>}</div>}
             {format === 'ground' && (!season || season === edition.season) && ['teams', 'players'].includes(view) && <GroundPlayers />}
             {view === 'players' && (players.length ? <PlayerCards players={players} teams={teams} onSelect={setSelectedPlayer} /> : <p className="empty-state">Squads to be announced.</p>)}
+            {view === 'players' && format === 'turf' && season === 'Season 1' &&
+              <Season1AuctionPlayers players={auctionOnly} teams={teams} onSelect={setSelectedPlayer} />}
             {view === 'teams' && (teams.length ? <TeamCards teams={teams} onNavigate={onNavigate} /> : <p className="empty-state">{format === 'ground' ? 'Ground' : 'Turf'} teams to be announced.</p>)}
             {view === 'table' && (standingsError ? <p className="empty-state" role="alert">{standingsError}</p>
               : standingsLoading ? <div className="empty-state">Loading the season table…</div> : <StandingsTable standings={standings} />)}

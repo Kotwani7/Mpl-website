@@ -3,6 +3,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { randomUUID } from 'node:crypto';
 import { DatabaseSync } from 'node:sqlite';
+import { season1Auction } from '../../shared/season1-auction.mjs';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const seedDataDir = path.resolve(__dirname, '../data');
@@ -313,6 +314,21 @@ function migrateSchema() {
   });
 }
 
+// Run once on new and existing databases. An organiser can replace or clear a
+// portrait afterwards without the next restart undoing their edit.
+function importSeason1Portraits() {
+  if (one("SELECT 1 FROM site_settings WHERE key='season1_portraits'")) return;
+  transaction(() => {
+    const update = getDb().prepare(`UPDATE players SET profile_image=?
+      WHERE id=? AND primary_team_id=? AND id=('s1p-' || normalized_name)
+      AND source_season='Season 1' AND type='turf' AND profile_image=''`);
+    for (const { playerId, teamId, profileImage } of season1Auction) {
+      if (playerId && profileImage) update.run(profileImage, playerId, teamId);
+    }
+    run("INSERT INTO site_settings(key,value) VALUES ('season1_portraits','1')");
+  });
+}
+
 export async function initStore() {
   fs.mkdirSync(dataDir, { recursive: true });
   database = new DatabaseSync(databaseFile);
@@ -322,6 +338,7 @@ export async function initStore() {
   migrateSchema();
   const count = one('SELECT COUNT(*) AS total FROM teams')?.total || 0;
   if (!count) seedDatabase();
+  importSeason1Portraits();
   if (fs.existsSync(legacyJsonFile) && !one("SELECT value FROM site_settings WHERE key='legacy_migrated'")) {
     migrateLegacyRegistrations();
     run("INSERT OR REPLACE INTO site_settings(key,value) VALUES ('legacy_migrated','true')");
