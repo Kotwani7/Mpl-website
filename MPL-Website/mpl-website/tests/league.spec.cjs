@@ -585,7 +585,16 @@ test('personalised back follows the selected kit and resets without publishing',
     await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
     return canvas.screenshot();
   };
-  const original = await frame();
+  // The print texture is regenerated when the web font arrives. Capture a
+  // settled baseline and allow a WebGL repaint before comparing the reset.
+  await page.evaluate(() => document.fonts.ready.then(() => true));
+  let original = await frame();
+  await expect.poll(async () => {
+    const next = await frame();
+    const stable = next.equals(original);
+    original = next;
+    return stable;
+  }).toBe(true);
   await page.getByRole('button', { name: 'Rotate automatically' }).click();
   await name.fill('Vansh');
   await expect(status).toContainText('VANSH · 1');
@@ -596,7 +605,7 @@ test('personalised back follows the selected kit and resets without publishing',
   expect((await frame()).equals(original)).toBe(false);
   await page.getByRole('button', { name: 'Reset print' }).click();
   await expect(status).toContainText('ACHAL · 1');
-  expect((await frame()).equals(original)).toBe(true);
+  await expect.poll(async () => (await frame()).equals(original)).toBe(true);
   await page.setViewportSize({ width: 320, height: 780 });
   await number.fill('1008');
   await name.fill('SINGH');

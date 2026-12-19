@@ -4,7 +4,8 @@
 
 ## Releases
 
-- Keep a single Railway replica in Singapore. The service tracks [codex/mpl-production](https://github.com/Kotwani7/Mpl-website/tree/codex/mpl-production), rooted at `MPL-Website/mpl-website`. Changes to main do not release here. Keep main untouched until the previous service is retired.
+- Keep a single Railway replica in Singapore. The production source is [codex/mpl-production](https://github.com/Kotwani7/Mpl-website/tree/codex/mpl-production), rooted at `MPL-Website/mpl-website`. Keep main untouched until the previous service is retired.
+- For [automatic releases](https://docs.railway.com/deployments/github-autodeploys), the Railway GitHub App needs access to `Kotwani7/Mpl-website`. In the production service's Settings → Source, confirm that the branch is `codex/mpl-production` and autodeploy is enabled. Verify each push by matching its commit ID against the successful Railway deployment. If GitHub permissions are missing, explicitly deploy that branch through Railway's source connection. Avoid “Deploy Latest Commit” when the branch selector is empty because this can deploy main.
 - Before pushing, run `npm ci --include=dev`, `npm run build`, `npm test`, `npm run test:e2e` and `npm run db:check` from that directory. Take an encrypted backup before each release. Deploy outside matches because the volume can only attach to one instance at a time.
 - Railway builds with `npm run build` and starts `node backend/src/server.js`. The same build serves the site and API. Run `npm run verify:live` after each deployment to check redirects, public pages, access controls and the live stream. Compare team, player and match totals with the last backup. Check a scorecard and admin sign-in.
 - The Cloudflare Worker forwards requests to the Railway HTTPS service and caches public assets. App releases need no Worker release. For changes to the proxy itself, run `npx wrangler deploy -c edge/wrangler.jsonc --keep-vars` after signing in. Set the same random `MPL_PROXY_KEY` in both providers' secret stores. Never include keys in Git or a Vite variable.
@@ -13,9 +14,21 @@
 
 ## Budget and DNS
 
-- [Railway Free](https://docs.railway.com/pricing/free-plan) follows the unpaid trial. Check usage in the dashboard weekly and before matches. The monthly allowance covers CPU, memory, storage and traffic together. When exhausted, service stops until reset. Idle containers sleep. Monitor the 500 MB disk, especially when adding receipts or artwork. There is no replica or automatic failover.
-- [Cloudflare Free](https://developers.cloudflare.com/workers/platform/limits/) limits Worker requests. Avoid caching private paths. Check the quota before tournament days. Domain registration and renewal stay with GoDaddy.
-- The assigned nameservers are `maisie.ns.cloudflare.com` and `sam.ns.cloudflare.com`. Keep both web hostnames proxied with Worker routes for `mahakalpremierleague.com/*` and `www.mahakalpremierleague.com/*`. The Worker redirects www and HTTP to the apex over HTTPS. Cloudflare handles public SSL renewal. Preserve DNS-only mail policy and Domain Connect records. Check the registrar and Cloudflare before changing email settings.
+- [Railway Free](https://docs.railway.com/pricing/free-plan) costs $0. The unpaid 30-day trial has $5 in credits, then Free includes $5 of usage per month across CPU, memory, storage and traffic. At the limit, service stops until reset. The container can sleep after 5–10 minutes of inactivity, so check the homepage and a scorecard before each match. Review usage weekly. Monitor the 500 MB disk, especially when adding receipts or artwork. There is no automatic failover.
+- [Cloudflare Workers Free](https://developers.cloudflare.com/workers/platform/limits/) costs $0 and allows 100,000 requests per day across the account. Check usage before tournament days. Domain renewal stays with GoDaddy and is separate.
+- At GoDaddy keep nameservers `maisie.ns.cloudflare.com` and `sam.ns.cloudflare.com`. Cloudflare handles [certificate renewal](https://developers.cloudflare.com/ssl/edge-certificates/universal-ssl/enable-universal-ssl/). Preserve the DNS-only `_dmarc` TXT and `_domainconnect` CNAME. There were no MX records at cutover.
+- Both web records must stay proxied. The Worker `mahakal-premier-league` handles `mahakalpremierleague.com/*` and `www.mahakalpremierleague.com/*`, redirects www and HTTP to the HTTPS apex with status 308, and fetches `https://mpl-production-7f18df0d.up.railway.app`. Never pin the IPs returned by a public DNS lookup. If rebuilding the zone, use Cloudflare's [reserved placeholder](https://developers.cloudflare.com/dns/manage-dns-records/how-to/create-dns-records/) for the Worker.
+
+| Name | Type | Imported values at cutover | Value for a fresh zone | Proxy | TTL |
+| --- | --- | --- | --- | --- | --- |
+| `@` | A | `13.248.243.5`, `76.223.105.230` | `192.0.2.0` | Proxied | Auto |
+| `www` | CNAME | `mahakalpremierleague.com` | `mahakalpremierleague.com` | Proxied | Auto |
+
+The two imported A records are former parking addresses. The Worker intercepts requests before they reach those addresses. If your DNS lookup returns either parking address directly, wait for that resolver to refresh before signing in. The correct public answers are Cloudflare edge addresses and may change.
+
+### Why this setup
+
+Railway keeps the Express server, SQLite transactions, live score stream and filesystem uploads together. Cloudflare provides DNS, TLS and public asset caching. A Workers-only app or [Supabase](https://supabase.com/pricing) would require replacing the current SQLite and filesystem storage. [Vercel Functions](https://vercel.com/docs/functions/limitations) and [Netlify Functions](https://docs.netlify.com/build/functions/configuration/) have request limits below the app's 38 MB jersey and 48 MB backup uploads. An always-on [VPS](https://www.digitalocean.com/pricing/droplets) would add a monthly bill, patching and server maintenance.
 
 ## Backups and rollback
 
