@@ -19,7 +19,7 @@ test.beforeEach(async ({page}) => {
 });
 async function start(){
   service=fork('backend/src/server.js',[],{silent:true,env:{...process.env,PORT:'4253',MPL_DATA_DIR:dir,
-    MPL_UPLOADS_DIR:path.join(dir,'uploads'),NODE_ENV:'production',ADMIN_API_KEY:key}});
+    MPL_UPLOADS_DIR:path.join(dir,'uploads'),NODE_ENV:'production',MPL_STORAGE:'persistent',FRONTEND_ORIGIN:origin,ADMIN_API_KEY:key}});
   await new Promise((resolve,reject)=>{
     service.stdout.on('data',b=>{if(String(b).includes('MPL API listening'))resolve();});
     service.stderr.on('data',b=>console.log(String(b)));

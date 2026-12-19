@@ -23,7 +23,7 @@ test.describe.configure({ timeout: 150000 });
 test.beforeAll(async () => {
   dir = mkdtempSync(path.join(tmpdir(), 'mpl-test-'));
   service = fork('backend/src/server.js', [], {
-    env: { ...process.env, PORT: '4198', NODE_ENV: 'production', FRONTEND_ORIGIN: origin,
+    env: { ...process.env, PORT: '4198', NODE_ENV:'production',MPL_STORAGE:'persistent', FRONTEND_ORIGIN: origin,
       ADMIN_API_KEY: key, MPL_DATA_DIR: dir, MPL_UPLOADS_DIR: path.join(dir, 'uploads') },
     silent: true
   });

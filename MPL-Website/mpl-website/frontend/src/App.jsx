@@ -566,6 +566,13 @@ export default function App() {
   const page = pageFromPath(location.split('?')[0]);
   const matchId = page === 'scorecard' ? location.split('?')[0].split('/')[2] : null;
   useEffect(() => {
+    const canonical = document.querySelector('link[rel="canonical"]');
+    if (canonical) {
+      const url = new URL(canonical.href);
+      url.pathname = window.location.pathname;
+      canonical.href = url.href;
+      document.querySelector('meta[property="og:url"]')?.setAttribute('content', url.href);
+    }
     if (!matchId) {
       const title = navItems.find((item) => item.id === page)?.label || ({ admin: 'League admin', 'photo-admin': 'Player photos', ground: 'Open Ground' }[page] || 'Turf');
       document.title = page === 'home' ? 'Mahakal Premier League | MPL' : title + ' | Mahakal Premier League';

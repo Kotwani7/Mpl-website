@@ -1,0 +1,11 @@
+{
+  "name": "mahakal-premier-league",
+  "main": "worker.mjs",
+  "compatibility_date": "2026-11-01",
+  "workers_dev": true,
+  "preview_urls": false,
+  "vars": {
+    "PUBLIC_ORIGIN": "https://mahakalpremierleague.com",
+    "ORIGIN": "https://mpl-production-7f18df0d.up.railway.app"
+  }
+}

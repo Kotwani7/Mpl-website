@@ -1,8 +1,5 @@
 import { createHash, timingSafeEqual } from 'node:crypto';
 
-// This is the public SHA-256 verifier for a random 256-bit key, scoped to the
-// league's Render service. A host-supplied key replaces it, even when disabled.
-const deploymentVerifier = '1b2f6ecdaab6fe8b9e26933dfc8a9a245ec19fd3fd3d0ac3f61c0952b1015198';
 const digest = value => createHash('sha256').update(value).digest();
 
 export function configuredVerifier(env) {
@@ -10,9 +7,6 @@ export function configuredVerifier(env) {
   if (key !== undefined) {
     if (!key.trim() || key === 'change-this-to-a-long-random-secret') return null;
     return digest(key);
-  }
-  if (env.NODE_ENV === 'production' && env.RENDER_EXTERNAL_HOSTNAME === 'mpl-website-73hr.onrender.com') {
-    return Buffer.from(deploymentVerifier, 'hex');
   }
   return null;
 }

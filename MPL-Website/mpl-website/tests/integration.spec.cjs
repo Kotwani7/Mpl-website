@@ -15,7 +15,7 @@ test.use({baseURL:origin, reducedMotion:'reduce', launchOptions:{ channel:proces
 test.describe.configure({timeout:120000});
 async function start(env={}){
   service=fork('backend/src/server.js',[],{silent:true,env:{...process.env,PORT:'4250',MPL_DATA_DIR:dir,
-    MPL_UPLOADS_DIR:path.join(dir,'uploads'),NODE_ENV:'production',ADMIN_API_KEY:key,...env}});
+    MPL_UPLOADS_DIR:path.join(dir,'uploads'),NODE_ENV:'production',MPL_STORAGE:'persistent',FRONTEND_ORIGIN:origin,ADMIN_API_KEY:key,...env}});
   await new Promise((resolve,reject)=>{
     service.stdout.on('data',b=>{if(String(b).includes('MPL API listening'))resolve();});
     service.stderr.on('data',b=>console.log(String(b)));
@@ -146,9 +146,9 @@ test('API privacy, retry, projection, backup and restart',async({request})=>{
   expect(await (await request.get('/api/admin/live/'+id+'/audit',{headers})).json()).toHaveLength(11);
 });
 
-test('Render Free serves the archive and refuses payment data on temporary storage',async({request})=>{
+test('temporary storage serves the archive and refuses payment data on temporary storage',async({request})=>{
   await stop();
-  await start({RENDER:'true',MPL_DATA_DIR:path.join(dir,'free'),MPL_UPLOADS_DIR:path.join(dir,'free-uploads')});
+  await start({MPL_STORAGE:'temporary',MPL_DATA_DIR:path.join(dir,'free'),MPL_UPLOADS_DIR:path.join(dir,'free-uploads')});
   expect((await (await request.get('/api/health')).json()).counts.matches).toBe(19);
   expect((await (await request.get('/api/admin/access',{headers})).json()).temporary).toBe(true);
   expect(await (await request.get('/api/jersey-payment')).json()).toBeNull();

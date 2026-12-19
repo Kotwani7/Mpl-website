@@ -1,4 +1,4 @@
-import { temporary } from './environment.js';
+import { temporary, production, publicOrigin } from './environment.js';
 import { registerLiveRoutes, liveSnapshot } from './live.js';
 import { registerOrderRoutes } from './orders.js';
 import fs from 'node:fs';
@@ -10,8 +10,9 @@ import compression from 'compression';
 import helmet from 'helmet';
 import rateLimit from 'express-rate-limit';
 import { z } from 'zod';
-import { randomUUID } from 'node:crypto';
+import { randomUUID, timingSafeEqual } from 'node:crypto';
 import { adminOnly } from './organiser.js';
+import { registerPages } from './pages.js';
 import { registerBackupRoutes } from './adminBackup.js';
 import { editions } from '../../shared/editions.mjs';
 import { registerGroundRoutes } from './groundRegistrations.js';
@@ -26,13 +27,40 @@ fs.mkdirSync(jerseyUploadsDir, { recursive: true });
 const app = express();
 const port = Number(process.env.PORT || 4000);
 app.set('trust proxy', 1);
-const renderOrigin = process.env.RENDER_EXTERNAL_HOSTNAME ? `https://${process.env.RENDER_EXTERNAL_HOSTNAME}` : '';
-const allowedOrigins = new Set([...(process.env.FRONTEND_ORIGIN || 'http://localhost:5173,http://127.0.0.1:5173').split(',').map((s) => s.trim()), 'http://localhost:5173', 'http://127.0.0.1:5173', `http://localhost:${port}`, `http://127.0.0.1:${port}`, renderOrigin].filter(Boolean));
+const localOrigin = 'http://127.0.0.1:' + port;
+const allowedOrigins = new Set([
+  publicOrigin,
+  ...(process.env.FRONTEND_ORIGIN || '').split(',').map(s => s.trim()),
+  ...(production ? [] : [localOrigin, 'http://localhost:' + port, 'http://localhost:5173', 'http://127.0.0.1:5173'])
+].filter(Boolean));
+const proxyKey = Buffer.from(process.env.MPL_PROXY_KEY || '');
+app.use((req, res, next) => {
+  // Only a trusted edge may pass the visitor IP through the hosting proxy.
+  const token = Buffer.from(req.get('x-mpl-proxy') || '');
+  if (proxyKey.length && token.length === proxyKey.length && timingSafeEqual(proxyKey, token)) {
+    req.headers['x-forwarded-for'] = req.get('x-mpl-ip') || req.headers['x-forwarded-for'];
+  } else if (production && publicOrigin && req.hostname !== new URL(publicOrigin).hostname) {
+    res.set('X-Robots-Tag', 'noindex');
+  }
+  if (publicOrigin && (req.hostname === 'www.' + new URL(publicOrigin).hostname ||
+      (req.hostname === new URL(publicOrigin).hostname && !req.secure))) {
+    return res.redirect(308, publicOrigin + req.originalUrl);
+  }
+  if (req.get('origin') && !allowedOrigins.has(req.get('origin'))) {
+    return res.status(403).json({ error: 'Origin not allowed.' });
+  }
+  next();
+});
 app.use(helmet({
   crossOriginResourcePolicy: { policy: 'cross-origin' },
   contentSecurityPolicy: { directives: { imgSrc: ["'self'", 'data:', 'blob:', 'https:'] } }
 }));
-app.use(cors({ origin: (origin, callback) => { if (!origin || allowedOrigins.has(origin)) return callback(null, true); return callback(new Error(`Origin ${origin} is not allowed by MPL API CORS settings.`)); }, methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE'] }));
+app.use(cors({ origin: [...allowedOrigins], methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE'] }));
+app.use(compression());
+app.use('/api', (_req, res, next) => {
+  res.set('Cache-Control', 'private, no-cache');
+  next();
+});
 // Even direct navigation to an uploaded SVG must not run scripts in the site's origin.
 app.use('/uploads/sponsors', (_req, res, next) => {
   res.set('Content-Security-Policy', "sandbox; default-src 'none'; style-src 'unsafe-inline'; img-src data:");
@@ -46,7 +74,7 @@ app.use('/api', rateLimit({ windowMs: 15 * 60 * 1000, limit: 500, standardHeader
     (req.method==='GET' && /^\/matches(\/|$)/.test(req.path)) }));
 app.use('/api/matches', rateLimit({ windowMs: 60000, limit: 300, legacyHeaders: false }));
 app.use('/api/live', rateLimit({ windowMs: 60000, limit: 300, legacyHeaders: false }));
-registerOrderRoutes(app, renderOrigin || 'http://127.0.0.1:' + port);
+registerOrderRoutes(app, publicOrigin || localOrigin);
 app.get('/api/admin/access', adminOnly, (_req, res) => res.json({
   authenticated: true,
   temporary
@@ -859,7 +887,7 @@ app.patch('/api/admin/teams/:id', adminOnly, (req,res) => {
   const parsed=teamSchema.partial().safeParse(req.body);
   if(!parsed.success)return res.status(400).json({error:'Invalid team details.',details:parsed.error.flatten().fieldErrors});
   const fields={name:'name',shortName:'short_name',logoUrl:'logo_url',type:'type',city:'city',color:'color',secondaryColor:'secondary_color',captain:'captain',founded:'founded'};
-  const entries=Object.entries(parsed.data).filter(([key])=>fields[key]);
+  const entries=Object.entries(parsed.data).filter(([key])=>fields[key] && Object.hasOwn(req.body, key));
   if(!entries.length)return res.status(400).json({error:'No team fields provided.'});
   if(!getTeam(req.params.id))return res.status(404).json({error:'Team not found.'});
   try {
@@ -958,7 +986,7 @@ app.patch('/api/admin/sponsors/:id', adminOnly, (req,res) => {
   const parsed=sponsorSchema.partial().safeParse(req.body);
   if(!parsed.success)return res.status(400).json({error:'Invalid sponsor details.',details:parsed.error.flatten().fieldErrors});
   const fields={name:'name',tag:'tag',tier:'tier',initials:'initials',color:'color',imageUrl:'image_url',bannerImageUrl:'banner_image_url',linkUrl:'link_url',slideKind:'slide_kind',displayOrder:'display_order',active:'active'};
-  const entries=Object.entries(parsed.data).filter(([key])=>fields[key]);
+  const entries=Object.entries(parsed.data).filter(([key])=>fields[key] && Object.hasOwn(req.body, key));
   if(!entries.length)return res.status(400).json({error:'No sponsor fields provided.'});
   if(!one('SELECT id FROM sponsors WHERE id=?',[req.params.id]))return res.status(404).json({error:'Sponsor not found.'});
   run(`UPDATE sponsors SET ${entries.map(([key])=>`${fields[key]}=?`).join(',')} WHERE id=?`,[
@@ -972,52 +1000,27 @@ app.delete('/api/admin/sponsors/:id', adminOnly, (req,res) => {
 });
 app.get('/api/admin/auction-events', adminOnly, (_req,res) => res.json(all('SELECT * FROM auction_events ORDER BY created_at DESC LIMIT 500')));
 
-const frontendIndex = path.join(frontendDistDir, 'index.html');
-if (fs.existsSync(frontendIndex)) {
-  app.use(compression());
-  app.use(express.static(frontendDistDir));
-  const escapeHtml = (value) => String(value).replaceAll('&', '&amp;').replaceAll('<', '&lt;')
-    .replaceAll('>', '&gt;').replaceAll('"', '&quot;');
-  app.get('/matches/:matchId', (req, res) => {
-    const index = fs.readFileSync(frontendIndex, 'utf8');
-    const row = one('SELECT * FROM matches WHERE id=?', [req.params.matchId]);
-    if (!row || row.status === 'draft') return res.status(404).send(index);
-    const match = mapMatch(row);
-    const title = escapeHtml(`${match.teamA.name} v ${match.teamB.name} · ${match.stage} | MPL`);
-    const description = escapeHtml([match.season, match.date, match.scoreA, match.scoreB, match.result].filter(Boolean).join(' · '));
-    const image = renderOrigin ? `<meta property="og:image" content="${renderOrigin}/assets/mpl-season-2-transparent.png">` : '';
-    res.send(index.replace(/<title>.*?<\/title>/, () => `<title>${title}</title>
-      <meta property="og:title" content="${title}">
-      <meta property="og:description" content="${description}">${image}`));
-  });
-  app.get('*', (req, res, next) => {
-    if (/^\/(api|uploads)(\/|$)/.test(req.path)) return next();
-    res.sendFile(path.join(frontendDistDir, 'index.html'), (error) => { if (error) next(error); });
-  });
-}
+registerPages(app, frontendDistDir, publicOrigin || localOrigin, mapMatch);
 
 app.use((err,_req,res,_next)=>{
   if (err.type === 'entity.too.large' || err.type === 'entity.parse.failed') {
     return res.status(err.status).json({error: err.status===413 ? 'Upload too large.' : 'Invalid request.'});
   }
-  console.error(err.message);
+  if (!production) console.error(err.message);
   const isConstraint=String(err.code||'').includes('SQLITE_CONSTRAINT');
   const status=err.status || (isConstraint?409:500);
   res.status(status).json({error:isConstraint?'This record conflicts with an existing database record.':process.env.NODE_ENV==='production'?'An unexpected error occurred.':err.message});
 });
 
-let startup;
 try {
-  startup = await initStore();
+  await initStore();
 } catch (error) {
   console.error('MPL database startup failed. The API was not started.');
-  console.error(error);
+  if (!production) console.error(error);
   process.exit(1);
 }
 const server=app.listen(port,()=>{
-  console.log(`MPL API listening on http://127.0.0.1:${port}`);
-  console.log(`SQLite connected: ${startup.databaseFile}`);
-  console.log(`Database records: ${startup.counts.players} players, ${startup.counts.teams} teams, ${startup.counts.matches} matches`);
+  console.log('MPL API listening on port ' + port);
 });
 function shutdown(){server.close(()=>{closeStore();process.exit(0);});}
 process.on('SIGINT',shutdown);process.on('SIGTERM',shutdown);
