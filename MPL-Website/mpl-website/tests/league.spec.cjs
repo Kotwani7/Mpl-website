@@ -128,10 +128,10 @@ test('league admin protects edits and restores encrypted records and uploads', a
 test('Stadium Noir, 12 logos and all page widths', async ({ page }, info) => {
   await page.addInitScript(() => localStorage.setItem('mpl-theme', 'midnight'));
   const routes = {
-    '/?theme=ivory': '.crest-motion', '/tournaments': '.tournament-card', '/ground': '.match-list',
+    '/?theme=ivory': '.crest-model[data-ready="true"]', '/tournaments': '.tournament-card', '/ground': '.match-list',
     '/turf': '.match-card', '/teams': '.team-card', '/players': '.player-card', '/leaderboards': '.leaderboard-row',
     '/jerseys': '.jersey-stage canvas', '/auction': '.auction-row-action', '/register': '.registration-form',
-    '/sponsors': '.partners-empty', '/matches/s1m-27901599': '.innings-total'
+    '/sponsors': '.sponsor-slide', '/matches/s1m-27901599': '.innings-total'
   };
   for (const [route, selector] of Object.entries(routes)) {
     await page.goto(route);
@@ -407,9 +407,9 @@ test('Turf registration stays closed on production seed and validates when enabl
   expect(await page.locator('input[type="number"]').evaluate((input) => input.validity.rangeUnderflow)).toBe(true);
 });
 
-test('original two-sided crest, edge views, reduced motion and pause', async ({ page }, info) => {
+test('original two-sided crest, edge views, reduced motion without a pause button', async ({ page }, info) => {
   await page.goto('/');
-  await page.locator('.crest-motion').waitFor();
+  await page.locator('.crest-model[data-ready="true"]').waitFor();
   const canvas = page.locator('.crest-model canvas');
   await images(page);
   const box = await canvas.boundingBox();
@@ -441,19 +441,23 @@ test('original two-sided crest, edge views, reduced motion and pause', async ({ 
     if (degrees % 180) expect(capture.length).toBeLessThan(front.length * .35);
     else expect(capture.length).toBeGreaterThan(front.length * .85);
   }
-  await page.getByLabel('Resume crest rotation').click();
+  await expect(page.locator('.season__seal button')).toHaveCount(0);
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
   const rotating = await frame();
   await delay(500);
   expect((await frame()).equals(rotating)).toBe(false);
-  await page.getByLabel('Pause crest rotation').click();
-  await expect(page.getByLabel('Resume crest rotation')).toBeVisible();
+  await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.mouse.move(0, 0);
   // Let the last queued WebGL frame reach the compositor before comparing pixels.
   await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
-  await delay(250);
-  const paused = await settledFrame();
-  await delay(350);
-  expect((await frame()).equals(paused)).toBe(true);
+  // A change to the OS preference and the GPU presentation happen asynchronously.
+  // Require an entire stable interval, starting only once the preference is active.
+  await expect.poll(() => page.evaluate(() => matchMedia('(prefers-reduced-motion: reduce)').matches)).toBe(true);
+  await expect.poll(async () => {
+    const paused = await frame();
+    await delay(500);
+    return (await frame()).equals(paused);
+  }, { timeout: 5000 }).toBe(true);
   expect(await page.evaluate(() => performance.getEntriesByType('resource').some((r) => r.name.includes('JerseyViewer')))).toBe(false);
 });
 
@@ -461,7 +465,7 @@ test('the crest completes a continuous turn every twelve seconds', async ({ page
   await page.emulateMedia({ reducedMotion: 'no-preference' });
   await page.clock.install({ time: new Date('2026-01-01T00:00:00Z') });
   await page.goto('/');
-  await page.getByLabel('Pause crest rotation').waitFor();
+  await page.locator('.crest-model[data-ready="true"]').waitFor();
   await page.clock.pauseAt(new Date('2026-01-01T00:01:00Z'));
   await page.clock.fastForward(16);
   const clip = await page.locator('.crest-model').boundingBox();
@@ -536,8 +540,9 @@ test('the 3D viewer opens directly and loads all 12 kits without artwork or temp
   await page.goto('/jerseys');
   const select = page.getByLabel('Choose team');
   await expect(select.locator('option')).toHaveCount(12);
-  await expect(page.locator('#jerseys img, #jerseys details, #jerseys a[download], #jerseys input[type=file], #jerseys input[type=checkbox]')).toHaveCount(0);
-  await expect(page.locator('#jerseys input, #jerseys select')).toHaveCount(3);
+  await expect(page.locator('#jerseys img, #jerseys details, #jerseys a[download], #jerseys input[type=file]')).toHaveCount(0);
+  await expect(page.getByRole('checkbox', { name:'Print “ICON” on my jersey' })).toBeChecked();
+  await expect(page.locator('#jerseys input, #jerseys select')).toHaveCount(4);
   await expect(page.locator('.jersey-stage canvas')).toBeVisible();
   for (const option of await select.locator('option').evaluateAll(list => list.map(o => ({ id: o.value, name: o.text })))) {
     await select.selectOption(option.id);
@@ -649,7 +654,7 @@ test('organiser API preserves original files and published panels load only as 3
 test('protected sponsor artwork, ordering, four-second interval, keyboard and swipe', async ({ page, request }, info) => {
   expect((await request.get('/api/admin/sponsors')).status()).toBe(401);
   await page.goto('/sponsors');
-  await expect(page.locator('.partners-empty')).toBeVisible();
+  await expect(page.locator('.sponsor-slide')).toBeVisible();
   await page.getByText('Organiser access').click();
   await page.getByLabel('Organiser key').fill(key);
   await page.getByText('Manage sponsors').click();
@@ -663,7 +668,7 @@ test('protected sponsor artwork, ordering, four-second interval, keyboard and sw
   });
   await form.getByText('Save sponsor').click();
   await expect(form.getByRole('status')).toContainText('hidden');
-  await expect(page.locator('.partners-empty')).toBeVisible();
+  await expect(page.locator('.sponsor-slide')).toBeVisible();
   await form.getByLabel('Show on website').check();
   await form.getByText('Save sponsor').click();
   await expect(form.getByRole('status')).toContainText('visible');

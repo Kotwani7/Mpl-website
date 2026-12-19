@@ -1,0 +1,79 @@
+.centre-strip,.centre-full,.live-book,.match-setup,.scoring-console,.ball-sheet { min-width:0; color:var(--text-primary); font:500 15px/1.5 var(--mpl-ui-font); }
+.centre-strip { display:grid; align-content:center; padding:10px clamp(16px,2vw,32px); border-left:1px solid var(--border-primary); }
+.centre-strip .result-line { width:100%; padding:6px 0; border:0; }
+.centre-strip .result-line__scores { flex-wrap:wrap; white-space:normal; }
+.centre-strip .result-line__link { right:0; top:5px; }
+.centre-full { margin-block:20px 40px; }
+.centre-tabs { display:flex; align-items:center; flex-wrap:wrap; gap:6px; padding-block:8px; }
+.centre-tabs :is(button,select),.centre-list button,.score-history button,.score-pad button {
+  background:var(--surface-elevated); border:1px solid var(--border-primary); color:var(--text-primary);
+  min-height:44px; font:600 14px/1.35 var(--mpl-ui-font); border-radius:10px; padding:8px 14px; cursor:pointer;
+}
+.centre-tabs button[aria-pressed=true],.centre-tabs button:hover,.centre-list button:hover,.score-history button:hover { color:var(--brass); border-color:var(--brass); }
+.centre-strip .centre-tabs button { padding:4px 10px; font-size:13px; }
+.centre-list { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr)); gap:14px; max-height:470px; overflow:auto; padding:5px; }
+.centre-list button { text-align:left; padding:18px; display:grid; gap:8px; overflow-wrap:anywhere; }
+.centre-list button span { display:flex; align-items:center; gap:10px; }
+.centre-list .team-crest,.centre-list img { width:36px; height:36px; object-fit:contain; }
+.centre-list b { margin-left:auto; color:var(--brass); }
+.centre-list small { font:500 13px/1.45 var(--mpl-ui-font); color:var(--text-secondary); }
+.live-book { margin:20px 0; overflow-wrap:anywhere; }
+.live-book h2,.live-book h3,.match-setup h3,.scoring-console h3 { margin:22px 0 12px; font:600 23px/1.25 var(--mpl-brand-font); }
+.live-book p { color:var(--text-secondary); line-height:1.6; }
+.live-book p strong { color:var(--brass); margin-right:12px; }
+.book-scroll { overflow-x:auto; }
+.live-book table { width:100%; border-collapse:collapse; background:var(--face); }
+.live-book :is(td,th) { text-align:left; padding:12px; border-bottom:1px solid var(--border-primary); white-space:nowrap; }
+.live-book th { color:var(--brass); }
+.over-bars { display:flex; align-items:end; gap:14px; overflow:auto; }
+.over-bars span { display:grid; justify-items:center; gap:4px; font-variant-numeric:tabular-nums; }
+.over-bars i { width:25px; background:var(--brass); border-radius:4px 4px 0 0; }
+.match-grid { display:grid; gap:14px; grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr)); align-items:end; margin-block:14px; min-width:0; }
+:is(.match-setup,.scoring-console,.ball-sheet) label { display:grid; min-width:0; gap:6px; color:var(--text-secondary); font-size:14px; }
+:is(.match-setup,.scoring-console,.ball-sheet) label.print-check { display:flex; align-items:center; min-height:44px; }
+:is(.match-setup,.scoring-console,.ball-sheet) :is(input:not([type=checkbox]),select) {
+  min-height:46px; width:100%; min-width:0; background:var(--background-primary); color:var(--text-primary);
+  border-radius:8px; border:1px solid var(--border-primary); padding:9px; font:500 16px var(--mpl-ui-font); color-scheme:dark;
+}
+:is(.match-setup,.scoring-console,.live-book,.ball-sheet) summary { cursor:pointer; padding-block:14px; color:var(--brass); }
+.scoring-console { scroll-margin-top:80px; max-width:780px; margin-inline:auto; }
+.score-now { background:#17191e; color:#fff; padding:16px; border:1px solid var(--border-primary); border-radius:16px; font-variant-numeric:tabular-nums; line-height:1.55; }
+.scoring-console .score-now { position:sticky; top:76px; z-index:4; }
+.score-now header,.score-pair,.ball-sheet header,.score-total { display:flex; align-items:center; justify-content:space-between; gap:8px; flex-wrap:wrap; }
+.score-total b { font:600 36px/1.4 var(--mpl-brand-font); color:var(--brass); }
+.score-now header span { color:#a7eac8; }
+.ball-chips { display:flex; align-items:center; gap:6px; overflow:auto; padding-top:6px; }
+.ball-chips > * { flex:none; }
+.ball-chips span { min-width:28px; background:#33363f; border-radius:15px; text-align:center; padding:4px 8px; }
+.ball-chips strong { color:var(--brass); }
+.console-input { min-width:0; margin:10px 0; padding:0; border:none; display:grid; gap:8px; grid-template-columns:minmax(0,1fr); }
+.score-pad { display:grid; grid-template-columns:repeat(6,minmax(0,1fr)); gap:8px; }
+.score-pad button { padding:6px; min-height:56px; font-size:23px; background:var(--brass); color:var(--brass-ink); }
+.score-pad button:nth-child(n+7) { grid-column:span 2; font-size:16px; background:var(--surface-elevated); color:var(--text-primary); }
+.score-pad button.wicket-key { background:#a62e39; color:white; }
+.score-pad button:active { transform:scale(.96); }
+.score-history { display:grid; gap:6px; }
+.score-history button { text-align:left; overflow-wrap:anywhere; }
+.score-history strong { color:var(--brass); }
+.score-history button:disabled { opacity:.85; }
+.ball-sheet { margin:auto auto 0; width:min(660px,100vw); max-height:94dvh; padding-bottom:max(24px,env(safe-area-inset-bottom)); }
+.ball-sheet h3 { margin:0; }
+.ball-sheet .centre-tabs { grid-column:1/-1; }
+.ball-sheet .centre-tabs button { padding:6px; flex:1; }
+.ball-sheet .action { width:100%; }
+@media(max-width:760px) {
+  .centre-strip { border:0; }
+  .centre-strip .result-line__scores { gap:6px; }
+  .centre-strip .result-line__link { display:none; }
+  .score-now { font-size:13px; padding:12px; }
+  .scoring-console .score-now { top:66px; }
+  .score-total b { font-size:28px; }
+  .score-pad { gap:5px; }
+  .score-pad button { min-height:50px; padding:4px; }
+  .score-pad button:nth-child(n+7) { font-size:14px; }
+  .admin-page:has(.scoring-console) .admin-panel { padding:8px; }
+  .ball-sheet .match-grid { grid-template-columns:repeat(2,minmax(0,1fr)); }
+  .ball-sheet { padding-inline:14px; }
+  .centre-tabs select { min-width:0; max-width:100%; }
+  .season__actions { flex-wrap:wrap; }
+}

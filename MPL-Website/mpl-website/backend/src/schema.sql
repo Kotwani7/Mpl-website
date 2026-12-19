@@ -301,3 +301,53 @@ CREATE TABLE IF NOT EXISTS source_imports (
   bowling_rows_imported INTEGER NOT NULL,
   imported_at TEXT NOT NULL
 );
+
+CREATE TABLE IF NOT EXISTS live_matches (
+  match_id TEXT PRIMARY KEY REFERENCES matches(id) ON DELETE CASCADE,
+  revision INTEGER NOT NULL,
+  setup TEXT NOT NULL,
+  snapshot TEXT NOT NULL,
+  scorer_hash TEXT,
+  scorer_name TEXT
+);
+-- Immutable ledger including undone events and both sides of corrections.
+CREATE TABLE IF NOT EXISTS scoring_log (
+  match_id TEXT NOT NULL REFERENCES live_matches(match_id) ON DELETE CASCADE,
+  revision INTEGER NOT NULL,
+  event_id TEXT NOT NULL UNIQUE,
+  innings_id TEXT NOT NULL,
+  author TEXT NOT NULL,
+  recorded_at TEXT NOT NULL,
+  command TEXT NOT NULL,
+  breakdown TEXT NOT NULL,
+  PRIMARY KEY (match_id,revision)
+);
+
+CREATE TABLE IF NOT EXISTS jersey_orders (
+  id TEXT PRIMARY KEY,
+  request_key TEXT UNIQUE NOT NULL,
+  fingerprint TEXT NOT NULL,
+  ordered_at TEXT NOT NULL,
+  delivery TEXT NOT NULL,
+  mobile TEXT NOT NULL,
+  team_id TEXT NOT NULL REFERENCES teams(id),
+  team TEXT NOT NULL,
+  printed TEXT NOT NULL,
+  number TEXT NOT NULL,
+  size TEXT NOT NULL,
+  icon INTEGER NOT NULL CHECK (icon IN (0,1)),
+  paise INTEGER NOT NULL CHECK (paise>0),
+  receipt_key TEXT UNIQUE NOT NULL,
+  proof BLOB NOT NULL,
+  status TEXT NOT NULL DEFAULT 'Pending' CHECK(status IN ('Pending','Verified','Rejected'))
+);
+CREATE INDEX IF NOT EXISTS order_time ON jersey_orders(ordered_at);
+CREATE TABLE IF NOT EXISTS payment_history (
+  id INTEGER PRIMARY KEY,
+  order_id TEXT NOT NULL REFERENCES jersey_orders(id),
+  previous TEXT NOT NULL,
+  decision TEXT NOT NULL,
+  note TEXT NOT NULL,
+  reviewer TEXT NOT NULL,
+  decided_at TEXT NOT NULL
+);

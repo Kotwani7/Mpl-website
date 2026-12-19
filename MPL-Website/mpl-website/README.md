@@ -30,11 +30,11 @@ The remaining 20 squad entries and 60 unsold entries appear separately in the Se
 
 ## League admin
 
-Use the Admin link in the footer or go to `/admin`. The dashboard checks the key on the server, holds it in memory while open, and signs out on reload, navigation away or Sign out. It covers teams, players, Ground photo overrides, private website signups, Season 2 fixtures and scores, jersey panels, sponsors, auction and website settings. Historical scorecard data stays in the archive. The existing auction and sponsor forms accept the same key.
+Use the Admin link in the footer or go to `/admin`. The dashboard checks the key on the server, holds it in memory while open, and signs out on reload or Sign out. It covers teams, players, Ground photo overrides, private website signups, Season 2 fixtures and scores, jersey panels, sponsors, auction and website settings. Historical scorecard data stays in the archive. The existing auction and sponsor forms accept the same key.
 
 The specific production hostname is paired with a SHA-256 verifier of a randomly generated 256-bit owner key in `backend/src/organiser.js`. The actual key stays outside the repository. Other deployments and local servers need their own `ADMIN_API_KEY`. Explicitly setting that variable on the host replaces the verifier. Setting it to an empty string disables access. To permanently revoke the original key, also remove or replace the pinned verifier before removing the override. Never put a key in frontend environment variables.
 
-The free Render service uses temporary storage. Download a backup in **Admin → Backups** after updates and before redeploying. Backups include the database and referenced uploads, are encrypted with the current admin key, and require that same key for restoration. The restore limit is 48 MB compressed. Restore replaces the current records after confirmation. Keep the backup and key separately. Use persistent storage before relying on this site for live auction or registration data.
+See the [organiser handover](../../MPL-HANDOVER.md) for payments, scoring, match keys and migration. The free Render blueprint uses temporary storage. Scores and changes reset on restart, and checkout stays closed. Save an encrypted backup in **Admin → Backups** after editing. Restore requires the same key and replaces current records. The admin backup limit is 48 MB compressed. For larger backups use `npm run db:backup` and copy uploads separately. Store both securely.
 
 ## Open Ground registrations and player photos
 
@@ -107,13 +107,13 @@ Create the backend config if it does not exist:
 **PowerShell:**
 
 ```powershell
-Copy-Item backend/.env.example backend/.env
+if (-not (Test-Path -LiteralPath backend/.env)) { Copy-Item backend/.env.example backend/.env }
 ```
 
 **macOS / Linux:**
 
 ```bash
-cp backend/.env.example backend/.env
+test -e backend/.env || cp backend/.env.example backend/.env
 ```
 
 Check the SQLite file first, then run both services:
@@ -160,7 +160,7 @@ The `players.normalized_name` column has a **UNIQUE** database constraint. Names
 
 This prevents duplicate rows caused by common spelling/format variations, but two different real people with exactly the same normalized name would be treated as one player. Before a large public rollout, use a verified player registration number or mobile-number identity workflow to distinguish genuine namesakes.
 
-The database persists after restarting the server. Create a consistent backup with `npm run db:backup`; it writes a timestamped SQLite backup in `backend/data/backups/`. Do not delete the live database unless you intentionally want to rebuild it from the import seed.
+The database persists after restarting the server. Create a consistent backup with `npm run db:backup`. It writes a timestamped SQLite copy to `backups` under `MPL_DATA_DIR`, which defaults to `backend/data`. Store private backups securely outside the website.
 
 ## Auction Room
 
@@ -216,7 +216,7 @@ Open **3D Jerseys** to see the team kit in 3D automatically. Drag to rotate, pin
 
 The 12 Season 1 designs in `frontend/public/assets/jersey/teams/` provide textures for the model. The team ID mapping lives in `frontend/src/lib/jersey-boards.js`. A saved panel overrides its corresponding side. The public viewer lists only teams with a complete design. Artwork publishing is available through the organiser API.
 
-Publishing requires the organiser key. The API saves the rendered WebP panels under `backend/uploads/jerseys/` and links them through `team_jersey_assets`. The additive `team_jersey_sources` table stores the private original files as BLOBs. Back up both SQLite and the uploads directory. The free Render configuration uses temporary storage for both. Keep registration closed and publishing disabled until durable storage is available for live use.
+Publishing requires the organiser key. The API saves the rendered WebP panels under the configured uploads directory and links them through `team_jersey_assets`. The additive `team_jersey_sources` table stores the private original files as BLOBs. Back up both SQLite and the uploads directory.
 
 ## REST API
 
@@ -290,7 +290,7 @@ Invoke-RestMethod -Method Patch -Uri 'http://localhost:4000/api/admin/site' -Hea
 
 Open **Sponsors → Organiser access**. Enter the private organiser key on the trusted league site. Closing the editor clears the key. Choose a partner or **Add sponsor**, then set the tier, verified HTTPS website, logo or banner, and numeric display order. Lower numbers go first. Supply an approved HTTPS artwork URL, a public asset path or an image file. Select **Show on website** when approved. Clear it to hide a placement without losing the record.
 
-Visible entries with artwork rotate every four seconds. The public API omits historical demo placements. A new database starts without partners. The current Render service uses temporary storage. Keep approved artwork under `frontend/public/assets/sponsors/` for a versioned copy, and back up the sponsor records and uploads before a restart or deployment.
+Visible entries with artwork rotate every four seconds. If there are no real sponsors on first upgrade, three fictional demos are added once. Active real artwork hides the demos. Use the sponsor editor to upload replacements, reorder or hide entries.
 
 ### Match photos
 

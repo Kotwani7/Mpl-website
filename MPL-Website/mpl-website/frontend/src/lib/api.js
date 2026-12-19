@@ -15,7 +15,10 @@ async function request(path, options = {}) {
     error.cause = cause;
     throw error;
   }
-  const data = response.status === 204 ? null : await response.json().catch(() => ({}));
+  const data = response.status === 204 ? null : await response.json().catch(error => {
+    if (response.ok || options.signal?.aborted) throw error;
+    return {};
+  });
   if (!response.ok) {
     const error = new Error(data?.error || 'Something went wrong. Please try again.');
     error.status = response.status;
@@ -30,6 +33,33 @@ const jsonBody = (payload) => JSON.stringify(payload);
 
 export const api = {
   health: () => request('/health'),
+  stream: () => new EventSource(API_BASE + '/live/stream'),
+  scoring: (id, auth, command, preview = false) => request('/live/' + encodeURIComponent(id) + (preview ? '?preview=1' : ''), {
+    method: command ? 'POST' : 'GET', headers: auth, cache: 'no-store', redirect: 'error',
+    body: command ? jsonBody(command) : undefined
+  }),
+  payment: () => request('/jersey-payment', { cache: 'no-store' }),
+  placeOrder(payload, progress) {
+    return new Promise((resolve, reject) => {
+      const xhr = new XMLHttpRequest();
+      xhr.open('POST', API_BASE + '/jersey-orders');
+      xhr.setRequestHeader('Content-Type', 'application/json');
+      xhr.responseType = 'json';
+      xhr.timeout = 60000;
+      xhr.upload.onprogress = e => { if (e.lengthComputable) progress(Math.round(e.loaded * 100 / e.total)); };
+      xhr.onerror = xhr.ontimeout = () => reject(new Error('Connection lost. Retry this order without paying again.'));
+      xhr.onload = () => xhr.status === 201 && xhr.response?.id ? resolve(xhr.response)
+        : reject(new Error(xhr.response?.error || 'Order could not be confirmed. Retry without paying again.'));
+      xhr.send(jsonBody(payload));
+    });
+  },
+  async privateFile(key, path) {
+    const response = await fetch(API_BASE + '/admin/' + path, {
+      cache:'no-store', redirect:'error', headers:adminHeaders(key)
+    });
+    if (!response.ok) throw new Error('Could not open this file. Check your access and try again.');
+    return response.blob();
+  },
   admin: (key, path, method = 'GET', payload) => request('/admin/' + path, {
     method, headers: adminHeaders(key), body: payload ? jsonBody(payload) : undefined,
     cache: 'no-store', redirect: 'error'
@@ -43,6 +73,7 @@ export const api = {
     if (!response.ok) throw new Error((await response.json().catch(() => ({}))).error || 'Backup operation failed.');
     return file ? null : response.blob();
   },
+  leagueLeaders: () => request('/leaderboards/summary'),
   site: () => request('/site'),
   manageSponsors: (key) => request('/admin/sponsors', { headers: adminHeaders(key) }),
   uploadSponsor: (dataUrl, key) => request('/admin/sponsors/artwork', {

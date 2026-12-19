@@ -1,5 +1,4 @@
 import { Component, lazy, Suspense, useEffect, useRef, useState } from 'react';
-import { Pause, Play } from 'lucide-react';
 
 const CrestCanvas = lazy(() => import('./CrestCanvas'));
 const motionQuery = '(prefers-reduced-motion: reduce)';
@@ -27,13 +26,13 @@ export default function RotatingMPLLogo() {
   const [image, setImage] = useState(null);
   const [ready, setReady] = useState(false);
   const [visible, setVisible] = useState(true);
-  const [paused, setPaused] = useState(() => matchMedia(motionQuery).matches);
+  const [reduced, setReduced] = useState(() => matchMedia(motionQuery).matches);
   const [dragging, setDragging] = useState(false);
   const rotation = useRef({ angle: 0 });
 
   useEffect(() => {
     const motion = matchMedia(motionQuery);
-    const changeMotion = () => setPaused(motion.matches);
+    const changeMotion = () => setReduced(motion.matches);
     let inView = true;
     const sync = () => setVisible(inView && !document.hidden);
     const observer = new IntersectionObserver(([entry]) => { inView = entry.isIntersecting; sync(); });
@@ -72,12 +71,10 @@ export default function RotatingMPLLogo() {
         draggable="false" alt="Mahakal Premier League, Season 2" onLoad={(event) => load(event.currentTarget)} />
       {image && <CrestBoundary onFail={fallback}>
         <Suspense fallback={null}>
-          <CrestCanvas image={image} rotation={rotation} running={visible && !paused && !dragging}
+          <CrestCanvas image={image} rotation={rotation} running={visible && !reduced && !dragging}
             onReady={setReady} onFail={fallback} />
         </Suspense>
       </CrestBoundary>}
     </div>
-    {ready && <button type="button" className="crest-motion" aria-label={paused ? 'Resume crest rotation' : 'Pause crest rotation'}
-      onClick={() => setPaused(!paused)}>{paused ? <Play size={13} fill="currentColor" /> : <Pause size={14} />}</button>}
   </div>;
 }

@@ -20,7 +20,13 @@ export default function SponsorCarousel({ sponsors = [], compact = false, onNavi
   const touchStartRef = useRef(null);
   const count = orderedSponsors.length;
   const sponsor = orderedSponsors[active] || null;
-  const isPaused = userPaused || hovered || focused || interacting || (reducedMotion && !motionOverride);
+  const [hidden, setHidden] = useState(document.hidden);
+  useEffect(() => {
+    const visibility = () => setHidden(document.hidden);
+    document.addEventListener('visibilitychange', visibility);
+    return () => document.removeEventListener('visibilitychange', visibility);
+  }, []);
+  const isPaused = hidden || userPaused || hovered || focused || interacting || (reducedMotion && !motionOverride);
   const playButtonShowsPlay = userPaused || (reducedMotion && !motionOverride);
 
   useEffect(() => {
@@ -85,7 +91,7 @@ export default function SponsorCarousel({ sponsors = [], compact = false, onNavi
   return <section className={sectionClass} aria-label="MPL sponsors"
     onPointerEnter={(event) => { if (event.pointerType === 'mouse') setHovered(true); }}
     onPointerLeave={() => { setHovered(false); setInteracting(false); }}
-    onFocusCapture={(event) => setFocused(event.target.matches(':focus-visible'))}
+    onFocusCapture={() => setFocused(true)}
     onBlurCapture={(event) => { if (!event.currentTarget.contains(event.relatedTarget)) setFocused(false); }}
     onPointerDown={() => setInteracting(true)}
     onPointerUp={() => setInteracting(false)}
@@ -97,20 +103,20 @@ export default function SponsorCarousel({ sponsors = [], compact = false, onNavi
     {compact ? <button className="partner-spot__link" onClick={() => onNavigate('/sponsors')}>Sponsors <ArrowUpRight size={15} aria-hidden="true" /></button>
       : <div className="sponsor-strip__label"><Handshake size={16} aria-hidden="true" /> OFFICIAL SPONSORS</div>}
     <div className="sponsor-carousel" aria-live={isPaused ? 'polite' : 'off'}>
-      {!compact && <button type="button" className="sponsor-control" onClick={() => goTo(active - 1)} aria-label="Previous sponsor" disabled={count < 2}><ChevronLeft size={21} aria-hidden="true" /></button>}
+      {count > 1 && <button type="button" className="sponsor-control" onClick={() => goTo(active - 1)} aria-label="Previous sponsor"><ChevronLeft size={21} aria-hidden="true" /></button>}
       <article className={'sponsor-slide sponsor-slide--' + (sponsor.slideKind === 'banner' ? 'banner' : 'logo')} key={sponsor.id + '-' + cycleKey}>
         <SponsorArtwork sponsor={sponsor} className="sponsor-slide__image" />
         <div className="sponsor-slide__copy">
-          {!compact && sponsor.tier && <span className="sponsor-tier">{sponsor.tier}</span>}
+          {sponsor.demo ? <span className="sponsor-tier">Fictional demo</span> : !compact && sponsor.tier && <span className="sponsor-tier">{sponsor.tier}</span>}
           <strong>{sponsor.name}</strong>
           {!compact && sponsor.tag && <span>{sponsor.tag}</span>}
           {sponsor.linkUrl && <a className="sponsor-website" href={sponsor.linkUrl} target="_blank" rel="noreferrer">VISIT WEBSITE <ChevronRight size={14} aria-hidden="true" /></a>}
         </div>
       </article>
-      {!compact && <button type="button" className="sponsor-control" onClick={() => goTo(active + 1)} aria-label="Next sponsor" disabled={count < 2}><ChevronRight size={21} aria-hidden="true" /></button>}
+      {count > 1 && <button type="button" className="sponsor-control" onClick={() => goTo(active + 1)} aria-label="Next sponsor"><ChevronRight size={21} aria-hidden="true" /></button>}
     </div>
     <div className="sponsor-carousel__footer">
-      {compact && count > 3 ? <button type="button" className="partner-spot__link" onClick={() => goTo(active + 1)} aria-label="Next sponsor">{active + 1} / {count} <ChevronRight size={14} aria-hidden="true" /></button> : <div className="sponsor-dots" aria-label={'Sponsor ' + (active + 1) + ' of ' + count}>
+      {count > 1 && <div className="sponsor-dots" aria-label={'Sponsor ' + (active + 1) + ' of ' + count}>
         {orderedSponsors.map((item, index) => <button key={item.id} type="button" className={active === index ? 'is-active' : ''} onClick={() => goTo(index)} aria-label={'Show ' + item.name} aria-pressed={active === index} />)}
       </div>}
       {count > 1 && <button className="sponsor-motion-control" type="button" aria-pressed={playButtonShowsPlay} onClick={() => {

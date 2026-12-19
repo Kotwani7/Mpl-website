@@ -17,12 +17,17 @@ export function configuredVerifier(env) {
   return null;
 }
 
+export function isAdmin(req) {
+  const verifier = configuredVerifier(process.env);
+  const key = req.get('x-admin-key');
+  return Boolean(verifier && key && timingSafeEqual(digest(key), verifier));
+}
+
 export function adminOnly(req, res, next) {
   res.set('Cache-Control', 'private, no-store');
   const verifier = configuredVerifier(process.env);
   if (!verifier) return res.status(503).json({ error: 'Organiser access is unavailable.' });
-  const provided = req.get('x-admin-key');
-  if (!provided || !timingSafeEqual(digest(provided), verifier)) {
+  if (!isAdmin(req)) {
     return res.status(401).json({ error: 'Invalid organiser key.' });
   }
   next();

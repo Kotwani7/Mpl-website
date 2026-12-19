@@ -32,22 +32,6 @@
   inset: 98% 19% -5%;
   background: radial-gradient(ellipse, rgb(0 0 0 / .55), transparent 70%);
 }
-.crest-motion {
-  position: absolute;
-  bottom: -6px;
-  right: -4px;
-  display: grid;
-  place-items: center;
-  width: 42px;
-  height: 42px;
-  border: 0;
-  padding: 0;
-  color: var(--text-secondary);
-  background: transparent;
-  border-radius: 50%;
-}
-.crest-motion svg { box-sizing: content-box; padding: 7px; border: 1px solid var(--border-primary); border-radius: 50%; background: var(--face); }
-.crest-motion:hover { color: var(--brass); }
 .skip-link { position: fixed; top: 0; left: 1rem; z-index: 100; padding: 14px; background: var(--surface-primary); transform: translateY(-130%); }
 .skip-link:focus { transform: none; }
 :is(a, button, input, select, summary, textarea):focus-visible { scroll-margin-top: 100px; outline: 2px solid var(--brass); outline-offset: 2px; }
@@ -111,7 +95,6 @@ body:has(.photo-viewer[open]) { overflow: hidden; }
   }
   .partners-empty { min-height: 135px; }
   .partners-empty p { margin-top: 12px; }
-  .crest-motion { right: auto; left: -24px; bottom: -4px; }
   .sponsor-admin fieldset { grid-template-columns: minmax(0, 1fr); }
 }
 

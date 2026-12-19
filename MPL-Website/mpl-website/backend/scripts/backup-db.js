@@ -2,7 +2,9 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
 
-const dataDir = path.resolve(import.meta.dirname, '../data');
+import '../src/environment.js';
+
+const dataDir = path.resolve(process.env.MPL_DATA_DIR || path.join(import.meta.dirname, '../data'));
 const backupDir = path.join(dataDir, 'backups');
 const databaseFile = path.join(dataDir, 'mpl.sqlite');
 if (!fs.existsSync(databaseFile)) throw new Error(`MPL database not found: ${databaseFile}`);

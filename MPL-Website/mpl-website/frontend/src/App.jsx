@@ -15,6 +15,8 @@ import SponsorsPage from './components/SponsorsPage';
 import RegistrationForm from './components/RegistrationForm';
 import AuctionRoom from './components/AuctionRoom';
 import { api } from './lib/api';
+import { MatchCentre, useRevisions } from './components/LiveMatch';
+const ScorerPage = lazy(() => import('./components/ScoringAdmin'));
 import KitRoom from './components/KitRoom';
 import { EditionBanner, TournamentCards } from './components/TournamentEdition';
 import { editions } from '../../shared/editions.mjs';
@@ -50,6 +52,7 @@ function pageFromPath(pathname) {
   if (/^\/matches\/[^/]+$/.test(path)) return 'scorecard';
   if (path === '/admin/players') return 'photo-admin';
   if (path === '/admin') return 'admin';
+  if (/^\/score\/[^/]+$/.test(path)) return 'scorer';
   return navItems.find((item) => item.path === path)?.id || ({ '/ground': 'ground', '/turf': 'turf' }[path]) || 'home';
 }
 
@@ -58,6 +61,13 @@ function useLeagueData() {
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(true);
   const [retryCount, setRetryCount] = useState(0);
+  const sequence = useRef(0);
+  useRevisions('', () => {
+    const token = ++sequence.current;
+    api.matches().then(matches => {
+      if (token === sequence.current) setData(d => ({ ...d, matches }));
+    }).catch(() => {});
+  });
 
   useEffect(() => {
     let alive = true;
@@ -66,11 +76,13 @@ function useLeagueData() {
       let nextDelay = 30000;
       setError('');
       try {
+        const requestSequence = sequence.current;
         const [siteData, teams, players, matches, jerseys] = await Promise.all([
           api.site(), api.teams(), api.players(), api.matches(), api.jerseys()
         ]);
         if (alive) {
-          setData({ site: siteData.site, sponsors: siteData.sponsors, tournaments: siteData.tournaments, teams, players, matches, jerseys });
+          setData(current => ({ site: siteData.site, sponsors: siteData.sponsors, tournaments: siteData.tournaments, teams, players,
+            matches: requestSequence === sequence.current ? matches : current.matches, jerseys }));
         }
       } catch (e) {
         nextDelay = 5000;
@@ -89,7 +101,10 @@ function useLeagueData() {
   }, [retryCount]);
 
   const updateSponsors = (sponsors) => setData((current) => ({ ...current, sponsors }));
-  return { data, error, loading, updateSponsors, retry: () => setRetryCount((value) => value + 1) };
+  // Refresh open tables on publication, correction or reopening, without resetting them on every ball.
+  const results = data.matches.filter(m => m.status === 'completed' && m.revision)
+    .map(m => m.id + '/' + m.revision).join(',');
+  return { data: { ...data, results }, error, loading, updateSponsors, retry: () => setRetryCount((value) => value + 1) };
 }
 
 function Header({ page, onNavigate }) {
@@ -416,7 +431,7 @@ function LeagueHub({ data, loading, onNavigate, initialFormat = 'turf', lockedFo
       })
       .finally(() => { if (active) setStandingsLoading(false); });
     return () => { active = false; };
-  }, [format, season]);
+  }, [format, season, data.results]);
 
   const edition = editions[format];
   return <section className={`league-section section-shell format-page format-page--${format}`} id="league">
@@ -450,7 +465,7 @@ function LeagueHub({ data, loading, onNavigate, initialFormat = 'turf', lockedFo
   </section>;
 }
 
-function Leaderboards({ teams, tournaments = [] }) {
+function Leaderboards({ teams, tournaments = [], results }) {
   const [format, setFormat] = useState('overall');
   const [season, setSeason] = useState('overall');
   const [metric, setMetric] = useState('mostRuns');
@@ -470,7 +485,7 @@ function Leaderboards({ teams, tournaments = [] }) {
       .catch((cause) => { if (active) { setRanked([]); setError(cause.message || 'Could not load leaderboard records.'); } })
       .finally(() => { if (active) setLoading(false); });
     return () => { active = false; };
-  }, [format, metric, season]);
+  }, [format, metric, season, results]);
 
   const visible = showAll ? ranked : ranked.slice(0, 10);
   const metricValue = (player) => metric === 'bestBowlingFigures'
@@ -546,6 +561,7 @@ function Footer({ site, onNavigate }) {
 
 export default function App() {
   const { data, error, loading, retry, updateSponsors } = useLeagueData();
+  const [login,setLogin] = useState(null);
   const [location, setLocation] = useState(() => window.location.pathname + window.location.search);
   const page = pageFromPath(location.split('?')[0]);
   const matchId = page === 'scorecard' ? location.split('?')[0].split('/')[2] : null;
@@ -559,7 +575,7 @@ export default function App() {
   const matches = useMemo(() => newestFirst(data.matches), [data.matches]);
   const navigate = (path) => {
     if (location !== path) window.history.pushState({}, '', path);
-    setLocation(path);
+    setLocation(path.split('#')[0]);
     window.scrollTo({ top: 0, behavior: 'instant' });
     requestAnimationFrame(() => document.getElementById('main-content')?.focus({ preventScroll: true }));
   };
@@ -583,16 +599,18 @@ export default function App() {
         {matchId && <MatchScorecard key={matchId} matchId={matchId} data={data} onNavigate={navigate} />}
         {page === 'tournaments' && <section className="tournament-page section-shell">
           <header className="tournament-page__masthead"><h1>Match <em>centre</em></h1></header>
+          <MatchCentre matches={matches} organiser={Boolean(login)} onNavigate={navigate} />
           <TournamentCards onNavigate={navigate} />
         </section>}
         {page === 'ground' && <LeagueHub onNavigate={navigate} data={data} loading={loading} initialFormat="ground" lockedFormat="ground" />}
         {page === 'turf' && <LeagueHub onNavigate={navigate} data={data} loading={loading} initialFormat="turf" lockedFormat="turf" />}
         {(page === 'teams' || page === 'players') && <TeamsDirectory key={location} data={data} loading={loading} activeTab={page} onNavigate={navigate} />}
-        {page === 'leaderboards' && <Leaderboards teams={data.teams} tournaments={data.tournaments} />}
+        {page === 'leaderboards' && <Leaderboards teams={data.teams} tournaments={data.tournaments} results={data.results} />}
         {page === 'sponsors' && <SponsorsPage sponsors={data.sponsors} onUpdate={updateSponsors} />}
         {page === 'photo-admin' && <PlayerPhotoAdmin />}
+        {page === 'scorer' && <Suspense fallback={<p>Loading scoring…</p>}><ScorerPage /></Suspense>}
         {page === 'admin' && <Suspense fallback={<p className="empty-state">Loading league admin…</p>}>
-          <AdminPage data={data} refresh={retry} onUpdate={updateSponsors} />
+          <AdminPage data={data} refresh={retry} onUpdate={updateSponsors} login={login} setLogin={setLogin} />
         </Suspense>}
         {page === 'jerseys' && <KitRoom teams={data.teams} jerseys={data.jerseys} loading={loading} />}
         {page === 'auction' && <AuctionRoom />}

@@ -5,8 +5,10 @@ import { editions } from '../../../shared/editions.mjs';
 import AuctionRoom from './AuctionRoom';
 import { SponsorEditor } from './SponsorManager';
 import './admin.css';
+import { OrderAdmin } from './Orders';
+import { ScoringAdmin } from './ScoringAdmin';
 
-const tabs = ['Teams', 'Players', 'Registrations', 'Fixtures', 'Jerseys', 'Sponsors', 'Auction', 'Website', 'Backups'];
+const tabs = ['Teams', 'Players', 'Registrations', 'Fixtures', 'Live scoring', 'Jerseys', 'Jersey Orders', 'Sponsors', 'Auction', 'Website', 'Backups'];
 const resources = { Teams: 'teams', Players: 'players', Fixtures: 'fixtures' };
 const formatOptions = <><option value="ground">Open Ground</option><option value="turf">Turf</option></>;
 const teamOptions = teams => teams.map(t => <option key={t.id} value={t.id}>{t.name}</option>);
@@ -200,9 +202,9 @@ function Backup({ access, refresh }) {
   </>;
 }
 
-export default function AdminPage({ data, refresh, onUpdate }) {
-  const [login, setLogin] = useState(null);
-  const [section, setSection] = useState('Teams');
+export default function AdminPage({ data, refresh, onUpdate, login, setLogin }) {
+  const params = new URLSearchParams(location.search);
+  const [section, setSection] = useState(params.has('receipt') ? 'Jersey Orders' : params.has('scoring') ? 'Live scoring' : 'Teams');
   const [privateData, setPrivateData] = useState(null);
   const [version, setVersion] = useState(0);
   const access = login?.key;
@@ -237,7 +239,7 @@ export default function AdminPage({ data, refresh, onUpdate }) {
         <LogOut size={16} /> Sign out
       </button>
     </header>
-    {login.temporary && <aside><ShieldCheck size={19} /><span>Server storage resets on restart. Download a backup after editing. Google Sheets stays separate.</span></aside>}
+    {login.temporary && <aside><ShieldCheck size={19} /><span>Temporary storage. Scores and edits reset on server restart or redeploy. Download an encrypted backup after changes. Jersey payments are closed.</span></aside>}
     <nav aria-label="Admin tools">{tabs.map(tab =>
       <button key={tab} type="button" aria-pressed={section === tab} onClick={() => {
         if (section !== tab) { setPrivateData(null); setSection(tab); }
@@ -245,6 +247,8 @@ export default function AdminPage({ data, refresh, onUpdate }) {
     <div className="admin-panel" key={section}>
       {section !== 'Auction' && <h2>{section}</h2>}
       {resources[section] && <Records section={section} data={data} access={access} refresh={refresh} />}
+      {section === 'Live scoring' && <ScoringAdmin data={data} access={access} refresh={refresh} />}
+      {section === 'Jersey Orders' && <OrderAdmin access={access} teams={data.teams} temporary={login.temporary} />}
       {section === 'Website' && data.site && <Settings site={data.site} access={access} refresh={refresh} />}
       {section === 'Jerseys' && <JerseyEditor teams={data.teams} access={access} refresh={refresh} />}
       {section === 'Backups' && <Backup access={access} refresh={refresh} />}

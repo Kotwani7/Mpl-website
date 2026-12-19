@@ -1,8 +1,10 @@
 import { useEffect, useRef, useState } from 'react';
 import { ArrowRight, ArrowUpRight, CalendarDays, ChevronLeft, ChevronRight, Trophy } from 'lucide-react';
+import { api } from '../lib/api';
 import SponsorCarousel from './SponsorCarousel';
 import RotatingMPLLogo from './RotatingMPLLogo';
 import MatchGallery from './MatchGallery';
+import { MatchCentre } from './LiveMatch';
 import TeamCardMark from './TeamCardMark';
 import { GroundFormLink, groundDates } from './TournamentEdition';
 import { editions } from '../../../shared/editions.mjs';
@@ -34,6 +36,7 @@ function SeasonHero({ site, onNavigate }) {
           <button className="action" onClick={() => onNavigate('/teams')}>
             Meet the teams <ArrowRight size={16} aria-hidden="true" />
           </button>
+          <a className="action" href="/jerseys#buy">Buy Jersey</a>
         </div>
       </div>
     </div>
@@ -114,31 +117,34 @@ function TeamRail({ format, teams, onNavigate }) {
 }
 
 const categories = [
-  ['Most runs', 'runs'], ['Most wickets', 'wickets'], ['MVP points', 'mvpPoints'], ['Fielding points', 'fieldingPoints']
+  ['Most runs', 'mostRuns'], ['Most wickets', 'mostWickets'], ['MVP points', 'mvp'], ['Fielding points', 'fielding']
 ];
 
-function Records({ players, teams, onNavigate }) {
+function Records({ results, onNavigate }) {
+  const [summary, setSummary] = useState();
+  useEffect(() => {
+    let alive = true;
+    api.leagueLeaders().then(rows => { if (alive) setSummary(rows); })
+      .catch(() => { if (alive) setSummary(null); });
+    return () => { alive = false; };
+  }, [results]);
   const leaders = categories.map(([title, key]) => {
-    const player = players.reduce((best, candidate) => {
-      const value = Number(candidate[key]);
-      if (!(value > 0) || (key === 'mvpPoints' && !candidate.mvpRecorded)) return best;
-      if (!best || value > Number(best[key]) || (value === Number(best[key]) && candidate.name.localeCompare(best.name) < 0)) return candidate;
-      return best;
-    }, null);
+    const player = summary?.[key];
     if (!player) return null;
-    const team = teams.find((item) => item.id === player.teamId);
+    const team = player.team;
     return <div key={key} className="record-row">
       <span>{title}</span>
       <strong>{player.name}</strong>
       <small>{team?.name || player.role}</small>
-      <b>{Number(player[key]).toLocaleString('en-IN')}</b>
+      <b>{Number(player.value).toLocaleString('en-IN')}</b>
     </div>;
   });
   return <section className="records" aria-labelledby="record-heading">
     <header className="pavilion-heading"><h2 id="record-heading">League leaders</h2>
       <button className="route-link" onClick={() => onNavigate('/leaderboards')}>Rankings <ArrowUpRight size={16} /></button>
     </header>
-    {leaders.some(Boolean) ? leaders : <p>Player rankings follow the first results.</p>}
+    {leaders.some(Boolean) ? leaders : <p>{summary === undefined ? 'Loading rankings…' :
+      summary ? 'Player rankings follow the first results.' : 'Rankings temporarily unavailable.'}</p>}
   </section>;
 }
 
@@ -148,13 +154,13 @@ export default function HomePage({ data, matches, loading, onNavigate }) {
     <div className="pavilion-width league-home">
       <div className="league-band">
         <SponsorCarousel sponsors={data.sponsors} compact onNavigate={onNavigate} />
-        <MatchHighlight matches={matches} onNavigate={onNavigate} />
+        <MatchCentre compact matches={matches} onNavigate={onNavigate} Highlight={MatchHighlight} />
       </div>
       {loading ? <p className="league-home__loading" role="status">Loading squads and results…</p> : <>
         {['turf', 'ground'].map(format => <TeamRail key={format} format={format} onNavigate={onNavigate}
           teams={data.teams.filter(team => team.type === format || team.type === 'both')} />)}
         <div className="league-home__lower">
-          <Records players={data.players} teams={data.teams} onNavigate={onNavigate} />
+          <Records results={data.results} onNavigate={onNavigate} />
           <section className="player-entry">
             <Trophy size={29} strokeWidth={1.5} aria-hidden="true" />
             <h2>Ground registration</h2>

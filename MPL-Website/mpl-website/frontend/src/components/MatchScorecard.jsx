@@ -3,6 +3,7 @@ import { ArrowLeft, Check, Copy, Printer, Share2 } from 'lucide-react';
 import { api } from '../lib/api';
 import PlayerProfile from './PlayerProfile';
 import TeamCardMark from './TeamCardMark';
+import { LiveBook, useRevisions } from './LiveMatch';
 
 const batting = [['R', 'Runs', 'runs'], ['B', 'Balls', 'balls'], ['4s', 'Fours', 'fours'],
   ['6s', 'Sixes', 'sixes'], ['SR', 'Strike rate', 'strikeRate']];
@@ -62,7 +63,7 @@ function MatchActions({ title, match }) {
 }
 
 function TeamScore({ team, innings, score }) {
-  const overs = innings.filter((item) => item.teamId === team.id).map((item) => item.overs);
+  const overs = innings.filter((item) => item.teamId === team.id && !Array.isArray(item.overs)).map((item) => item.overs);
   return <div className="score-side">
     <TeamCardMark team={team} />
     <div><strong>{team.name}</strong><b>{score || '—'}</b>
@@ -78,6 +79,7 @@ export default function MatchScorecard({ matchId, data, onNavigate }) {
   const [active, setActive] = useState(0);
   const [playerId, setPlayerId] = useState(null);
   const trigger = useRef(null);
+  useRevisions(match?.status === 'completed' && !match.live ? null : matchId, () => setRetry(v=>v+1));
   const title = match && match.teamA.name + ' v ' + match.teamB.name + ' · ' + match.stage;
 
   useEffect(() => {
@@ -85,7 +87,12 @@ export default function MatchScorecard({ matchId, data, onNavigate }) {
     setError('');
     queueMicrotask(async () => {
       if (controller.signal.aborted) return;
-      try { setMatch(await api.match(matchId, controller.signal)); }
+      try {
+        const fresh = await api.match(matchId, controller.signal);
+        if (controller.signal.aborted) return;
+        if (!fresh?.teamA || !fresh?.teamB) throw new Error('Invalid scorecard');
+        setMatch(fresh);
+      }
       catch (err) {
         if (!controller.signal.aborted) setError(err.status === 404 ? 'Match not found' : 'Scorecard unavailable');
       }
@@ -121,6 +128,7 @@ export default function MatchScorecard({ matchId, data, onNavigate }) {
       {match.result && <p className="scorecard__result">{match.result}</p>}
     </header>
     <MatchActions title={title} match={match} />
+    {match.live ? <LiveBook state={match.live} /> : <>
     {match.innings.length ? <div className="innings-switch" role="group" aria-label="Choose innings">
       {match.innings.map((item, i) => <button key={item.id} type="button" aria-pressed={active === i} onClick={() => setActive(i)}>
         <span>Innings {item.sequence}</span>{teamFor(item)?.shortName} · {item.runs}/{item.wickets}
@@ -132,6 +140,7 @@ export default function MatchScorecard({ matchId, data, onNavigate }) {
       <div className="innings-total"><strong>Total</strong><span>{item.overs} overs</span><b>{item.runs}/{item.wickets}</b></div>
       <ScoreTable rows={item.bowling} columns={bowling} label="Bowling" selectPlayer={selectPlayer} />
     </section>)}
+    </>}
     <PlayerProfile player={data.players.find((player) => player.id === playerId)} teams={data.teams}
       onClose={() => { setPlayerId(null); requestAnimationFrame(() => trigger.current?.focus()); }} />
   </article>;

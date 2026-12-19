@@ -1,0 +1,43 @@
+/* Additional controls share Stadium Noir colours and type. */
+.kit-column { min-width:0; background:var(--face); }
+.kit-column .kit-print { gap:15px; padding-block:26px; }
+.kit-column .route-link, .order-row .route-link { margin:0; min-height:44px; }
+.site-page .kit-print label.print-check { display:flex; align-items:center; grid-column:1/-1; min-height:44px; }
+.site-page .kit-print .print-check input { width:20px; height:20px; min-height:20px; accent-color:var(--brass); }
+.site-page .kit-ordering { overflow:visible; align-items:start; }
+.kit-ordering .jersey-stage-wrap { position:sticky; top:96px; border-radius:18px 0 0 18px; }
+.site-page .order-form { border-top:1px solid var(--border-primary); scroll-margin-top:95px; display:grid; grid-template-columns:minmax(0,1fr); }
+.order-form h2,.order-confirm h2 { font:600 32px/1.1 var(--mpl-brand-font); margin:0; }
+.order-form fieldset, .pay-box { display:grid; grid-template-columns:minmax(0,1fr); min-width:0; border:0; gap:14px; padding:0; margin:0; overflow-wrap:anywhere; }
+.site-page .order-form input { text-transform:none; }
+.site-page .order-form input[type=file] { padding:10px 0; font-size:14px; }
+.pay-box { border:1px solid var(--brass); border-radius:14px; padding:16px; line-height:1.5; }
+.pay-box h3,.pay-box p { margin:0; }
+.qr-open { display:grid; justify-items:center; gap:8px; padding:0; background:none; border:none; color:var(--brass); }
+.order-proof,.qr-open img { display:block; width:min(100%,260px); height:auto; max-height:360px; object-fit:contain; }
+.mpl-dialog { width:min(540px,95vw); max-height:90dvh; padding:22px; border-radius:18px; border:1px solid var(--border-primary); background:var(--face); color:var(--text-primary); overflow:auto; overscroll-behavior:contain; }
+.mpl-dialog img { width:100%; height:auto; object-fit:contain; display:block; margin-block:14px; }
+.mpl-dialog::backdrop { background:rgb(0 0 0 / .72); }
+.order-filters { margin-block:24px; }
+.order-row { padding-block:20px; display:flex; flex-wrap:wrap; gap:16px; justify-content:space-between; border-top:1px solid var(--border-primary); line-height:1.5; }
+.order-row p { margin:4px 0; }
+.site-page button:disabled { cursor:not-allowed; opacity:.6; }
+.site-page .sponsor-carousel { overflow:hidden; }
+.site-page .partner-spot .sponsor-carousel { display:flex; align-items:center; min-width:0; padding:0; gap:6px; }
+.site-page .partner-spot .sponsor-slide { min-width:0; flex:1; grid-template-columns:minmax(50px, .9fr) minmax(0,1fr); gap:10px; }
+.site-page .partner-spot .sponsor-control { display:grid; place-items:center; padding:0; width:30px; height:44px; flex:none; color:var(--brass); background:transparent; border:0; }
+.site-page .partner-spot .sponsor-tier { display:block; color:var(--text-secondary); font-size:11px; }
+.site-page .sponsor-slide__image { object-fit:contain; }
+.partner-spot .sponsor-dots { max-width:120px; overflow:auto; }
+@media(prefers-reduced-motion:no-preference) {
+  .site-page .sponsor-carousel .sponsor-slide { animation:mpl-slide .4s ease-out; }
+  @keyframes mpl-slide { from { transform:translateX(100%); opacity:.1; } }
+}
+@media(max-width:960px) {
+  .kit-ordering .jersey-stage-wrap { position:relative; top:auto; }
+}
+@media(max-width:480px) {
+  .site-page .partner-spot .sponsor-slide__copy strong { font-size:14px; }
+  .site-page .partner-spot .sponsor-carousel { gap:0; }
+  .kit-column .kit-print > .action { padding-inline:5px; font-size:13px; }
+}

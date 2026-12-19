@@ -1,4 +1,6 @@
-import dotenv from 'dotenv';
+import { temporary } from './environment.js';
+import { registerLiveRoutes, liveSnapshot } from './live.js';
+import { registerOrderRoutes } from './orders.js';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -16,7 +18,6 @@ import { registerGroundRoutes } from './groundRegistrations.js';
 import { all, one, run, transaction, initStore, closeStore, getDatabaseStatus } from './store.js';
 
 const backendDir = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-dotenv.config({ path: path.join(backendDir, '.env') });
 const uploadsDir = path.resolve(process.env.MPL_UPLOADS_DIR || path.join(backendDir, 'uploads'));
 const jerseyUploadsDir = path.join(uploadsDir, 'jerseys');
 const frontendDistDir = path.resolve(backendDir, '../frontend/dist');
@@ -41,16 +42,20 @@ app.use('/uploads', express.static(uploadsDir, { maxAge: '1d', immutable: true }
 // Loading a gallery of lazy thumbnails should not consume the league data allowance.
 app.use('/api/ground/portraits', rateLimit({ windowMs: 60000, limit: 600, legacyHeaders: false }));
 app.use('/api', rateLimit({ windowMs: 15 * 60 * 1000, limit: 500, standardHeaders: 'draft-7', legacyHeaders: false,
-  skip: req => req.path.startsWith('/ground/portraits/') }));
+  skip: req => req.path.startsWith('/ground/portraits/') || req.path.startsWith('/live/') ||
+    (req.method==='GET' && /^\/matches(\/|$)/.test(req.path)) }));
+app.use('/api/matches', rateLimit({ windowMs: 60000, limit: 300, legacyHeaders: false }));
+app.use('/api/live', rateLimit({ windowMs: 60000, limit: 300, legacyHeaders: false }));
+registerOrderRoutes(app, renderOrigin || 'http://127.0.0.1:' + port);
 app.get('/api/admin/access', adminOnly, (_req, res) => res.json({
   authenticated: true,
-  temporary: Boolean(renderOrigin) && (!process.env.MPL_DATA_DIR || !process.env.MPL_UPLOADS_DIR ||
-    uploadsDir.startsWith('/tmp/') || process.env.MPL_DATA_DIR.startsWith('/tmp/'))
+  temporary
 }));
 registerBackupRoutes(app, uploadsDir);
 // Authenticate before buffering up to five original images and two rendered panels.
 app.post('/api/admin/teams/:id/jersey', adminOnly, express.json({ limit: '38mb' }), publishJersey);
 app.use(express.json({ limit: '12mb' }));
+registerLiveRoutes(app);
 
 const registrationSchema = z.object({
   fullName: z.string().trim().min(2).max(80),
@@ -213,18 +218,25 @@ function getStandings(type = '', season = '') {
     if(!teamA||!teamB)continue;
     teamA.played+=1;teamB.played+=1;
     const result=String(match.result||'').toLocaleLowerCase();
-    let winner=null;
-    if(result.includes(' won by ')){
+    const game=liveSnapshot(match.id);
+    let winner=game?.winner ? table.get(game.winner) : null;
+    if(!game && result.includes(' won by ')){
       if(result.includes(teamA.name.toLocaleLowerCase()))winner=teamA;
       else if(result.includes(teamB.name.toLocaleLowerCase()))winner=teamB;
     }
     if(winner){winner.won+=1;winner.points+=2;(winner===teamA?teamB:teamA).lost+=1;}
     else if(/\b(tie|tied|draw)\b/.test(result)){teamA.tied+=1;teamB.tied+=1;teamA.points+=1;teamB.points+=1;}
+    else if (game && ['Abandoned','No result'].includes(game.result)) {
+      teamA.points++; teamB.points++;
+      continue;
+    }
     for(const inning of inningsByMatch.get(match.id)||[]){
       const batting=table.get(inning.team_id);
       const fielding=table.get(inning.team_id===match.team_a_id?match.team_b_id:match.team_a_id);
       if(!batting||!fielding)continue;
-      const balls=inning.wickets>=10?Math.round(inning.allocated_overs*6):toBalls(inning.overs);
+      const live=game?.innings.find(i=>i.batting===inning.team_id);
+      const balls=live ? (live.allOut || live.wickets>=live.limit ? live.max : live.balls)*6/game.setup.per
+        : inning.wickets>=10?Math.round(inning.allocated_overs*6):toBalls(inning.overs);
       batting.runsFor+=inning.runs;batting.ballsFor+=balls;
       fielding.runsAgainst+=inning.runs;fielding.ballsAgainst+=balls;
     }
@@ -245,7 +257,8 @@ function getFieldingLeaderboard({ type = '', season = '', limit = 200 } = {}) {
   if (season) { clauses.push('m.season=?'); params.push(season); }
   const where = clauses.length ? `WHERE ${clauses.join(' AND ')}` : '';
   const dismissals = all(`SELECT bp.dismissal_status,m.id AS match_id
-    FROM batting_performances bp JOIN matches m ON m.id=bp.match_id ${where}
+    FROM batting_performances bp JOIN matches m ON m.id=bp.match_id
+    ${where || 'WHERE 1'} AND NOT EXISTS (SELECT 1 FROM live_matches l WHERE l.match_id=m.id)
     ORDER BY m.match_date,m.match_no,bp.id`, params);
   const players = all("SELECT id,name,normalized_name,primary_team_id,role FROM players WHERE normalized_name<>'' AND trim(name)<>''");
   const playerById = new Map(players.map((player) => [player.id, player]));
@@ -287,6 +300,16 @@ function getFieldingLeaderboard({ type = '', season = '', limit = 200 } = {}) {
     }
   }
 
+  const published = all(`SELECT l.snapshot,m.id FROM live_matches l JOIN matches m ON m.id=l.match_id
+    ${where || 'WHERE 1'} AND m.status='completed'`,params);
+  for (const m of published) for (const innings of JSON.parse(m.snapshot).innings.slice(0,2)) {
+    for (const [id,fields] of Object.entries(innings.field)) {
+      const total = totals.get(id) || { ...playerById.get(id), catches:0, runOuts:0, stumpings:0, matches:new Set() };
+      for (const field of ['catches','stumpings','runOuts']) total[field]+=fields[field];
+      total.matches.add(m.id);
+      totals.set(id,total);
+    }
+  }
   const maxRows = Math.max(1, Math.min(200, Number(limit) || 200));
   return [...totals.values()].map((player) => ({
     id: player.id, name: player.name, team_id: player.primary_team_id, role: player.role,
@@ -390,7 +413,7 @@ function mapTournament(row) {
   return { id:row.id,type:row.type,name:row.name,season:row.season,year:row.year,format:row.format,
     description:row.description,overs:row.overs,teamSize:row.team_size,registrationStatus:row.registration_status,
     startDate:row.start_date,endDate:row.end_date || null,
-    ...(edition?.id === row.id ? edition : {}) };
+    ...(edition?.id === row.id ? { ...edition, overs:row.overs ?? edition.overs } : {}) };
 }
 function mapMatch(row, team = getTeam) {
   return {
@@ -398,13 +421,16 @@ function mapMatch(row, team = getTeam) {
     matchNo: row.match_no, stage: row.stage, teamAId: row.team_a_id, teamBId: row.team_b_id,
     date: row.match_date, time: row.match_time, timeZone: row.source_datetime_zone,
     venue: row.venue, status: row.status, result: row.result, scoreA: row.score_a, scoreB: row.score_b,
+    ...(row.revision && { revision: row.revision }),
     teamA: team(row.team_a_id), teamB: team(row.team_b_id)
   };
 }
 
 function scorecard(id) {
   const match = one('SELECT * FROM matches WHERE id=?', [id]);
-  if (!match) return null;
+  if (!match || match.status === 'draft') return null;
+  const live = liveSnapshot(id);
+  if (live) return { ...mapMatch(match), live, innings: live.innings };
   const innings = all(`SELECT id, sequence, team_id AS teamId, innings_number AS inningsNumber,
     runs, wickets, overs FROM innings WHERE match_id=? ORDER BY sequence`, [id]);
   // Row IDs end in b1, b2... or w1, w2... . Keep the scorebook's numeric order, including b10.
@@ -426,15 +452,18 @@ function scorecard(id) {
 
 function publicSponsors() {
   // Old databases can retain sample rows. Never mutate organisers' saved data.
-  return all(`SELECT * FROM sponsors WHERE active=1
+  const entries = all(`SELECT * FROM sponsors WHERE active=1
     AND (trim(image_url)<>'' OR trim(banner_image_url)<>'')
     AND id NOT LIKE 'demo-sponsor-%' AND name NOT LIKE 'sample %'
     AND image_url NOT LIKE '%/sponsors/demo-%' AND banner_image_url NOT LIKE '%/sponsors/demo-%'
     ORDER BY display_order, name COLLATE NOCASE`).map(mapSponsor);
+  const real = entries.filter(item => !item.demo);
+  return real.length ? real : entries;
 }
 
 function mapSponsor(row) {
   return { id:row.id,name:row.name,tag:row.tag,tier:row.tier,initials:row.initials,color:row.color,
+    demo:row.image_url.startsWith('/assets/partners/') && row.slide_kind === 'logo',
     imageUrl:row.image_url || '',bannerImageUrl:row.banner_image_url || '',linkUrl:row.link_url || '',
     slideKind:row.slide_kind || 'logo',displayOrder:Number(row.display_order || 0),active:Boolean(row.active) };
 }
@@ -531,12 +560,13 @@ app.get('/api/jerseys/:teamId', (req,res) => {
 
 app.get('/api/players', (req,res) => res.json(getPlayers({type:req.query.type || '',teamId:req.query.teamId || ''})));
 app.get('/api/matches', (req,res) => {
-  const {status,limit}=req.query; const clauses=[]; const params=[];
+  const {status,limit}=req.query; const clauses=["m.status!='draft'"]; const params=[];
   const type=String(req.query.type||'');const season=String(req.query.season||'');
   if(type&&!['ground','turf','overall'].includes(type))return res.status(400).json({error:'Type must be ground, turf, or overall.'});
   if(season&&!/^Season \d{1,2}$/.test(season))return res.status(400).json({error:'Season must use the format “Season 1”.'});
   if(type&&type!=='overall'){clauses.push('m.type=?');params.push(type);} if(season){clauses.push('m.season=?');params.push(season);} if(status){clauses.push('m.status=?');params.push(status);}
-  let rows=all(`SELECT m.* FROM matches m ${clauses.length?`WHERE ${clauses.join(' AND ')}`:''} ORDER BY m.match_date,m.match_time,m.match_no`,params);
+  let rows=all(`SELECT m.*,l.revision FROM matches m LEFT JOIN live_matches l ON l.match_id=m.id
+    WHERE ${clauses.join(' AND ')} ORDER BY m.match_date,m.match_time,m.match_no`,params);
   if(limit) rows=rows.slice(0,Math.max(1,Math.min(200,Number(limit)||20)));
   const teams = new Map(getTeams().map((team) => [team.id, team]));
   res.json(rows.map((row) => mapMatch(row, (id) => teams.get(id))));
@@ -551,6 +581,10 @@ app.get('/api/standings', (req,res) => {
   if(type&&!['ground','turf','overall'].includes(type))return res.status(400).json({error:'Type must be ground, turf, or overall.'});
   if(season&&!/^Season \d{1,2}$/.test(season))return res.status(400).json({error:'Season must use the format “Season 1”.'});
   res.json(getStandings(type,season));
+});
+app.get('/api/leaderboards/summary', (_req,res) => {
+  const metrics = ['mostRuns','mostWickets','mvp','fielding'];
+  res.json(Object.fromEntries(metrics.map(metric => [metric, getLeaderboard({metric,limit:1})[0] || null])));
 });
 app.get('/api/leaderboards', (req,res) => {
   const metric=String(req.query.metric||'mostRuns');const type=String(req.query.type||'overall');const season=String(req.query.season||'');
@@ -790,6 +824,7 @@ function saveFixture(req, res) {
     return res.status(400).json({ error: 'Select two different teams in this format.' });
   }
   const id = req.params.id || 'fixture-' + randomUUID();
+  if (one('SELECT 1 FROM live_matches WHERE match_id=?', [id])) return res.status(409).json({ error: 'Use Resume Scoring for this fixture.' });
   const values = [m.type, editions[m.type].format + ' Tournament', m.matchNo, m.stage, m.teamAId, m.teamBId,
     m.date, m.time, m.venue, m.status, m.scoreA, m.scoreB, m.result, id];
   if (req.params.id) {
@@ -937,15 +972,16 @@ app.delete('/api/admin/sponsors/:id', adminOnly, (req,res) => {
 });
 app.get('/api/admin/auction-events', adminOnly, (_req,res) => res.json(all('SELECT * FROM auction_events ORDER BY created_at DESC LIMIT 500')));
 
-if (fs.existsSync(frontendDistDir)) {
+const frontendIndex = path.join(frontendDistDir, 'index.html');
+if (fs.existsSync(frontendIndex)) {
   app.use(compression());
   app.use(express.static(frontendDistDir));
-  const index = fs.readFileSync(path.join(frontendDistDir, 'index.html'), 'utf8');
   const escapeHtml = (value) => String(value).replaceAll('&', '&amp;').replaceAll('<', '&lt;')
     .replaceAll('>', '&gt;').replaceAll('"', '&quot;');
   app.get('/matches/:matchId', (req, res) => {
+    const index = fs.readFileSync(frontendIndex, 'utf8');
     const row = one('SELECT * FROM matches WHERE id=?', [req.params.matchId]);
-    if (!row) return res.status(404).send(index);
+    if (!row || row.status === 'draft') return res.status(404).send(index);
     const match = mapMatch(row);
     const title = escapeHtml(`${match.teamA.name} v ${match.teamB.name} · ${match.stage} | MPL`);
     const description = escapeHtml([match.season, match.date, match.scoreA, match.scoreB, match.result].filter(Boolean).join(' · '));
@@ -961,7 +997,10 @@ if (fs.existsSync(frontendDistDir)) {
 }
 
 app.use((err,_req,res,_next)=>{
-  console.error(err);
+  if (err.type === 'entity.too.large' || err.type === 'entity.parse.failed') {
+    return res.status(err.status).json({error: err.status===413 ? 'Upload too large.' : 'Invalid request.'});
+  }
+  console.error(err.message);
   const isConstraint=String(err.code||'').includes('SQLITE_CONSTRAINT');
   const status=err.status || (isConstraint?409:500);
   res.status(status).json({error:isConstraint?'This record conflicts with an existing database record.':process.env.NODE_ENV==='production'?'An unexpected error occurred.':err.message});

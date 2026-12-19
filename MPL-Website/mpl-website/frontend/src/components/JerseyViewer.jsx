@@ -183,7 +183,7 @@ export default function JerseyViewer(props) {
   </PreviewBoundary>;
 }
 
-function Viewer({ team, jersey, playerName, playerNumber, backRequest, fallback, onRetry }) {
+function Viewer({ team, jersey, playerName, playerNumber, icon, backRequest, fallback, onRetry }) {
   const [view, setView] = useState(backRequest ? 'back' : 'front');
   const [revision, setRevision] = useState(0);
   const [aligned, setAligned] = useState(true);
@@ -205,9 +205,8 @@ function Viewer({ team, jersey, playerName, playerNumber, backRequest, fallback,
   const original = !jersey?.backImageUrl && design;
   const print = useMemo(() => {
     const name = playerName.trim().toUpperCase();
-    if (!name && !playerNumber) return null;
-    return { name, number: playerNumber, original };
-  }, [playerName, playerNumber, original, fontReady]);
+    return { name, number: playerNumber, original, icon };
+  }, [playerName, playerNumber, icon, original, fontReady]);
   const front = usePanel(!unavailable && jersey?.frontImageUrl, !unavailable && board, 'front');
   const back = usePanel(!unavailable && jersey?.backImageUrl, !unavailable && board, 'back', print);
   const choose = (side) => {
@@ -224,7 +223,7 @@ function Viewer({ team, jersey, playerName, playerNumber, backRequest, fallback,
     <button type="button" className="action" onClick={onRetry}>Try again</button>
   </div>;
   const ready = front.texture && back.texture;
-  const label = [team.name, print?.name || original?.name, print?.number || original?.number].filter(Boolean).join(' · ');
+  const label = [team.name, print.name || original?.name, print.number || original?.number, icon ? 'ICON Yes' : 'ICON No'].filter(Boolean).join(' · ');
   return <div className="jersey-stage" ref={stage} aria-busy={!ready}>
     <Canvas frameloop="demand" dpr={[1, 2]} camera={{ position: [0, .33, 5.3], fov: 34 }}
       gl={{ antialias: true, alpha: true, powerPreference: 'low-power' }}

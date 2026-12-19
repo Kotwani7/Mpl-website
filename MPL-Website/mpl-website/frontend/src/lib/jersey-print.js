@@ -31,10 +31,19 @@ function lettering(ctx, value, y, maxWidth, height, darkInk) {
   ctx.restore();
 }
 
-export function drawBackPrint(ctx, { name, number, original }) {
+export function drawBackPrint(ctx, { name, number, original, icon }) {
   ctx.save();
   ctx.scale(ctx.canvas.width / panel.width, ctx.canvas.height / panel.height);
-  // Never erase an unknown uploaded design or a blank area on Darda XI.
+  // Clean the supplier panel below the sponsors before composing the optional print.
+  if (original) {
+    // Copy the original print to its own layer so switching it on preserves
+    // the supplier's letterforms and fabric exactly, even before fonts load.
+    const sx = ctx.canvas.width / panel.width, sy = ctx.canvas.height / panel.height;
+    const layer = icon && ctx.getImageData(143 * sx, 180 * sy, 166 * sx, 48 * sy);
+    clearLettering(ctx, 180, 166, 48);
+    if (layer) ctx.putImageData(layer, 143 * sx, 180 * sy);
+  } else if (icon) lettering(ctx, 'ICON', 204, 112, 35, false);
+  // Keep the original number and name until personalised.
   if (original?.number && number) clearLettering(ctx, 239, original.number.length > 2 ? 166 : 116, 122);
   if (original?.name && name) {
     // Follow the curved boundary with the dark lower panel at both corners.

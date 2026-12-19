@@ -41,13 +41,14 @@ export function SponsorEditor({ onUpdate, organiserKey = '', sponsors = null }) 
         if (file.size > 4 * 1024 * 1024) throw new Error('Use an image smaller than 4 MB.');
         payload[field] = (await api.uploadSponsor(await readFile(file), key)).url;
       }
+      if (item.demo && !payload[field].startsWith('/assets/partners/') && payload.tier === 'Fictional demo') payload.tier = 'Official Partner';
       if (!payload[field]) throw new Error('Add the selected artwork before saving.');
       const saved = await api.saveSponsor(payload, key, id);
       const next = [...list.filter((row) => row.id !== id), saved].sort((a, b) => a.displayOrder - b.displayOrder);
       setList(next);
       setItem(saved);
       setFileVersion((version) => version + 1);
-      onUpdate(next.filter((row) => row.active));
+      onUpdate(await api.sponsors());
       setMessage(saved.name + (saved.active ? ' is visible.' : ' is hidden.'));
     } catch (err) {
       setMessage(err.message);

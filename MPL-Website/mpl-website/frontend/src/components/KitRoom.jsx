@@ -1,5 +1,7 @@
-import { lazy, Suspense, useRef, useState } from 'react';
+import { lazy, Suspense, useEffect, useRef, useState } from 'react';
 import { getJerseyBoard } from '../lib/jersey-boards';
+
+import { Checkout, PrintIcon } from './Orders';
 
 const JerseyViewer = lazy(() => import('./JerseyViewer'));
 
@@ -8,6 +10,15 @@ export default function KitRoom({ teams, jerseys, loading }) {
   const [playerName, setPlayerName] = useState('');
   const [jerseyNumber, setJerseyNumber] = useState('');
   const [backRequest, setBackRequest] = useState(0);
+  const [icon, setIcon] = useState(true);
+  const [buy, setBuy] = useState(location.hash === '#buy');
+  const [confirmed, setConfirmed] = useState(false);
+  const [ordering, setOrdering] = useState(false);
+  useEffect(() => {
+    const sync = () => setBuy(confirmed || ordering || location.hash === '#buy');
+    window.addEventListener('hashchange', sync);
+    return () => window.removeEventListener('hashchange', sync);
+  }, [confirmed, ordering]);
   const stage = useRef(null);
   const kits = teams.filter(team => getJerseyBoard(team) || jerseys.some(item =>
     item.teamId === team.id && item.frontImageUrl && item.backImageUrl));
@@ -29,14 +40,15 @@ export default function KitRoom({ teams, jerseys, loading }) {
 
   return <section className="kit-room section-shell" id="jerseys">
     {!selected ? <p role="status">{loading ? 'Loading team jerseys…' : 'No team jerseys are available.'}</p>
-      : <div className="jersey-layout">
+      : <div className={'jersey-layout' + (buy ? ' kit-ordering' : '')}>
         <div className="jersey-stage-wrap" ref={stage}>
           <Suspense fallback={<div className="kit-message" role="status">Loading 3D jersey…</div>}>
             <JerseyViewer team={selected} jersey={jersey} playerName={playerName}
-              playerNumber={jerseyNumber} backRequest={backRequest} />
+              icon={icon} playerNumber={jerseyNumber} backRequest={backRequest} />
           </Suspense>
         </div>
-        <form className="kit-print" onSubmit={event => {
+        <div className="kit-column">
+        {!confirmed && <form className="kit-print" onSubmit={event => {
           event.preventDefault();
           showBack();
           document.activeElement?.blur();
@@ -44,25 +56,30 @@ export default function KitRoom({ teams, jerseys, loading }) {
         }}>
           <h1>Personalise <em>your jersey</em></h1>
           <label>Choose team
-            <select value={selected.id} onChange={chooseTeam}>
+            <select value={selected.id} onChange={chooseTeam} disabled={ordering}>
               {kits.map(team => <option key={team.id} value={team.id}>{team.name}</option>)}
             </select>
           </label>
           <label>Player name
-            <input value={playerName} maxLength="18" placeholder={original?.name || 'Your name'}
+            <input disabled={ordering} value={playerName} maxLength="18" placeholder={original?.name || 'Your name'}
               autoComplete="off" onChange={event => { setPlayerName(event.target.value); showBack(); }} />
           </label>
           <label>Jersey number
-            <input type="text" inputMode="numeric" maxLength="4" placeholder={original?.number || '00'}
+            <input disabled={ordering} type="text" inputMode="numeric" maxLength="4" placeholder={original?.number || '00'}
               value={jerseyNumber} onChange={event => { setJerseyNumber(event.target.value.replace(/\D/g, '').slice(0, 4)); showBack(); }} />
           </label>
-          <button type="submit" hidden>View back</button>
-          {(playerName || jerseyNumber) && <button type="button" className="route-link" onClick={() => {
+          <PrintIcon disabled={ordering} icon={icon} change={value => { setIcon(value); showBack(); }} />
+          <button type="submit" className="action">View back</button>
+          {!buy && <a className="action action--brass" href="#buy">Buy Jersey</a>}
+          {(playerName || jerseyNumber) && <button disabled={ordering} type="button" className="route-link" onClick={() => {
             setPlayerName('');
             setJerseyNumber('');
             showBack();
           }}>Reset print</button>}
-        </form>
+        </form>}
+        {buy && <Checkout {...{ kits, selected, chooseTeam, icon, setIcon, playerName, setPlayerName, jerseyNumber, setJerseyNumber,
+          showBack, stage, setConfirmed, setOrdering }} />}
+        </div>
       </div>}
   </section>;
 }
