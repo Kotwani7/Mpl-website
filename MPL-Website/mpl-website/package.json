@@ -10,6 +10,7 @@
     "frontend"
   ],
   "scripts": {
+    "verify:live": "node tests/production.mjs",
     "test": "node --test tests/scoring.test.mjs tests/migration.test.mjs tests/ground-registrations.test.mjs && playwright test tests/integration.spec.cjs --workers=1",
     "test:e2e": "playwright test tests/league.spec.cjs tests/operations.spec.cjs --workers=1",
     "dev": "concurrently \"npm run dev -w backend\" \"npm run dev -w frontend\"",

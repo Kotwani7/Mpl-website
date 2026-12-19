@@ -21,6 +21,9 @@ export function registerPages(app, dir, origin, mapMatch) {
     const url = escape(origin + route);
     const safeTitle = escape(title);
     const summary = escape(description);
+    const hero = route === '/' ? `
+    <link rel="preload" as="image" href="/assets/mpl-stadium-night.webp" fetchpriority="high" />
+    <link rel="preload" as="image" href="/assets/mpl-season-2-transparent.png" />` : '';
     res.set('Cache-Control', 'no-cache');
     res.send(template.replace(/<title>.*?<\/title>/, () => `<title>${safeTitle}</title>
     <link rel="canonical" href="${url}" />
@@ -29,7 +32,7 @@ export function registerPages(app, dir, origin, mapMatch) {
     <meta property="og:url" content="${url}" />
     <meta property="og:description" content="${summary}" />
     <meta property="og:image" content="${origin}/assets/mpl-season-2-transparent.png" />
-    <meta name="twitter:card" content="summary" />`)
+    <meta name="twitter:card" content="summary" />${hero}`)
       .replace(/<meta name="description" content="[^"]+"/, () => `<meta name="description" content="${summary}"`));
   };
 

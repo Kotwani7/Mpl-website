@@ -21,11 +21,14 @@ export default {
       !headers.has('x-admin-key') && !headers.has('x-scorer-key') && !headers.has('authorization');
     const response = await fetch(target, {
       method: request.method, headers, body: request.body, redirect: 'manual',
-      cf: asset ? { cacheEverything: true } : { cacheTtl: 0, cacheEverything: false }
+      ...(asset ? { cf: { cacheEverything: true } } : { cache: 'no-store' })
     });
-    if (url.hostname === primary.hostname) return response;
-    const preview = new Response(response.body, response);
-    preview.headers.set('X-Robots-Tag', 'noindex');
-    return preview;
+    const result = new Response(response.body, response);
+    if (url.hostname !== primary.hostname) result.headers.set('X-Robots-Tag', 'noindex');
+    // Keep the app's CSP intact. Never inject third-party scripts into the admin UI.
+    if (result.headers.get('content-type')?.includes('text/html')) {
+      result.headers.set('Cache-Control', 'private, no-store, no-transform');
+    }
+    return result;
   }
 };
