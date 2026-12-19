@@ -4,6 +4,10 @@
   "compatibility_date": "2026-11-01",
   "workers_dev": true,
   "preview_urls": false,
+  "routes": [
+    { "pattern": "mahakalpremierleague.com/*", "zone_name": "mahakalpremierleague.com" },
+    { "pattern": "www.mahakalpremierleague.com/*", "zone_name": "mahakalpremierleague.com" }
+  ],
   "vars": {
     "PUBLIC_ORIGIN": "https://mahakalpremierleague.com",
     "ORIGIN": "https://mpl-production-7f18df0d.up.railway.app"

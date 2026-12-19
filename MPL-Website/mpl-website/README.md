@@ -32,15 +32,15 @@ The remaining 20 squad entries and 60 unsold entries appear separately in the Se
 
 Use the Admin link in the footer or go to `/admin`. The dashboard checks the key on the server, holds it in memory while open, and signs out on reload or Sign out. It covers teams, players, Ground photo overrides, private website signups, Season 2 fixtures and scores, jersey panels, sponsors, auction and website settings. Historical scorecard data stays in the archive. The existing auction and sponsor forms accept the same key.
 
-The specific production hostname is paired with a SHA-256 verifier of a randomly generated 256-bit owner key in `backend/src/organiser.js`. The actual key stays outside the repository. Other deployments and local servers need their own `ADMIN_API_KEY`. Explicitly setting that variable on the host replaces the verifier. Setting it to an empty string disables access. To permanently revoke the original key, also remove or replace the pinned verifier before removing the override. Never put a key in frontend environment variables.
+The server reads `ADMIN_API_KEY` from the host environment. Local development reads `backend/.env`. Never put credentials in frontend environment variables. Keep the key for each encrypted backup in a separate password manager.
 
-See the [organiser handover](../../MPL-HANDOVER.md) for payments, scoring, match keys and migration. The free Render blueprint uses temporary storage. Scores and changes reset on restart, and checkout stays closed. Save an encrypted backup in **Admin → Backups** after editing. Restore requires the same key and replaces current records. The admin backup limit is 48 MB compressed. For larger backups use `npm run db:backup` and copy uploads separately. Store both securely.
+See the [organiser handover](../../MPL-HANDOVER.md) for deployment, backups, payments and scoring. Save an encrypted backup in **Admin → Backups** after editing. Restore requires the same key and replaces current records.
 
 ## Open Ground registrations and player photos
 
 The Season 2 Ground form sends submissions to a private Google spreadsheet. Its **Website names** tab checks the timestamp and the **Your Name** header, filters out contact-like values and preserves blank rows. A separate workbook imports just that column. Its published **Players** tab contains **Registered player** and **Public photo**. Only the latter workbook's published view is read by the API. Never publish the response workbook or grant public edit access to either file.
 
-1. For a durable photo, open `/admin/players` and choose **Add photo** or **Change photo**. The link selects that registration's column B cell. Editing the sheet requires the organizer's Google account. An image uploaded directly in **Admin → Registrations** takes priority until cleared or the server resets.
+1. For a durable photo, open `/admin/players` and choose **Add photo** or **Change photo**. The link selects that registration's column B cell. Editing the sheet requires the organizer's Google account. An image uploaded directly in **Admin → Registrations** takes priority until cleared.
 2. Confirm the name beside the cell and use **Insert → Image → Insert an image in the cell** in Sheets. Only insert an approved public portrait. Clear the photo cell to remove it.
 3. Check **Teams → Open Ground** after Google republishes the change. Allow several minutes. The website checks the published list once per minute while the page is open.
 
