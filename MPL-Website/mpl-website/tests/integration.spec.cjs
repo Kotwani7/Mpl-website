@@ -27,13 +27,18 @@ async function stop(){
     const done=once(service,'exit'); service.kill(); await done;
   }
 }
-test.beforeAll(async()=>{dir=mkdtempSync(path.join(tmpdir(),'mpl-ops-')); await start();});
+test.beforeAll(async()=>{
+  dir=mkdtempSync(path.join(tmpdir(),'mpl-ops-'));
+  await start({RAILWAY_GIT_COMMIT_SHA:'1234567890abcdef1234567890abcdef12345678'});
+});
 test.afterAll(async()=>{await stop(); if(dir)rmSync(dir,{recursive:true,force:true});});
 async function picture(){
   return { name:'nonpayable.png',mimeType:'image/png',buffer:await sharp({create:{width:220,height:160,channels:3,
     background:'#492614'}}).png().toBuffer() };
 }
 test('API privacy, retry, projection, backup and restart',async({request})=>{
+  const health=await request.get('/api/health');
+  expect(health.headers()['x-mpl-revision']).toBe('1234567890abcdef1234567890abcdef12345678');
   const get=async path=>(await request.get('/api/'+path)).json();
   const send=(p,data,h=headers)=>request.post('/api/'+p,{headers:h,data});
   const old=await get('matches/s1m-27901599');
@@ -123,7 +128,8 @@ test('API privacy, retry, projection, backup and restart',async({request})=>{
   }
   expect((await send('jersey-orders',{...order,icon:false},{})).status()).toBe(409);
   const data=await (await request.get('/api/admin/backup',{headers})).body();
-  await stop(); await start();
+  await stop(); await start({RAILWAY_GIT_COMMIT_SHA:'invalid'});
+  expect((await request.get('/api/health')).headers()['x-mpl-revision']).toBeUndefined();
   expect((await get('matches/'+id)).live.revision).toBe(9);
   expect((await leaders()).runs).toBe(4);
   expect((await request.post('/api/admin/restore',{headers:{...headers,'Content-Type':'application/octet-stream'},data})).status()).toBe(204);

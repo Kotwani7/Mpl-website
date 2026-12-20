@@ -558,6 +558,8 @@ function jerseyExtension(mimeType) {
 
 app.get('/api/health', (_req, res, next) => {
   try {
+    const revision = process.env.RAILWAY_GIT_COMMIT_SHA;
+    if (/^[0-9a-f]{40}$/.test(revision)) res.set('X-MPL-Revision', revision);
     const db = getDatabaseStatus();
     if (db.integrity !== 'ok') return res.status(503).json({ status:'error', service:'mpl-api', database:'disconnected', integrity:db.integrity });
     res.json({ status:'ok', service:'mpl-api', database:'connected', connected:true, engine:'sqlite', sqliteVersion:db.sqliteVersion,

@@ -20,7 +20,15 @@ for (const scheme of ['http://', 'https://']) {
     await redirect.body?.cancel();
   }
 }
-const health = await (await request('/api/health')).json();
+const healthResponse = await request('/api/health');
+const expectedRevision = process.argv[2];
+if (expectedRevision) {
+  assert.match(expectedRevision, /^[0-9a-f]{40}$/, 'Supply a full Git commit ID');
+  assert.equal(healthResponse.headers.get('x-mpl-revision'), expectedRevision,
+    'The live service is not serving the expected Git commit');
+  console.log('Verified live revision ' + expectedRevision);
+}
+const health = await healthResponse.json();
 assert.equal(health.database, 'connected');
 assert.equal(health.status, 'ok');
 const robots = await (await request('/robots.txt')).text();
