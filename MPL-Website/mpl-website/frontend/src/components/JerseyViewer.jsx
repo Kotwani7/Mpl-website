@@ -29,10 +29,14 @@ function usePanel(url, board, side, print) {
     if (!src) return;
     const image = new Image();
     image.onload = () => setSource({ src, image });
-    image.onerror = () => setSource({ src, error: true });
-    image.src = src;
+    const fallback = !url && src.endsWith('.jpg');
+    image.onerror = () => {
+      if (fallback && image.src.endsWith('.avif')) image.src = src;
+      else setSource({ src, error: true });
+    };
+    image.src = fallback ? src.slice(0, -4) + '.avif' : src;
     return () => { image.onload = image.onerror = null; };
-  }, [src]);
+  }, [src, url]);
 
   const image = src && source?.src === src ? source.image : null;
   const texture = useMemo(() => {
@@ -214,6 +218,16 @@ function Viewer({ team, jersey, playerName, playerNumber, icon, backRequest, fal
     setView(side);
     setRevision((n) => n + 1);
   };
+  // After a fast canvas drag, a mobile browser can suppress the next synthetic click.
+  // Handle a completed tap once, keeping the normal click for keyboard and mouse.
+  const viewControl = side => ({
+    onPointerUp(event) {
+      if (event.pointerType === 'touch' && event.isPrimary) choose(side);
+    },
+    onClick(event) {
+      if (event.nativeEvent.pointerType !== 'touch') choose(side);
+    }
+  });
   useEffect(() => {
     if (backRequest && (view !== 'back' || !aligned || rotating)) choose('back');
   }, [backRequest]);
@@ -248,8 +262,8 @@ function Viewer({ team, jersey, playerName, playerNumber, icon, backRequest, fal
     </div>
     <div className="jersey-stage__views" role="group" aria-label="Jersey camera controls">
       {Object.keys(views).map((side) => <button type="button" key={side} className={aligned && view === side ? 'is-active' : ''}
-        aria-pressed={aligned && view === side} onClick={() => choose(side)}>{side.toUpperCase()}</button>)}
-      <button type="button" onClick={() => choose('front')}>RESET</button>
+        aria-pressed={aligned && view === side} {...viewControl(side)}>{side.toUpperCase()}</button>)}
+      <button type="button" {...viewControl('front')}>RESET</button>
     </div>
     <span className={ready ? 'kit-feedback' : 'kit-message'} role="status">
       {ready ? label : 'Loading 3D jersey…'}

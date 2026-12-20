@@ -2,6 +2,13 @@
 // A deployed environment can override this with VITE_API_BASE_URL.
 const API_BASE = (import.meta.env.VITE_API_BASE_URL || '/api').replace(/\/$/, '');
 
+function failure(status, message, fallback = 'Something went wrong. Please try again.') {
+  if (status === 429) return 'Too many requests. Wait a moment and try again.';
+  if (status >= 500) return fallback + ' The service is temporarily unavailable.';
+  if (typeof message !== 'string' || !message || /sqlite|stack trace|\n\s*at |<html/i.test(message)) return fallback;
+  return message;
+}
+
 async function request(path, options = {}) {
   let response;
   try {
@@ -16,11 +23,12 @@ async function request(path, options = {}) {
     throw error;
   }
   const data = response.status === 204 ? null : await response.json().catch(error => {
-    if (response.ok || options.signal?.aborted) throw error;
+    if (options.signal?.aborted) throw error;
+    if (response.ok) throw new Error('The server returned an unreadable response. Please try again.');
     return {};
   });
   if (!response.ok) {
-    const error = new Error(data?.error || 'Something went wrong. Please try again.');
+    const error = new Error(failure(response.status, data?.error));
     error.status = response.status;
     error.details = data?.details;
     throw error;
@@ -32,7 +40,6 @@ const adminHeaders = (key) => ({ 'x-admin-key': key });
 const jsonBody = (payload) => JSON.stringify(payload);
 
 export const api = {
-  health: () => request('/health'),
   stream: () => new EventSource(API_BASE + '/live/stream'),
   scoring: (id, auth, command, preview = false) => request('/live/' + encodeURIComponent(id) + (preview ? '?preview=1' : ''), {
     method: command ? 'POST' : 'GET', headers: auth, cache: 'no-store', redirect: 'error',
@@ -49,14 +56,14 @@ export const api = {
       xhr.upload.onprogress = e => { if (e.lengthComputable) progress(Math.round(e.loaded * 100 / e.total)); };
       xhr.onerror = xhr.ontimeout = () => reject(new Error('Connection lost. Retry this order without paying again.'));
       xhr.onload = () => xhr.status === 201 && xhr.response?.id ? resolve(xhr.response)
-        : reject(new Error(xhr.response?.error || 'Order could not be confirmed. Retry without paying again.'));
+        : reject(new Error(failure(xhr.status, xhr.response?.error, 'Order could not be confirmed. Retry without paying again.')));
       xhr.send(jsonBody(payload));
     });
   },
   async privateFile(key, path) {
     const response = await fetch(API_BASE + '/admin/' + path, {
       cache:'no-store', redirect:'error', headers:adminHeaders(key)
-    });
+    }).catch(() => { throw new Error('Connection lost. Please try again.'); });
     if (!response.ok) throw new Error('Could not open this file. Check your access and try again.');
     return response.blob();
   },
@@ -69,8 +76,8 @@ export const api = {
       method: file ? 'POST' : 'GET', cache: 'no-store', redirect: 'error',
       headers: { ...adminHeaders(key), ...(file && { 'Content-Type': 'application/octet-stream' }) },
       body: file
-    });
-    if (!response.ok) throw new Error((await response.json().catch(() => ({}))).error || 'Backup operation failed.');
+    }).catch(() => { throw new Error('Connection lost. Please try again.'); });
+    if (!response.ok) throw new Error(failure(response.status, (await response.json().catch(() => ({}))).error, 'Backup operation failed.'));
     return file ? null : response.blob();
   },
   leagueLeaders: () => request('/leaderboards/summary'),

@@ -70,7 +70,11 @@ export default function KitRoom({ teams, jerseys, loading }) {
           </label>
           <PrintIcon disabled={ordering} icon={icon} change={value => { setIcon(value); showBack(); }} />
           <button type="submit" className="action">View back</button>
-          {!buy && <a className="action action--brass" href="#buy">Buy Jersey</a>}
+          {!buy && <a className="action action--brass" href="/jerseys#buy" onClick={event => {
+            if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+            event.preventDefault();
+            window.location.hash = 'buy';
+          }}>Buy Jersey</a>}
           {(playerName || jerseyNumber) && <button disabled={ordering} type="button" className="route-link" onClick={() => {
             setPlayerName('');
             setJerseyNumber('');

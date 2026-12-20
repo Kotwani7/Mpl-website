@@ -21,7 +21,9 @@
 .crest-model[data-ready="false"] .crest-canvas,
 .crest-model[data-ready="true"] img { visibility: hidden; }
 .crest-model .crest-canvas {
-  position: absolute !important;
+  width: 100%;
+  height: 100%;
+  position: absolute;
   inset: 0;
   pointer-events: none;
   filter: drop-shadow(0 15px 12px rgb(0 0 0 / .5));
@@ -73,7 +75,7 @@ body:has(.photo-viewer[open]) { overflow: hidden; }
   border: none;
   background: transparent;
   color: var(--text-primary);
-  width: 100vw;
+  width: 100%;
   height: 100dvh;
   max-width: none;
   max-height: none;

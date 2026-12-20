@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { ArrowLeft, Check, Copy, Printer, Share2 } from 'lucide-react';
+import { updateMetadata } from '../lib/metadata';
 import { api } from '../lib/api';
 import PlayerProfile from './PlayerProfile';
 import TeamCardMark from './TeamCardMark';
@@ -72,7 +73,7 @@ function TeamScore({ team, innings, score }) {
   </div>;
 }
 
-export default function MatchScorecard({ matchId, data, onNavigate }) {
+export default function MatchScorecard({ matchId, data, onNavigate, onMissing }) {
   const [match, setMatch] = useState(null);
   const [error, setError] = useState('');
   const [retry, setRetry] = useState(0);
@@ -94,12 +95,16 @@ export default function MatchScorecard({ matchId, data, onNavigate }) {
         setMatch(fresh);
       }
       catch (err) {
-        if (!controller.signal.aborted) setError(err.status === 404 ? 'Match not found' : 'Scorecard unavailable');
+        if (controller.signal.aborted) return;
+        if (err.status === 404) onMissing();
+        else setError('Scorecard unavailable');
       }
     });
     return () => controller.abort();
   }, [matchId, retry]);
-  useEffect(() => { document.title = (title || error || 'Match scorecard') + ' | MPL'; }, [title, error]);
+  useEffect(() => {
+    if (match) updateMetadata({ id: 'scorecard' }, match);
+  }, [match]);
 
   if (!match) return <section className="scorecard pavilion-width" role="status">
     <h1>{error || 'Loading scorecard…'}</h1>
@@ -114,6 +119,7 @@ export default function MatchScorecard({ matchId, data, onNavigate }) {
   const selectPlayer = (id, target) => { trigger.current = target; setPlayerId(id); };
   return <article className="scorecard pavilion-width">
     <button className="route-link" onClick={() => onNavigate('/' + match.type)}><ArrowLeft size={16} /> {format} matches</button>
+    {error && <p role="alert">Score update unavailable. <button className="route-link" onClick={() => setRetry(retry + 1)}>Try again</button></p>}
     <header className="scorecard__header">
       <div className="scorecard__meta">
         <span>{match.season} · {format} · Match {match.matchNo}</span>

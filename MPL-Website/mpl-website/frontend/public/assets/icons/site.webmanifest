@@ -1,0 +1,12 @@
+{
+  "name": "Mahakal Premier League",
+  "short_name": "MPL",
+  "start_url": "/",
+  "display": "standalone",
+  "theme_color": "#111214",
+  "background_color": "#111214",
+  "icons": [
+    { "src": "/assets/icons/mpl-192.png", "type": "image/png", "sizes": "192x192" },
+    { "src": "/assets/icons/mpl-512.png", "type": "image/png", "sizes": "512x512" }
+  ]
+}

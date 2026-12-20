@@ -1,3 +1,4 @@
+import Notice from './Notice';
 import { useEffect, useRef, useState } from 'react';
 import { api } from '../lib/api';
 import { mobilePattern, sizes } from '../../../shared/orders.mjs';
@@ -24,7 +25,12 @@ export function PrintIcon({ icon, change, disabled }) {
 }
 function Copy({ text, label }) {
   const [status,setStatus] = useState('');
-  return <button type="button" className="route-link" onClick={async () => {
+  useEffect(() => {
+    if (!status) return;
+    const timer = setTimeout(() => setStatus(''), 2600);
+    return () => clearTimeout(timer);
+  }, [status]);
+  return <button type="button" aria-live="polite" className="route-link" onClick={async () => {
     try { await navigator.clipboard.writeText(text); setStatus('Copied'); }
     catch { window.prompt('Copy this value',text); }
   }}>{status || label}</button>;
@@ -72,7 +78,11 @@ export function Checkout({kits,selected,chooseTeam,icon,setIcon,playerName,setPl
     e.preventDefault();
     if (pending.current || !cfg || !proof) return;
     const fields = Object.fromEntries(new FormData(e.currentTarget));
-    if (!mobilePattern.test(fields.mobile.trim()) || !playerName.trim() || !jerseyNumber || fields.delivery.trim().length < 2)
+    if (!mobilePattern.test(fields.mobile.trim())) {
+      e.currentTarget.elements.mobile.focus();
+      return setError('Enter a 10-digit Indian mobile number with an optional +91 prefix.');
+    }
+    if (!playerName.trim() || !jerseyNumber || fields.delivery.trim().length < 2)
       return setError('Check your delivery name, mobile and print details.');
     pending.current = true;
     setOrdering(true);
@@ -127,28 +137,30 @@ export function Checkout({kits,selected,chooseTeam,icon,setIcon,playerName,setPl
       <button className="action action--brass" disabled={!cfg || !proof || reading} type="submit">{error && proof ? 'Retry order' : 'Submit order'}</button>
     </fieldset>
     {progress !== null && <span role="status"><progress max="100" value={progress} /> {progress === 100 ? 'Saving order…' : progress + '%'}</span>}
-    {error && <p role="alert">{error}</p>}
+    <Notice message={error} error />
     {!cfg && <button className="route-link" type="button" onClick={load}>Refresh payment settings</button>}
   </form>;
 }
 
 function Settings({access}) {
   const [cfg,setCfg] = useState();
-  const [message,setMessage] = useState('');
+  const [message,setMessage] = useState(null);
   const [busy,setBusy] = useState(false);
-  useEffect(() => { api.payment().then(setCfg).catch(e => setMessage(e.message)); },[]);
+  useEffect(() => { api.payment().then(setCfg).catch(e => setMessage({ error: true, message: e.message })); },[]);
   async function save(e) {
     e.preventDefault();
+    if (busy) return;
+    setMessage(null);
     const values = Object.fromEntries(new FormData(e.currentTarget));
     setBusy(true);
     try {
-      if (e.nativeEvent.submitter.value === 'close') await api.admin(access,'jersey-payment','DELETE');
+      if (e.nativeEvent.submitter?.value === 'close') await api.admin(access,'jersey-payment','DELETE');
       else await api.admin(access,'jersey-payment','PUT',{ paise:Math.round(values.price*100),recipient:values.recipient,
         upi:values.upi, qr:values.qr.size ? await readImage(values.qr) : undefined });
       const fresh = await api.payment();
       setCfg(fresh);
-      setMessage(fresh ? 'Payment settings saved.' : 'Ordering closed.');
-    } catch (err) { setMessage(err.message); }
+      setMessage({ message: fresh ? 'Payment settings saved.' : 'Ordering closed.' });
+    } catch (err) { setMessage({ error: true, message: err.message }); }
     finally { setBusy(false); }
   }
   return <details open={!cfg || Boolean(message)}><summary>Google Pay settings</summary>
@@ -163,7 +175,7 @@ function Settings({access}) {
           {cfg && <button className="action" value="close" formNoValidate>Close orders</button>}</div>
       </fieldset>
     </form>}
-    {message && <p role="status">{message}</p>}
+    <Notice {...message} />
   </details>;
 }
 
@@ -172,6 +184,7 @@ function Receipt({access,order,close,reload}) {
   const [url,setUrl] = useState('');
   const [history,setHistory] = useState([]);
   const [error,setError] = useState('');
+  const [saving,setSaving] = useState(false);
   const path = 'orders/' + encodeURIComponent(order.id);
   useEffect(() => {
     dialog.current.showModal();
@@ -189,20 +202,22 @@ function Receipt({access,order,close,reload}) {
     {url && <img src={url} alt="Private payment screenshot" />}
     <form className="admin-form" onSubmit={async e => {
       e.preventDefault();
+      if (saving) return;
+      setSaving(true); setError('');
       try {
         await api.admin(access,path,'PATCH',{previous:order.status,...Object.fromEntries(new FormData(e.currentTarget))});
         reload(); close();
-      } catch (err) { setError(err.message); }
+      } catch (err) { setError(err.message); setSaving(false); }
     }}>
       <p>Check the payment against your account before verifying.</p>
-      <fieldset><label>Payment status<select name="decision" defaultValue={order.status}>
+      <fieldset disabled={saving}><label>Payment status<select name="decision" defaultValue={order.status}>
         {statuses.map(s => <option key={s}>{s}</option>)}</select></label>
         <label>Reviewed by<input name="reviewer" required maxLength={80} /></label>
         <label>Reconciliation note<input name="note" required maxLength={240} /></label>
-        <button className="action action--brass" disabled={!url}>Save decision</button>
+        <button className="action action--brass" disabled={!url}>{saving ? 'Saving…' : 'Save decision'}</button>
       </fieldset>
     </form>
-    {error && <p role="alert">{error}</p>}
+    <Notice message={error} error />
     {history.map(h => <p key={h.id}>{ist(h.decided_at)} IST · {h.reviewer} · {h.previous} → {h.decision} · {h.note}</p>)}
   </dialog>;
 }
@@ -212,10 +227,12 @@ export function OrderAdmin({ access,teams,temporary }) {
   const [version,setVersion] = useState(0);
   const [orders,setOrders] = useState([]);
   const [error,setError] = useState('');
+  const [saved,setSaved] = useState(0);
   const [receipt,setReceipt] = useState(null);
   const link = useRef(new URLSearchParams(location.search).get('receipt'));
   useEffect(() => {
     let active = true;
+    setError('');
     api.admin(access,'orders?'+query).then(rows => {
       if (!active) return;
       setOrders(rows);
@@ -255,13 +272,14 @@ export function OrderAdmin({ access,teams,temporary }) {
           {query && <button type="button" className="action" onClick={()=>download('')}>Export all</button>}</div>
       </fieldset>
     </form>
-    {error && <p role="alert">{error}</p>}
+    <Notice message={error} error />
     <h3>{orders.length} {orders.length===1?'order':'orders'} · {money(orders.filter(o=>o.status==='Verified').reduce((v,o)=>v+o.paise,0))} verified</h3>
     {orders.map(o=><article className="order-row" key={o.id}><div><strong>{o.delivery} · {o.mobile}</strong>
       <p>{o.team} · {o.printed} · {o.number} · {o.size} · ICON {o.icon?'Yes':'No'}</p>
       <small>{o.id} · {ist(o.ordered_at)} IST</small></div>
       <div>{money(o.paise)} · {o.status}<br/><button className="route-link" onClick={()=>setReceipt(o)}>View receipt</button></div>
     </article>)}
-    {receipt && <Receipt order={receipt} access={access} close={()=>setReceipt(null)} reload={reload} />}
+    {saved > 0 && <Notice key={saved} message="Payment decision saved." />}
+    {receipt && <Receipt order={receipt} access={access} close={()=>setReceipt(null)} reload={()=>{ setSaved(n => n + 1); reload(); }} />}
   </>;
 }

@@ -100,7 +100,7 @@ export function ScoreDisplay({ state, status }) {
 }
 
 function Table({heads,rows}) {
-  return <div className="book-scroll"><table><thead><tr>{heads.map(v=><th key={v}>{v}</th>)}</tr></thead>
+  return <div className="book-scroll" tabIndex={0} role="region" aria-label={heads[0]}><table><thead><tr>{heads.map(v=><th key={v}>{v}</th>)}</tr></thead>
     <tbody>{rows.map((row,n)=><tr key={n}>{row.map((v,k)=><td key={k}>{v}</td>)}</tr>)}</tbody></table></div>;
 }
 

@@ -1,3 +1,4 @@
+import Notice from './Notice';
 import { useState } from 'react';
 import { api } from '../lib/api';
 import { isDemoSponsor, sponsorTiers } from '../lib/sponsors';
@@ -22,17 +23,22 @@ export function SponsorEditor({ onUpdate, organiserKey = '', sponsors = null }) 
   const [fileVersion, setFileVersion] = useState(0);
   const [item, setItem] = useState(initial);
   const [message, setMessage] = useState('');
+  const [failed, setFailed] = useState(false);
   const [busy, setBusy] = useState(false);
   const field = item.slideKind === 'logo' ? 'imageUrl' : 'bannerImageUrl';
   const change = (name, value) => setItem({ ...item, [name]: value });
 
   async function submit(event) {
     event.preventDefault();
+    if (busy) return;
     setMessage('');
+    setFailed(false);
     setBusy(true);
     try {
       if (!list) {
-        setList((await api.manageSponsors(key)).filter((row) => !isDemoSponsor(row)));
+        setList((await api.manageSponsors(key.trim())).filter((row) => !isDemoSponsor(row)));
+        setKey(key.trim());
+        setMessage('Signed in successfully.');
         return;
       }
       const file = event.currentTarget.elements.artwork.files[0];
@@ -41,7 +47,6 @@ export function SponsorEditor({ onUpdate, organiserKey = '', sponsors = null }) 
         if (file.size > 4 * 1024 * 1024) throw new Error('Use an image smaller than 4 MB.');
         payload[field] = (await api.uploadSponsor(await readFile(file), key)).url;
       }
-      if (item.demo && !payload[field].startsWith('/assets/partners/') && payload.tier === 'Fictional demo') payload.tier = 'Official Partner';
       if (!payload[field]) throw new Error('Add the selected artwork before saving.');
       const saved = await api.saveSponsor(payload, key, id);
       const next = [...list.filter((row) => row.id !== id), saved].sort((a, b) => a.displayOrder - b.displayOrder);
@@ -49,8 +54,9 @@ export function SponsorEditor({ onUpdate, organiserKey = '', sponsors = null }) 
       setItem(saved);
       setFileVersion((version) => version + 1);
       onUpdate(await api.sponsors());
-      setMessage(saved.name + (saved.active ? ' is visible.' : ' is hidden.'));
+      setMessage(saved.name + (saved.active ? ' is visible.' : ' is hidden.') + (file ? ' Image uploaded.' : ''));
     } catch (err) {
+      setFailed(true);
       setMessage(err.message);
     } finally { setBusy(false); }
   }
@@ -80,10 +86,29 @@ export function SponsorEditor({ onUpdate, organiserKey = '', sponsors = null }) 
         <label>Artwork URL<input maxLength={500} placeholder="/assets/ or https://" value={item[field]} onChange={(event) => change(field, event.target.value)} /></label>
         <label>Or upload artwork (up to 4 MB)<input key={[item.id, item.slideKind, fileVersion].join('-')} name="artwork" type="file" accept="image/png,image/jpeg,image/webp,image/svg+xml" /></label>
         <label className="sponsor-admin__visibility"><input type="checkbox" checked={item.active} onChange={(event) => change('active', event.target.checked)} /> Show on website</label>
-        <button type="submit" className="action action--brass">Save sponsor</button>
+        <button type="submit" className="action action--brass">{busy ? 'Saving…' : 'Save sponsor'}</button>
+        {item.id && <button type="button" className="action" onClick={async () => {
+          if (busy || !window.confirm('Delete ' + item.name + ' from the sponsor directory?')) return;
+          setBusy(true);
+          setMessage('');
+          setFailed(false);
+          try {
+            await api.admin(key, 'sponsors/' + encodeURIComponent(item.id), 'DELETE');
+            setList(list.filter(row => row.id !== item.id));
+            setItem(initial);
+            onUpdate(await api.sponsors());
+            setMessage('Sponsor deleted.');
+          } catch (err) {
+            setFailed(true);
+            setMessage(err.message);
+          } finally { setBusy(false); }
+        }}>Delete sponsor</button>}
+        {!organiserKey && <button className="route-link" type="button" onClick={() => {
+          setKey(''); setList(null); setItem(initial); setFailed(false); setMessage('Signed out.');
+        }}>Sign out</button>}
       </>}
     </fieldset>
-    {message && <p role="status">{message}</p>}
+    <Notice message={message} error={failed} />
   </form>;
 }
 

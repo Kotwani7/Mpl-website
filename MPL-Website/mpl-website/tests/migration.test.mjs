@@ -14,14 +14,13 @@ test('previous SQLite layout upgrades in place and never repopulates deleted spo
     const archive = () => all('SELECT * FROM innings ORDER BY id');
     const historical = archive();
     assert.equal(historical.length,40);
-    assert.equal(one('SELECT count(*) n FROM sponsors').n,3);
+    assert.equal(one('SELECT count(*) n FROM sponsors').n,0);
     // Construct the pre-upgrade schema using only this test's seeded database.
     getDb().exec(`DROP TABLE payment_history;
       DROP TABLE jersey_orders;
       DROP TABLE scoring_log;
       DROP TABLE live_matches;
       DELETE FROM sponsors;
-      DELETE FROM site_settings WHERE key='demo_partners_seeded';
       INSERT INTO sponsors(id,name,image_url) VALUES ('fixture','Saved partner','/assets/logo.png');`);
     closeStore();
     const migrated = await initStore();

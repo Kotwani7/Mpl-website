@@ -6,9 +6,10 @@ export default defineConfig({
   build: {
     rollupOptions: {
       output: {
-        // Cache Three's core separately from the renderer shared by the crest and jersey.
+        // Keep Three.js in independently cached chunks used only by the jersey viewer.
         manualChunks(id) {
           if (id.endsWith('/three/build/three.core.js')) return 'three-core';
+          if (id.endsWith('/three/build/three.module.js')) return 'three-renderer';
         }
       }
     }

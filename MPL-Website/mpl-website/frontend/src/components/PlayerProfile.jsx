@@ -5,7 +5,12 @@ import { X } from 'lucide-react';
 
 export default function PlayerProfile({ player, teams, onClose }) {
   const closeButtonRef = useRef(null);
-  useEffect(() => { if (player) closeButtonRef.current?.focus(); }, [player]);
+  useEffect(() => {
+    if (!player) return;
+    const trigger = document.activeElement;
+    closeButtonRef.current?.focus();
+    return () => { if (trigger?.isConnected) trigger.focus({ preventScroll: true }); };
+  }, [player]);
   if (!player) return null;
   const team = teams.find((item) => item.id === player.teamId);
   const stats = [['MATCHES', player.matches], ['RUNS', player.runs], ['WICKETS', player.wickets], ['DOT BALLS', player.dotBalls], ['STRIKE RATE', player.strikeRate], ['AVERAGE', player.average], ['ECONOMY', player.economy], ['MVP AWARDS', player.mvpRecorded ? player.mvp : null]];

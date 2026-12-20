@@ -67,7 +67,7 @@ for (const width of [390,1440]) {
     await btn(page,'Save payment settings').click();
     await expect(page.getByText('Payment settings saved.')).toBeVisible();
     await page.goto('/');
-    await page.locator('.partner-spot .sponsor-slide').waitFor();
+    await page.locator('.partner-spot').waitFor();
     await fit(page);
     await page.screenshot({path:info.outputPath('home.png')});
     await page.getByRole('link',{name:'Buy Jersey'}).click();
@@ -183,6 +183,7 @@ for (const width of [390,1440]) {
       for(const p of [page,spectator])await expect(p.locator('.score-total b'),p.url()).toHaveText(score,{timeout:12000});
     };
     await current('0/0');
+    if (width === 390) { await fitAll(page); await fitAll(spectator); }
     const tap=async label=>{
       await btn(consoleBox,label).click();
       await expect(consoleBox.locator('.score-now [role=status]')).toContainText('Saved');
@@ -240,6 +241,7 @@ for (const width of [390,1440]) {
       await expect(page.getByText('Jersey Orders')).toHaveCount(0);
     };
     await signIn();
+    if (width === 390) await fitAll(page);
     await page.reload();
     await signIn();
     await field(consoleBox,'Next bowler').selectOption({index:1});
@@ -323,7 +325,14 @@ for (const width of [390,1440]) {
 }
 function activeBowler(s){const i=s.innings.at(-1);return i.bowl[i.bowler];}
 
-test('demo slideshow loops, pauses on hover and respects focus', async({page})=>{
+test('published slideshow loops, pauses on hover and respects focus', async({page,request})=>{
+  const names = ['Boundary Bloom', 'Crease & Co.', 'Sixlane Sports'];
+  for (const [displayOrder, name] of names.entries()) {
+    const res = await request.post('/api/admin/sponsors', { headers, data: {
+      name, displayOrder, imageUrl: '/assets/mpl-nav.webp', active: true
+    } });
+    expect(res.status()).toBe(201);
+  }
   await page.emulateMedia({reducedMotion:'no-preference'});
   await page.clock.install({time:new Date('2027-01-01T00:00:00Z')});
   await page.clock.pauseAt(new Date('2027-01-01T00:01:00Z'));
@@ -343,4 +352,241 @@ test('demo slideshow loops, pauses on hover and respects focus', async({page})=>
   await expect(slide).toContainText('Boundary Bloom');
   await page.keyboard.press('ArrowRight');
   await expect(slide).toContainText('Crease & Co.');
+});
+
+const auditWidths = [320, 360, 375, 390, 430, 768, 1024, 1280, 1440, 1920];
+
+async function fitAll(page) {
+  const original = page.viewportSize();
+  for (const width of auditWidths) {
+    await page.setViewportSize({ width, height: width === 768 ? 360 : 850 });
+    expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth),
+      page.url() + ' at ' + width).toBe(0);
+  }
+  await page.setViewportSize(original);
+}
+
+test('public metadata, icons, private pages and real 404 responses', async ({ page, request }) => {
+  const local = await request.get('/');
+  expect(local.headers()['content-security-policy']).not.toContain('upgrade-insecure-requests');
+  const hosted = await request.get('/', { headers: { Host: 'league.example.org' } });
+  expect(hosted.headers()['content-security-policy']).toContain('upgrade-insecure-requests');
+  const robots = await (await request.get('/robots.txt')).text();
+  for (const path of ['/admin', '/score/', '/api/']) expect(robots).toContain('Disallow: ' + path);
+  const sitemap = await (await request.get('/sitemap.xml')).text();
+  const urls = [...sitemap.matchAll(/<loc>(.*?)<\/loc>/g)].map(m => m[1]);
+  const titles = new Set(), descriptions = new Set();
+  expect(urls.length).toBeGreaterThanOrEqual(30);
+  for (const url of urls) {
+    expect(url.startsWith(origin + '/')).toBe(true);
+    expect(url).not.toMatch(/\/(admin|score|api)(\/|$)/);
+    const response = await request.get(url);
+    expect(response.status()).toBe(200);
+    const html = await response.text();
+    const title = html.match(/<title>(.*?)<\/title>/)[1];
+    const desc = html.match(/name="description" content="([^"]+)"/)[1];
+    expect(title).toContain('Mahakal Premier League');
+    expect(html).toContain('property="og:title" content="' + title + '"');
+    expect(html).toContain('property="og:description" content="' + desc + '"');
+    expect(html).toContain('rel="canonical" href="' + url + '"');
+    expect(html).toContain('property="og:url" content="' + url + '"');
+    titles.add(title);
+    descriptions.add(desc);
+  }
+  expect(titles.size).toBe(urls.length);
+  expect(descriptions.size).toBe(urls.length);
+  for (const size of [16,32,180,192,512]) {
+    const file = await request.get('/assets/icons/mpl-' + size + '.png');
+    expect(file.status()).toBe(200);
+    const image = await sharp(await file.body()).metadata();
+    expect([image.width, image.height]).toEqual([size, size]);
+  }
+  expect((await request.get('/assets/icons/site.webmanifest')).status()).toBe(200);
+  for (const path of ['/admin','/admin/players','/score/invalid']) {
+    const response = await request.get(path);
+    expect(response.headers()['x-robots-tag']).toContain('noindex');
+    expect(await response.text()).toContain('name="robots" content="noindex');
+  }
+  for (const path of ['/api/missing','/uploads/missing.png','/assets/missing.webp']) {
+    const response = await request.get(path);
+    expect(response.status()).toBe(404);
+    expect(await response.text()).not.toContain('id="root"');
+  }
+  for (const path of ['/no-such-page','/matches/unknown','/matches/%ZZ','/matches/a/b']) {
+    const response = await page.goto(path);
+    expect(response.status()).toBe(404);
+    await expect(page.locator('.not-found')).toContainText('bowled out');
+    await expect(page.locator('link[rel="canonical"]')).toHaveCount(0);
+    await expect(page.locator('meta[name="robots"]')).toHaveAttribute('content', /noindex/);
+  }
+  await fitAll(page);
+  await btn(page,'Explore Matches').click();
+  await expect(page).toHaveTitle('Match Centre | Mahakal Premier League');
+  await expect(page.locator('meta[name="robots"]')).toHaveCount(0);
+  await page.locator('.centre-list button').first().click();
+  await expect(page.locator('.score-side')).toHaveCount(2);
+  const title = await page.title();
+  const desc = await page.locator('meta[name="description"]').getAttribute('content');
+  await expect(page.locator('meta[property="og:title"]')).toHaveAttribute('content', title);
+  await expect(page.locator('meta[property="og:description"]')).toHaveAttribute('content', desc);
+  await expect(page.locator('link[rel="canonical"]')).toHaveAttribute('href', page.url());
+  await page.locator('footer .league-wordmark').click();
+  await expect(page).toHaveTitle('Mahakal Premier League | Official Website');
+  await page.goBack();
+  await expect(page).toHaveTitle(title);
+  await expect(page.locator('meta[name="description"]')).toHaveAttribute('content', desc);
+});
+
+test('phone registration handles invalid input, interrupted requests, double taps and duplicates', async ({page,request}) => {
+  const site = (await (await request.get('/api/site')).json()).site;
+  expect(site.contactEmail).toBe('admin@mahakalpremierleague.com');
+  expect(site.socials.instagram).toBe('https://www.instagram.com/mahakal_premier_leaguee?gwpx=Mmhjd3IyMDY5dmt5');
+  expect((await request.patch('/api/admin/site',{headers,data:{registrationOpen:true}})).ok()).toBe(true);
+  await page.setViewportSize({width:320,height:680});
+  await page.goto('/register');
+  await expect(page.locator('footer address a').first()).toHaveAttribute('href','mailto:' + site.contactEmail);
+  await expect(page.getByRole('link',{name:'Instagram'})).toHaveAttribute('href',site.socials.instagram);
+  const form = page.locator('form.registration-form');
+  const submit = form.getByRole('button',{name:'Submit registration'});
+  await submit.click();
+  await expect(form.locator('[aria-invalid=true]')).toHaveCount(6);
+  await expect(form.getByRole('alert')).toContainText('highlighted');
+  await fitAll(page);
+  const data = { fullName:'Isolated QA Player', email:'qa-test@example.org', phone:'+91 9000000000', age:'24', city:'Test City' };
+  async function fill() {
+    for (const [name, value] of Object.entries(data)) await form.locator('[name='+name+']').fill(value);
+    await form.getByRole('checkbox').check();
+  }
+  await fill();
+  await form.locator('[name=phone]').fill('abcdefghij');
+  await form.locator('[name=email]').fill('incorrect');
+  await submit.click();
+  await expect(form.locator('#phone-error')).toBeVisible();
+  await expect(form.locator('#email-error')).toBeVisible();
+  await fill();
+  const invalid = await request.post('/api/registrations',{data:{...data,phone:'abcdefghij',tournamentType:'turf',role:'Batter',experience:'Beginner',consent:true}});
+  expect(invalid.status()).toBe(400);
+  expect((await invalid.json()).details.phone).toBeTruthy();
+  await page.route('**/api/registrations',route => route.abort('failed'),{times:1});
+  await submit.click();
+  await expect(form.getByRole('alert')).toContainText('temporarily unavailable');
+  await expect(form.locator('[name=email]')).toHaveValue(data.email);
+  await page.route('**/api/registrations',route => route.fulfill({status:500,json:{error:'SQLITE_INTERNAL'}}),{times:1});
+  await submit.click();
+  await expect(form.getByRole('alert')).toContainText('service is temporarily unavailable');
+  await expect(form).not.toContainText('SQLITE');
+  let sent = 0;
+  await page.route('**/api/registrations',async route => {
+    sent++;
+    await new Promise(resolve => setTimeout(resolve,300));
+    await route.continue();
+  });
+  await form.evaluate(el => { el.requestSubmit(); el.requestSubmit(); });
+  await expect(form.getByRole('status')).toHaveCount(0);
+  await expect(form.getByRole('status')).toContainText('Your reference');
+  expect(sent).toBe(1);
+  await fill();
+  await submit.click();
+  await expect(form.getByRole('alert')).toContainText('already registered');
+  await expect(form.locator('[name=fullName]')).toHaveValue(data.fullName);
+  const rows = await (await request.get('/api/admin/registrations',{headers})).json();
+  expect(rows.filter(row=>row.email===data.email)).toHaveLength(1);
+  await request.patch('/api/admin/site',{headers,data:{registrationOpen:site.registrationOpen}});
+});
+
+test('organiser sign-in, website contact updates, sponsor editing and removal', async ({ page, request }) => {
+  await page.setViewportSize({width:320,height:680});
+  await page.goto('/admin');
+  await page.getByLabel('Admin key').fill('invalid-test-key');
+  await btn(page,'Sign in').click();
+  await expect(page.getByRole('alert')).toContainText('Invalid organiser key');
+  await login(page);
+  await expect(page.getByText('Signed in successfully.')).toBeVisible();
+  const panel = page.locator('.admin-panel');
+  const tab = name => btn(page.getByLabel('Admin tools'),name).click();
+  for (const name of ['Teams','Players','Fixtures','Live scoring','Jerseys','Jersey Orders','Auction','Backups','Website']) {
+    await tab(name);
+    await fitAll(page);
+  }
+  await panel.getByLabel('Contact phone').fill('invalid phone');
+  await btn(panel,'Save website').click();
+  await expect(panel.getByRole('alert')).toContainText('phone number');
+  await panel.getByLabel('Contact phone').fill('+91 90000 00000');
+  await btn(panel,'Save website').click();
+  await expect(page.locator('footer a[href^="tel:"]')).toHaveAttribute('href','tel:+919000000000');
+  await tab('Sponsors');
+  const picker = panel.getByRole('combobox', { name: 'Sponsor', exact: true });
+  await picker.selectOption({index:0});
+  await panel.getByLabel('Name',{exact:true}).fill('QA partner');
+  await panel.getByLabel('Artwork URL',{exact:true}).fill('/assets/mpl-nav.webp');
+  await btn(panel,'Save sponsor').click();
+  await expect(panel.getByRole('status')).toContainText('hidden');
+  await panel.getByLabel('Name',{exact:true}).fill('Updated QA partner');
+  await btn(panel,'Save sponsor').click();
+  await expect(panel.getByRole('status')).toContainText('Updated QA partner');
+  page.once('dialog',dialog => dialog.accept());
+  await btn(panel,'Delete sponsor').click();
+  await expect(panel.getByRole('status')).toContainText('Sponsor deleted');
+  expect((await (await request.get('/api/admin/sponsors',{headers})).json()).some(row=>row.name==='Updated QA partner')).toBe(false);
+  await btn(page,'Sign out').click();
+  await expect(page.getByText('Signed out.')).toBeVisible();
+});
+
+// Exercise real touch input rather than translating a desktop mouse drag.
+test.describe('touch jersey controls', () => {
+  test.use({ hasTouch: true, isMobile: true, viewport: { width: 360, height: 800 } });
+  test('drag, pinch, reset and keep the selected kit in checkout', async ({page}) => {
+    await page.goto('/jerseys');
+    await page.locator('.kit-feedback').waitFor({state:'attached'});
+    const canvas = page.locator('.jersey-stage canvas');
+    const box = await canvas.boundingBox();
+    const session = await page.context().newCDPSession(page);
+    const touch = (type, offsets) => session.send('Input.dispatchTouchEvent', {
+      type, touchPoints: offsets.map((dx, id) => ({id, x:box.x + box.width/2 + dx, y:box.y + box.height/2}))
+    });
+    const front = page.locator('.jersey-stage__views').getByText('FRONT');
+    await expect(front).toHaveAttribute('aria-pressed','true');
+    await touch('touchStart',[-48]);
+    await touch('touchMove',[55]);
+    await touch('touchEnd',[]);
+    await expect(front).toHaveAttribute('aria-pressed','false');
+    await page.getByText('RESET',{exact:true}).tap();
+    await expect(front).toHaveAttribute('aria-pressed','true');
+    const initial = await canvas.screenshot();
+    await touch('touchStart',[-30,30]);
+    await touch('touchMove',[-75,75]);
+    await touch('touchEnd',[]);
+    await expect.poll(async () => (await canvas.screenshot()).equals(initial)).toBe(false);
+    await page.locator('.kit-print select').selectOption('s1-akshuxi');
+    await page.getByRole('link',{name:'Buy Jersey'}).tap();
+    await expect(page.locator('#buy')).toBeFocused();
+    await expect(page.locator('#buy select').first()).toHaveValue('s1-akshuxi');
+  });
+});
+
+test('mobile auction settings, unsold, re-nomination, sale and filters', async ({page}) => {
+  await page.setViewportSize({width:320,height:700});
+  await page.goto('/auction');
+  await page.locator('.auction-key-field input').fill(key);
+  await btn(page,'SETTINGS').click();
+  await expect(btn(page,'SAVE AUCTION RULES')).toBeEnabled();
+  await btn(page,'SAVE AUCTION RULES').click();
+  await expect(page.getByText('Auction settings updated.')).toBeVisible();
+  await btn(page,'Close settings').click();
+  const first = page.locator('.auction-row-action').first();
+  await first.click();
+  await expect(page.locator('.auction-current-player')).toBeVisible();
+  await fitAll(page);
+  await btn(page,'MARK UNSOLD').click();
+  await expect(page.locator('.auction-current-player')).toHaveCount(0);
+  await page.getByLabel('Filter by auction status').selectOption('unsold');
+  await first.click();
+  await expect(page.locator('.auction-current-player')).toBeVisible();
+  await page.locator('.auction-wallet').nth(1).press('Enter');
+  await btn(page,'CONFIRM SALE').click();
+  await expect(page.locator('.auction-current-player')).toHaveCount(0);
+  await page.getByLabel('Filter by auction status').selectOption('sold');
+  await expect(page.locator('.auction-table .auction-row-team').first()).toBeVisible();
+  await btn(page,'REFRESH').click();
+  await expect(btn(page,'REFRESH')).toBeEnabled();
 });

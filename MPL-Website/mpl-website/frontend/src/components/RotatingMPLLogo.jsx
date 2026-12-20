@@ -1,4 +1,4 @@
-import { Component, lazy, Suspense, useEffect, useRef, useState } from 'react';
+import { Component, lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react';
 
 const CrestCanvas = lazy(() => import('./CrestCanvas'));
 const motionQuery = '(prefers-reduced-motion: reduce)';
@@ -13,15 +13,6 @@ class CrestBoundary extends Component {
 export default function RotatingMPLLogo() {
   const holder = useRef(null);
   const artwork = useRef(null);
-  const supported = useRef(null);
-  const load = (img) => {
-    if (supported.current === null) {
-      const context = document.createElement('canvas').getContext('webgl2');
-      supported.current = Boolean(context);
-      context?.getExtension('WEBGL_lose_context')?.loseContext();
-    }
-    if (supported.current) setImage(img);
-  };
   const drag = useRef(null);
   const [image, setImage] = useState(null);
   const [ready, setReady] = useState(false);
@@ -41,7 +32,7 @@ export default function RotatingMPLLogo() {
     motion.addEventListener('change', changeMotion);
     sync();
     const img = artwork.current;
-    if (img.complete && img.naturalWidth) load(img);
+    if (img.complete && img.naturalWidth) setImage(img);
     return () => {
       observer.disconnect();
       document.removeEventListener('visibilitychange', sync);
@@ -62,13 +53,13 @@ export default function RotatingMPLLogo() {
     rotation.current.invalidate?.();
   }
   function stop() { drag.current = null; setDragging(false); }
-  function fallback() { setReady(false); setImage(null); }
+  const fallback = useCallback(() => { setReady(false); setImage(null); }, []);
 
   return <div className="season__seal" ref={holder}>
     <div className="crest-model" data-ready={ready} onPointerDown={start} onPointerMove={move}
       onLostPointerCapture={stop} onPointerUp={stop} onPointerCancel={stop}>
-      <img ref={artwork} src="/assets/mpl-season-2-transparent.png" width="640" height="619"
-        draggable="false" alt="Mahakal Premier League, Season 2" onLoad={(event) => load(event.currentTarget)} />
+      <img ref={artwork} src="/assets/mpl-crest.webp" fetchpriority="high" width="640" height="619"
+        draggable="false" alt="Mahakal Premier League, Season 2" onLoad={(event) => setImage(event.currentTarget)} />
       {image && <CrestBoundary onFail={fallback}>
         <Suspense fallback={null}>
           <CrestCanvas image={image} rotation={rotation} running={visible && !reduced && !dragging}

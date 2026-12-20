@@ -107,7 +107,7 @@ export default function SponsorCarousel({ sponsors = [], compact = false, onNavi
       <article className={'sponsor-slide sponsor-slide--' + (sponsor.slideKind === 'banner' ? 'banner' : 'logo')} key={sponsor.id + '-' + cycleKey}>
         <SponsorArtwork sponsor={sponsor} className="sponsor-slide__image" />
         <div className="sponsor-slide__copy">
-          {sponsor.demo ? <span className="sponsor-tier">Fictional demo</span> : !compact && sponsor.tier && <span className="sponsor-tier">{sponsor.tier}</span>}
+          {!compact && sponsor.tier && <span className="sponsor-tier">{sponsor.tier}</span>}
           <strong>{sponsor.name}</strong>
           {!compact && sponsor.tag && <span>{sponsor.tag}</span>}
           {sponsor.linkUrl && <a className="sponsor-website" href={sponsor.linkUrl} target="_blank" rel="noreferrer">VISIT WEBSITE <ChevronRight size={14} aria-hidden="true" /></a>}

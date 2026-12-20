@@ -1,3 +1,4 @@
+import Notice from './Notice';
 import { useEffect, useRef, useState } from 'react';
 import { api } from '../lib/api';
 import { active, other, eligibleBowlers, nextBatters, replay, breakdown, allowedMethods, overs } from '../../../shared/scoring.mjs';
@@ -173,19 +174,28 @@ export function ScoringAdmin({data,access,refresh}) {
   </div>;
 }
 
-export default function ScorerPage() {
+export default function ScorerPage({ matchId }) {
+  const [busy, setBusy] = useState(false);
+  const [message, setMessage] = useState('');
   const [game,setGame] = useState();
   const [error,report] = useState('');
   const [key,setKey] = useState('');
-  const auth = {'x-scorer-key':key};
+  const auth = {'x-scorer-key':key.trim()};
   return <section className="admin-page section-shell"><div className="admin-panel">
-    {game ? <Console initial={game} auth={auth} close={()=>{setGame(null);setKey('');}} /> :
+    <Notice message={message} />
+    {game ? <Console initial={game} auth={auth} close={()=>{setGame(null);setKey('');setMessage('Signed out.');}} /> :
       <form className="admin-form" onSubmit={async e=>{
         e.preventDefault();
-        try { setGame(await api.scoring(location.pathname.split('/')[2],auth)); } catch(err){report(err.message);}
+        if (busy) return;
+        setBusy(true); report(''); setMessage('');
+        try {
+          setGame(await api.scoring(matchId,auth));
+          setMessage('Signed in successfully.');
+        } catch(err) { report(err.message); }
+        finally { setBusy(false); }
       }}><h1>Resume Scoring</h1>
-        <label>Match scorer key<input type="password" required value={key} autoComplete="off" onChange={e=>setKey(e.target.value)} /></label>
-        <button className="action action--brass">Resume Scoring</button>{error && <p role="alert">{error}</p>}</form>}
+        <label>Match scorer key<input disabled={busy} type="password" required value={key} autoComplete="off" onChange={e=>setKey(e.target.value)} /></label>
+        <button disabled={busy} className="action action--brass">{busy ? 'Checking…' : 'Resume Scoring'}</button><Notice message={error} error /></form>}
   </div></section>;
 }
 
@@ -332,6 +342,7 @@ function Console({initial,auth,access,close}) {
   const [error,report] = useState('');
   const [audit,history] = useState([]);
   const [assignment,assign] = useState(null);
+  const [assigning,setAssigning] = useState(false);
   const lock = useRef(false), latest = useRef(initial.revision), top = useRef();
   const { setup,phase } = state;
   const id = setup.id, i = active(state);
@@ -432,18 +443,21 @@ function Console({initial,auth,access,close}) {
         if (reason) save(command(state.revision,'reopen',{reason}));
       }}>Reopen for correction</button>}</p>}
     </fieldset>
-    <div className="centre-tabs"><button onClick={close}>{access?'Back to fixtures':'Sign out'}</button>
+    <div className="centre-tabs"><button disabled={busy} onClick={close}>{access?'Back to fixtures':'Sign out'}</button>
       <a className="route-link" href={'/matches/'+id} target="_blank" rel="noreferrer">Public scorecard</a></div>
     {access && <details><summary>Assign scorer and review history</summary>
       <form className="match-grid" onSubmit={async e=>{
         e.preventDefault();
         try {
+          if (assigning) return;
+          setAssigning(true); report('');
           const {key}=await api.admin(access,'live/'+id+'/scorer','POST',{name:e.currentTarget.elements.scorer.value});
           assign(key);
         } catch(err){report(err.message);}
+        finally { setAssigning(false); }
       }}>
         <label>Scorer name (leave blank to revoke)<input name="scorer" maxLength={60}/></label>
-        <button className="action">Replace scorer key</button>
+        <button disabled={assigning} className="action">Replace scorer key</button>
       </form>
       {assignment && <div className="match-grid">
         <label>Scorer link<input readOnly value={location.origin+'/score/'+id} onFocus={e=>e.target.select()}/></label>

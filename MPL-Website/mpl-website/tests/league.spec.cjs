@@ -9,7 +9,7 @@ const { once } = require('node:events');
 const { setTimeout: delay } = require('node:timers/promises');
 const season = require('../backend/data/season1-import.json');
 
-const widths = [320, 375, 390, 430, 768, 1024, 1280, 1440, 1920];
+const widths = [320, 360, 375, 390, 430, 768, 1024, 1280, 1440, 1920];
 const origin = 'http://127.0.0.1:4198';
 const key = randomUUID();
 const headers = { 'x-admin-key': key };
@@ -131,7 +131,7 @@ test('Stadium Noir, 12 logos and all page widths', async ({ page }, info) => {
     '/?theme=ivory': '.crest-model[data-ready="true"]', '/tournaments': '.tournament-card', '/ground': '.match-list',
     '/turf': '.match-card', '/teams': '.team-card', '/players': '.player-card', '/leaderboards': '.leaderboard-row',
     '/jerseys': '.jersey-stage canvas', '/auction': '.auction-row-action', '/register': '.registration-form',
-    '/sponsors': '.sponsor-slide', '/matches/s1m-27901599': '.innings-total'
+    '/sponsors': '.partners-empty', '/matches/s1m-27901599': '.innings-total'
   };
   for (const [route, selector] of Object.entries(routes)) {
     await page.goto(route);
@@ -469,15 +469,25 @@ test('the crest completes a continuous turn every twelve seconds', async ({ page
   await page.clock.pauseAt(new Date('2026-01-01T00:01:00Z'));
   await page.clock.fastForward(16);
   const clip = await page.locator('.crest-model').boundingBox();
-  const initial = await page.screenshot({ clip });
+  // The clock is frozen, but the GPU may still be presenting the previous frame.
+  const sample = async () => page.screenshot({ clip });
+  let initial = await sample();
+  await expect.poll(async () => {
+    const next = await sample();
+    const stable = next.equals(initial);
+    initial = next;
+    return stable;
+  }).toBe(true);
   await page.clock.fastForward(3000);
-  expect((await page.screenshot({ clip })).equals(initial)).toBe(false);
+  await expect.poll(async () => (await sample()).equals(initial)).toBe(false);
   await page.clock.fastForward(9000);
-  expect((await page.screenshot({ clip })).equals(initial)).toBe(true);
+  await expect.poll(async () => (await sample()).equals(initial)).toBe(true);
 });
 
 test('WebGL unavailable keeps the home crest and offers a retry without a flat jersey', async ({ page }) => {
   await page.addInitScript(() => {
+    // Simulate a device without either WebGL rendering path.
+    window.OffscreenCanvas = undefined;
     const get = HTMLCanvasElement.prototype.getContext;
     HTMLCanvasElement.prototype.getContext = function (kind, ...args) {
       return kind.includes('webgl') ? null : get.call(this, kind, ...args);
@@ -550,7 +560,7 @@ test('the 3D viewer opens directly and loads all 12 kits without artwork or temp
     await expect(page.locator('.jersey-stage')).toHaveAttribute('aria-busy', 'false');
   }
   expect(textures.size).toBe(12);
-  expect([...textures].some(url => url.endsWith('achal-1.jpg'))).toBe(true);
+  expect([...textures].some(url => url.endsWith('achal-1.avif'))).toBe(true);
 });
 
 test('jersey camera controls on desktop and mobile', async ({ page }) => {
@@ -663,7 +673,7 @@ test('organiser API preserves original files and published panels load only as 3
 test('protected sponsor artwork, ordering, four-second interval, keyboard and swipe', async ({ page, request }, info) => {
   expect((await request.get('/api/admin/sponsors')).status()).toBe(401);
   await page.goto('/sponsors');
-  await expect(page.locator('.sponsor-slide')).toBeVisible();
+  await expect(page.locator('.partners-empty')).toContainText('Partners to be announced');
   await page.getByText('Organiser access').click();
   await page.getByLabel('Organiser key').fill(key);
   await page.getByText('Manage sponsors').click();
@@ -677,7 +687,7 @@ test('protected sponsor artwork, ordering, four-second interval, keyboard and sw
   });
   await form.getByText('Save sponsor').click();
   await expect(form.getByRole('status')).toContainText('hidden');
-  await expect(page.locator('.sponsor-slide')).toBeVisible();
+  await expect(page.locator('.partners-empty')).toContainText('Partners to be announced');
   await form.getByLabel('Show on website').check();
   await form.getByText('Save sponsor').click();
   await expect(form.getByRole('status')).toContainText('visible');

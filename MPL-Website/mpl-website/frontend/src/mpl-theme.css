@@ -65,7 +65,7 @@
 
 *, *::before, *::after { box-sizing: border-box; }
 html { scroll-behavior: smooth; scroll-padding-top: 92px; }
-body { min-width: 320px; margin: 0; color: var(--text-primary); background: var(--background-primary); font-family: var(--mpl-ui-font); }
+body { margin: 0; color: var(--text-primary); background: var(--background-primary); font-family: var(--mpl-ui-font); }
 .site-page { color: var(--text-primary); background: var(--background-primary); }
 .site-page :is(h1, h2, h3, h4) { color: var(--text-primary); }
 .site-page :is(p, label, small) { color: var(--text-secondary); }

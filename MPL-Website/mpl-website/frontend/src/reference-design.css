@@ -167,3 +167,43 @@ body:has(.site-page--leaderboards) .match-ticker { display: none; }
   text-shadow: none;
 }
 }
+
+.league-footer__tagline { margin: 10px 0 0; color: var(--text-secondary); font-size: 14px; line-height: 1.55; overflow-wrap: anywhere; }
+.league-notice {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  margin-block: 14px;
+  padding: 12px 15px;
+  color: var(--accent-jade);
+  background: var(--background-primary);
+  border: 1px solid var(--border-primary);
+  border-inline-start: 3px solid currentColor;
+  border-radius: 8px;
+  font: 500 15px/1.5 var(--mpl-ui-font);
+  overflow-wrap: anywhere;
+}
+.league-notice svg { flex: none; margin-top: 2px; color: inherit; }
+.league-notice[role="alert"], .field-error { color: var(--error); }
+.field-error { display: block; font: 500 14px/1.45 var(--mpl-ui-font); text-transform: none; letter-spacing: normal; }
+.registration-form fieldset { margin: 0; border: 0; min-width: 0; padding: 0; }
+.registration-form .form-grid { align-items: start; }
+.registration-form .form-grid label { min-width: 0; }
+.site-page .registration-form :is(input, select, textarea)[aria-invalid="true"] { border-color: var(--error); }
+.site-page .consent-line input[type="checkbox"] { flex: none; width: 20px; height: 20px; accent-color: var(--red); }
+.site-page :is(.profile-close, .sponsor-control, .sponsor-motion-control, .auction-subhead button) { min-width: 44px; min-height: 44px; }
+.site-page :is(.metric-tab, .auction-row-action, .route-link, .auction-utility-button, .view-more, .roster-format-tabs button, .format-pills button, .console-tab, .innings-switch button, .form-submit) { min-height: 44px; }
+.site-page .profile-modal { max-height: calc(100dvh - 32px); overflow-y: auto; overscroll-behavior: contain; }
+.site-page :is(.auction-console, .league-console, .form-grid, .registration-main, .admin-panel, .centre-list, .score-side > div) { min-width: 0; }
+:is(.profile-modal, .team-card, .leader-player, .score-side, .centre-list, .match-team, .auction-wallet, .score-now, .sponsor-slide__copy) { overflow-wrap: anywhere; }
+.site-page button:disabled { opacity: .62; cursor: not-allowed; }
+.site-page [aria-busy="true"], fieldset:disabled button { cursor: progress; }
+@media (hover: hover) {
+  .site-page button:enabled:hover, .league-header button:hover { filter: brightness(1.12); }
+}
+.site-page button:enabled:active { filter: brightness(.88); }
+@media (max-width: 760px) {
+  .site-page :is(input, textarea, select):not([type=checkbox], [type=radio]) { min-height: 44px; font-size: 16px; max-width: 100%; }
+  .site-page .registration-form .form-grid { grid-template-columns: minmax(0, 1fr); }
+  .site-page .registration-form .form-grid__wide { grid-column: 1 / -1; }
+}

@@ -56,7 +56,7 @@
 .score-history button { text-align:left; overflow-wrap:anywhere; }
 .score-history strong { color:var(--brass); }
 .score-history button:disabled { opacity:.85; }
-.ball-sheet { margin:auto auto 0; width:min(660px,100vw); max-height:94dvh; padding-bottom:max(24px,env(safe-area-inset-bottom)); }
+.ball-sheet { margin:auto auto 0; width:min(660px,100%); max-height:94dvh; padding-bottom:max(24px,env(safe-area-inset-bottom)); }
 .ball-sheet h3 { margin:0; }
 .ball-sheet .centre-tabs { grid-column:1/-1; }
 .ball-sheet .centre-tabs button { padding:6px; flex:1; }

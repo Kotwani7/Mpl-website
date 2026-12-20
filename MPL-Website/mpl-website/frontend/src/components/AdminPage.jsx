@@ -1,6 +1,8 @@
+import Notice from './Notice';
 import { useEffect, useState } from 'react';
 import { ArrowUpRight, LockKeyhole, LogOut, ShieldCheck } from 'lucide-react';
 import { api } from '../lib/api';
+import { validPhone } from '../../../shared/contact.mjs';
 import { editions } from '../../../shared/editions.mjs';
 import AuctionRoom from './AuctionRoom';
 import { SponsorEditor } from './SponsorManager';
@@ -31,6 +33,7 @@ function SubmitForm({ save, label, children }) {
   const [result, setResult] = useState(null);
   async function submit(event) {
     event.preventDefault();
+    if (busy) return;
     const form = event.currentTarget;
     setBusy(true);
     setResult(null);
@@ -45,7 +48,7 @@ function SubmitForm({ save, label, children }) {
       {children}
       <div className="admin-actions">
         <button className="action action--brass" type="submit">{busy ? 'Please wait…' : label}</button>
-        {result && <span role={result.error ? 'alert' : 'status'}>{result.message}</span>}
+        <Notice {...result} />
       </div>
     </fieldset>
   </form>;
@@ -69,7 +72,7 @@ function Records({ section, data, access, refresh }) {
     const result = await api.admin(access, resource + (selected ? '/' + encodeURIComponent(selected) : ''), selected ? 'PATCH' : 'POST', fields);
     refresh();
     setSelected(result.id);
-    setMessage((result.name || 'Match ' + result.matchNo) + ' saved.');
+    setMessage((result.name || 'Match ' + result.matchNo) + ' saved.' + (image?.size ? ' Image uploaded.' : ''));
   }
   return <>
     <label className="admin-picker">Choose {kind}
@@ -78,7 +81,7 @@ function Records({ section, data, access, refresh }) {
         {records.map(item => <option key={item.id} value={item.id}>{item.name || item.date + ' · ' + item.teamA.name + ' v ' + item.teamB.name}</option>)}
       </select>
     </label>
-    {message && <p role="status">{message}</p>}
+    <Notice message={message} />
     <SubmitForm key={current.id || 'new'} save={save} label={'Save ' + kind}>
       {(isTeam || isPlayer) && <label>Name<input name="name" required minLength={2} maxLength={80} defaultValue={current.name} /></label>}
       <label>Format<select name="type" defaultValue={current.type || 'ground'}>{formatOptions}{(isTeam || isPlayer) && <option value="both">Both formats</option>}</select></label>
@@ -117,6 +120,7 @@ function Records({ section, data, access, refresh }) {
 
 function Settings({ site, access, refresh }) {
   return <SubmitForm label="Save website" save={async ({ instagram, youtube, whatsapp, registrationOpen, ...fields }) => {
+    if (fields.contactPhone && !validPhone(fields.contactPhone.trim())) throw new Error('Enter a phone number with 8 to 15 digits.');
     await api.admin(access, 'site', 'PATCH', { ...fields, socials: { instagram, youtube, whatsapp }, registrationOpen: Boolean(registrationOpen) });
     refresh();
     return 'Website updated.';
@@ -164,7 +168,7 @@ function Registrations({ access, entries, ground, reload }) {
         reload();
         return 'Photo saved.';
       }}>
-        {player.photo && <img alt={player.name} width="76" height="76" src={player.photo} />}
+        {player.photo && <img alt={player.name} width="76" height="76" loading="lazy" src={player.photo} />}
         <label>Approved player photo<input name="image" type="file" accept={uploadTypes} /></label>
         <label className="admin-check"><input name="reset" type="checkbox" /> Use the Google Sheets photo instead</label>
       </SubmitForm>}</>}
@@ -207,6 +211,7 @@ export default function AdminPage({ data, refresh, onUpdate, login, setLogin }) 
   const [section, setSection] = useState(params.has('receipt') ? 'Jersey Orders' : params.has('scoring') ? 'Live scoring' : 'Teams');
   const [privateData, setPrivateData] = useState(null);
   const [version, setVersion] = useState(0);
+  const [sessionNotice, setSessionNotice] = useState('');
   const access = login?.key;
   useEffect(() => {
     if (!access || !['Registrations', 'Sponsors'].includes(section)) return;
@@ -220,11 +225,13 @@ export default function AdminPage({ data, refresh, onUpdate, login, setLogin }) 
 
   if (!access) return <section className="admin-page section-shell">
     <div className="admin-login">
+      <Notice message={sessionNotice} />
       <LockKeyhole size={26} aria-hidden="true" />
       <h1>League admin</h1>
       <SubmitForm label="Sign in" save={async ({ key }) => {
         const status = await api.admin(key.trim(), 'access');
         if (!status.authenticated) throw new Error('Could not verify admin access.');
+        setSessionNotice('Signed in successfully.');
         setLogin({ key: key.trim(), temporary: status.temporary });
       }}>
         <label>Admin key<input required name="key" type="password" autoComplete="off" spellCheck="false" /></label>
@@ -235,10 +242,11 @@ export default function AdminPage({ data, refresh, onUpdate, login, setLogin }) 
   return <section className="admin-page section-shell">
     <header>
       <h1>League admin</h1>
-      <button className="route-link" type="button" onClick={() => { setLogin(null); setPrivateData(null); setSection('Teams'); }}>
+      <button className="route-link" type="button" onClick={() => { setSessionNotice('Signed out.'); setLogin(null); setPrivateData(null); setSection('Teams'); }}>
         <LogOut size={16} /> Sign out
       </button>
     </header>
+    <Notice message={sessionNotice} />
     {login.temporary && <aside><ShieldCheck size={19} /><span>Temporary storage. Scores and edits reset on server restart or redeploy. Download an encrypted backup after changes. Jersey payments are closed.</span></aside>}
     <nav aria-label="Admin tools">{tabs.map(tab =>
       <button key={tab} type="button" aria-pressed={section === tab} onClick={() => {
@@ -254,7 +262,7 @@ export default function AdminPage({ data, refresh, onUpdate, login, setLogin }) 
       {section === 'Backups' && <Backup access={access} refresh={refresh} />}
       {section === 'Auction' && <AuctionRoom organiserKey={access} />}
       {['Registrations', 'Sponsors'].includes(section) && !privateData && <p role="status">Loading…</p>}
-      {privateData?.error && <p role="alert">{privateData.error}</p>}
+      {privateData?.error && <p role="alert">{privateData.error} <button className="route-link" onClick={() => { setPrivateData(null); setVersion(v => v + 1); }}>Try again</button></p>}
       {section === 'Registrations' && privateData?.entries && <Registrations access={access} {...privateData} reload={() => setVersion(v => v + 1)} />}
       {section === 'Sponsors' && privateData?.sponsors && <div className="sponsor-admin"><SponsorEditor organiserKey={access} sponsors={privateData.sponsors} onUpdate={onUpdate} /></div>}
     </div>

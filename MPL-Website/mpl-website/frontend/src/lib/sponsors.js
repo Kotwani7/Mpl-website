@@ -2,7 +2,7 @@ export const sponsorTiers = ['Title Sponsor', 'Powered By Sponsor', 'Gold Sponso
   'Silver Sponsor', 'Associate Sponsor', 'Official Partner'];
 
 export function isDemoSponsor(sponsor) {
-  return sponsor.id?.startsWith('demo-sponsor-') || /^sample\b/i.test(sponsor.name)
+  return sponsor.demo || sponsor.id?.startsWith('demo-sponsor-') || /^sample\b/i.test(sponsor.name)
     || /temporary sponsor preview|temporary campaign artwork/i.test(sponsor.tag || '');
 }
 

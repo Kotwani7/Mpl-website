@@ -330,19 +330,6 @@ function importSeason1Portraits() {
   });
 }
 
-function seedPartners() {
-  if (one("SELECT 1 FROM site_settings WHERE key='demo_partners_seeded'")) return;
-  transaction(() => {
-    if (!one("SELECT 1 FROM sponsors WHERE id NOT LIKE 'demo-sponsor-%' AND name NOT LIKE 'sample %'")) {
-      const names = { bloom: 'Boundary Bloom', crease: 'Crease & Co.', sixlane: 'Sixlane Sports' };
-      Object.entries(names).forEach(([key, name], index) =>
-        run(`INSERT OR IGNORE INTO sponsors(id,name,tier,image_url,display_order)
-          VALUES(?,?,'Fictional demo',?,?)`, ['partner-'+key, name, '/assets/partners/'+key+'.svg', index+1]));
-    }
-    run("INSERT INTO site_settings VALUES('demo_partners_seeded','1')");
-  });
-}
-
 export async function initStore() {
   fs.mkdirSync(dataDir, { recursive: true });
   database = new DatabaseSync(databaseFile);
@@ -353,7 +340,6 @@ export async function initStore() {
   const count = one('SELECT COUNT(*) AS total FROM teams')?.total || 0;
   if (!count) seedDatabase();
   importSeason1Portraits();
-  seedPartners();
   if (fs.existsSync(legacyJsonFile) && !one("SELECT value FROM site_settings WHERE key='legacy_migrated'")) {
     migrateLegacyRegistrations();
     run("INSERT OR REPLACE INTO site_settings(key,value) VALUES ('legacy_migrated','true')");

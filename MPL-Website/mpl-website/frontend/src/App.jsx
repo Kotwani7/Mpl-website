@@ -1,9 +1,11 @@
 import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react';
 import {
   Activity, ArrowRight, ArrowUpRight, BarChart3, CalendarDays, ChevronDown, ChevronUp,
-  ChevronRight, CircleDot, Instagram, MapPin, Medal, Menu, Shield,
+  ChevronRight, CircleDot, Instagram, Mail, Phone, MapPin, Medal, Menu, Shield,
   Trophy, Users, X, Youtube
 } from 'lucide-react';
+import { pages, resolvePage } from '../../shared/pages.mjs';
+import { hasCanonicalPath, updateMetadata } from './lib/metadata';
 import SectionHeading from './components/SectionHeading';
 import PlayerProfile from './components/PlayerProfile';
 import PlayerAvatar from './components/PlayerAvatar';
@@ -34,27 +36,8 @@ const metrics = [
   { id: 'mvp', label: 'MVP Points', short: 'MVP PTS', unit: 'pts' },
   { id: 'fielding', label: 'Fielding Points', short: 'FIELDING', unit: 'pts' }
 ];
-const navItems = [
-  { id: 'home', path: '/', label: 'Home' },
-  { id: 'tournaments', path: '/tournaments', label: 'Matches' },
-  { id: 'teams', path: '/teams', label: 'Teams' },
-  { id: 'players', path: '/players', label: 'Players' },
-  { id: 'leaderboards', path: '/leaderboards', label: 'Leaderboards' },
-  { id: 'jerseys', path: '/jerseys', label: '3D Jerseys' },
-  { id: 'auction', path: '/auction', label: 'Auction' },
-  { id: 'sponsors', path: '/sponsors', label: 'Sponsors' },
-  { id: 'register', path: '/register', label: 'Register' }
-];
-
-
-function pageFromPath(pathname) {
-  const path = pathname.replace(/\/+$/, '') || '/';
-  if (/^\/matches\/[^/]+$/.test(path)) return 'scorecard';
-  if (path === '/admin/players') return 'photo-admin';
-  if (path === '/admin') return 'admin';
-  if (/^\/score\/[^/]+$/.test(path)) return 'scorer';
-  return navItems.find((item) => item.path === path)?.id || ({ '/ground': 'ground', '/turf': 'turf' }[path]) || 'home';
-}
+const navItems = pages.filter(item => !['ground', 'turf', 'register'].includes(item.id));
+const destinations = pages.filter(item => item.id !== 'register');
 
 function useLeagueData() {
   const [data, setData] = useState({ site: null, sponsors: [], tournaments: [], teams: [], players: [], matches: [], jerseys: [] });
@@ -118,23 +101,42 @@ function Header({ page, onNavigate }) {
   }, [page]);
   useEffect(() => {
     if (!menuOpen) return undefined;
-    // WebKit can blur a link with no relatedTarget before a tap becomes
-    // a click. Only dismiss when focus or a pointer actually moves outside.
-    const closeOutside = (event) => {
-      if (!menuRef.current?.contains(event.target)) setMenuOpen(false);
-    };
-    const closeOnEscape = (event) => {
-      if (event.key !== 'Escape') return;
+    const desktop = window.matchMedia('(min-width: 1081px)');
+    const close = () => {
       setMenuOpen(false);
-      menuButtonRef.current?.focus();
+      menuButtonRef.current?.focus({ preventScroll: true });
     };
-    document.addEventListener('pointerdown', closeOutside);
-    document.addEventListener('focusin', closeOutside);
-    document.addEventListener('keydown', closeOnEscape);
+    const handleKey = event => {
+      if (event.key === 'Escape') {
+        event.preventDefault();
+        close();
+      }
+      if (event.key !== 'Tab') return;
+      const links = menuRef.current.querySelectorAll('a, button');
+      const first = links[0], last = links[links.length - 1];
+      if (event.shiftKey && document.activeElement === first) {
+        event.preventDefault();
+        last.focus();
+      } else if (!event.shiftKey && document.activeElement === last) {
+        event.preventDefault();
+        first.focus();
+      }
+    };
+    const outside = event => {
+      if (!menuRef.current?.contains(event.target)) close();
+    };
+    const resize = () => { if (desktop.matches) setMenuOpen(false); };
+    const background = document.querySelectorAll('#root > :not(header), .league-header .league-wordmark');
+    background.forEach(node => { node.inert = true; });
+    firstMenuLinkRef.current?.focus({ preventScroll: true });
+    document.addEventListener('pointerdown', outside);
+    document.addEventListener('keydown', handleKey);
+    desktop.addEventListener('change', resize);
     return () => {
-      document.removeEventListener('pointerdown', closeOutside);
-      document.removeEventListener('focusin', closeOutside);
-      document.removeEventListener('keydown', closeOnEscape);
+      background.forEach(node => { node.inert = false; });
+      document.removeEventListener('pointerdown', outside);
+      document.removeEventListener('keydown', handleKey);
+      desktop.removeEventListener('change', resize);
     };
   }, [menuOpen]);
   const goTo = (event, path) => {
@@ -154,7 +156,6 @@ function Header({ page, onNavigate }) {
         : (activeIndex + (event.key === 'ArrowDown' ? 1 : -1) + links.length) % links.length;
     links[nextIndex].focus();
   };
-  const menuItems = navItems.filter((item) => item.id !== 'register');
   const isCurrent = (id) => id === page || (id === 'tournaments' && ['ground', 'turf', 'scorecard'].includes(page));
   return <header className="league-header">
     <div className="league-header__inner pavilion-width">
@@ -162,24 +163,22 @@ function Header({ page, onNavigate }) {
         <img src="/assets/mpl-nav.webp" width="51" height="51" alt="" /> MPL
       </a>
       <nav className="league-nav" aria-label="Main navigation">
-        {menuItems.map(({ id, label, path }) => <a key={id} href={path} aria-current={isCurrent(id) ? 'page' : undefined} onClick={(event) => goTo(event, path)}>{label}</a>)}
+        {navItems.map(({ id, label, path }) => <a key={id} href={path} aria-current={isCurrent(id) ? 'page' : undefined} onClick={(event) => goTo(event, path)}>{label}</a>)}
       </nav>
-      <div className="league-header__actions">
-        <a className="action action--red" href="/register" onClick={(event) => goTo(event, '/register')}>
+      {menuOpen && <div className="site-menu-shade" aria-hidden="true" />}
+      <div className="league-header__actions" ref={menuRef}>
+        <a className="action action--red" href="/register" aria-current={page === 'register' ? 'page' : undefined} onClick={(event) => goTo(event, '/register')}>
           Register <ArrowUpRight size={16} aria-hidden="true" />
         </a>
-        <div className="site-menu-control" ref={menuRef}>
+        <div className="site-menu-control">
           <button ref={menuButtonRef} className="site-menu-toggle" type="button" aria-label={menuOpen ? 'Close navigation menu' : 'Open navigation menu'}
-            aria-expanded={menuOpen} aria-controls="site-menu-panel" onClick={event => {
-              setMenuOpen(!menuOpen);
-              if (!menuOpen && event.detail === 0) requestAnimationFrame(() => firstMenuLinkRef.current?.focus());
-            }}>
+            aria-expanded={menuOpen} aria-controls="site-menu-panel" onClick={() => setMenuOpen(value => !value)}>
             {menuOpen ? <X size={20} aria-hidden="true" /> : <Menu size={20} aria-hidden="true" />}
           </button>
           <nav id="site-menu-panel" ref={menuPanelRef} className="site-menu-panel" aria-label="MPL destinations" hidden={!menuOpen} onKeyDown={moveMenuFocus}>
             <span className="site-menu-panel__title">Explore the league</span>
-            <div className="site-menu-panel__links">{menuItems.map((item, index) => {
-              const active = isCurrent(item.id);
+            <div className="site-menu-panel__links">{destinations.map((item, index) => {
+              const active = item.id === page || (item.id === 'tournaments' && page === 'scorecard');
               return <a key={item.id} ref={index === 0 ? firstMenuLinkRef : null} href={item.path} className={active ? 'is-active' : ''} aria-current={active ? 'page' : undefined} onClick={(event) => goTo(event, item.path)}>
                 <span>{item.label}</span><ArrowUpRight size={15} aria-hidden="true" />
               </a>;
@@ -217,7 +216,7 @@ function MatchTicker({ matches = [], onNavigate }) {
     <div className="match-ticker__track">{recentMatches.map((match) => {
       const resultPage = '/matches/' + match.id;
       const status = match.status === 'completed' ? 'RESULT' : match.status === 'live' ? 'LIVE' : 'FIXTURE';
-      return <button className="match-ticker__match" key={match.id} type="button" onClick={() => onNavigate(resultPage)} aria-label={`View ${match.teamA?.name || 'Team A'} versus ${match.teamB?.name || 'Team B'} ${status.toLowerCase()}`}>
+      return <button className="match-ticker__match" key={match.id} type="button" onClick={() => onNavigate(resultPage)}>
         <span className={`match-ticker__status match-ticker__status--${match.status || 'scheduled'}`}>{status}<i aria-hidden="true"> · </i><em className="match-ticker__stage">{matchStageLabel(match.stage)}</em></span>
         <span className="match-ticker__side"><b>{match.teamA?.shortName || 'TBA'}</b><strong>{match.scoreA || '—'}</strong></span>
         <span className="match-ticker__versus">v</span>
@@ -394,7 +393,7 @@ function TeamsDirectory({ data, loading, activeTab = 'teams', onNavigate }) {
 }
 
 function StandingsTable({ standings = [] }) {
-  return <div className="table-wrap"><table className="standings-table"><thead><tr><th>POS</th><th>TEAM</th><th>PLAYED</th><th>W</th><th>L</th><th>PTS</th><th>NRR</th></tr></thead><tbody>{standings.map((team, index) => <tr key={team.id}><td><span className={`rank-number ${index === 0 ? 'rank-number--gold' : ''}`}>{String(team.rank || index + 1).padStart(2, '0')}</span></td><td><span className="table-team"><TeamCardMark team={team} />{team.name}</span></td><td>{team.played}</td><td>{team.won}</td><td>{team.lost}</td><td className="points-cell">{team.points}</td><td>{team.nrr == null ? '—' : Number(team.nrr).toFixed(2)}</td></tr>)}</tbody></table>{standings.length === 0 && <div className="empty-state">Season table records will appear when teams and results are added.</div>}</div>;
+  return <div className="table-wrap" tabIndex={0} role="region" aria-label="Season standings"><table className="standings-table"><thead><tr><th>POS</th><th>TEAM</th><th>PLAYED</th><th>W</th><th>L</th><th>PTS</th><th>NRR</th></tr></thead><tbody>{standings.map((team, index) => <tr key={team.id}><td><span className={`rank-number ${index === 0 ? 'rank-number--gold' : ''}`}>{String(team.rank || index + 1).padStart(2, '0')}</span></td><td><span className="table-team"><TeamCardMark team={team} />{team.name}</span></td><td>{team.played}</td><td>{team.won}</td><td>{team.lost}</td><td className="points-cell">{team.points}</td><td>{team.nrr == null ? '—' : Number(team.nrr).toFixed(2)}</td></tr>)}</tbody></table>{standings.length === 0 && <div className="empty-state">Season table records will appear when teams and results are added.</div>}</div>;
 }
 
 function LeagueHub({ data, loading, onNavigate, initialFormat = 'turf', lockedFormat = '', initialView = 'matches' }) {
@@ -529,59 +528,78 @@ function Registration({ site, teams }) {
       {site?.about && <p className="form-note">{site.about}</p>}
       {site ? <RegistrationForm open={site.registrationOpen} teams={teams} /> : <p role="status">Waiting for registration details…</p>}
     </div>
-    <div className="contact-row"><div><span className="eyebrow">STAY IN THE LOOP</span><h3>FOLLOW THE <em>LEAGUE.</em></h3></div><div className="social-links">
-      {site?.socials?.instagram && <a href={site.socials.instagram} target="_blank" rel="noreferrer"><Instagram size={17} /> Instagram <ArrowUpRight size={14} /></a>}
-      {site?.socials?.youtube && <a href={site.socials.youtube} target="_blank" rel="noreferrer"><Youtube size={18} /> YouTube <ArrowUpRight size={14} /></a>}
-      {site?.socials?.whatsapp && <a href={site.socials.whatsapp} target="_blank" rel="noreferrer"><Users size={17} /> WhatsApp <ArrowUpRight size={14} /></a>}
-      {!site?.socials?.instagram && !site?.socials?.youtube && !site?.socials?.whatsapp && <span className="social-pending">Official social links will be announced here.</span>}
-    </div></div>
   </section>;
 }
 
 function Footer({ site, onNavigate }) {
-  const navigate = (event, path) => { if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return; event.preventDefault(); onNavigate(path); };
+  const navigate = (event, path) => {
+    if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+    event.preventDefault();
+    onNavigate(path);
+  };
+  const socials = [
+    ['instagram', 'Instagram', Instagram], ['youtube', 'YouTube', Youtube], ['whatsapp', 'WhatsApp', Users]
+  ];
   return <footer className="league-footer">
     <div className="pavilion-width">
-      <a className="league-wordmark" href="/" onClick={(event) => navigate(event, '/')}>
-        <img src="/assets/mpl-nav.webp" width="51" height="51" loading="lazy" alt="" /> Mahakal Premier League
-      </a>
+      <div className="league-footer__top">
+        <a className="league-wordmark" href="/" onClick={(event) => navigate(event, '/')}>
+          <img src="/assets/mpl-nav.webp" width="51" height="51" loading="lazy" alt="" /> Mahakal Premier League
+        </a>
+        <address>
+          {site?.contactEmail && <a href={'mailto:' + site.contactEmail}><Mail size={17} />{site.contactEmail}</a>}
+          {site?.contactPhone && <a href={'tel:' + site.contactPhone.replace(/[^\d+]/g, '')}><Phone size={17} />{site.contactPhone}</a>}
+          {socials.map(([key, label, Icon]) => {
+            const url = site?.socials?.[key];
+            return /^https?:\/\//i.test(url) && <a key={key} href={url} target="_blank" rel="noopener noreferrer">
+              <Icon size={17} />{label}<ArrowUpRight size={14} />
+            </a>;
+          })}
+        </address>
+      </div>
+      {site?.tagline && <p className="league-footer__tagline">{site.tagline}</p>}
       <nav aria-label="Explore MPL">
-        {navItems.slice(1).map(({ label, path }) => <a key={path} href={path} onClick={(event) => navigate(event, path)}>{label}</a>)}
+        {pages.slice(1).map(({ label, path }) => <a key={path} href={path} onClick={event => navigate(event, path)}>{label}</a>)}
       </nav>
       <div className="league-footer__fine">
-        <span>© {new Date().getFullYear()} Mahakal Premier League</span>
-        <a href="/admin" onClick={(event) => navigate(event, '/admin')}>Admin</a>
-        {site?.contactEmail && <a href={'mailto:' + site.contactEmail}>{site.contactEmail}</a>}
-        {site?.contactPhone && <a href={'tel:' + site.contactPhone}>{site.contactPhone}</a>}
-        {site?.tagline && <span>{site.tagline}</span>}
+        <span>© {new Date().getFullYear()} Mahakal Premier League. All Rights Reserved.</span>
+        <a href="/admin" onClick={event => navigate(event, '/admin')}>Admin</a>
       </div>
     </div>
   </footer>;
+}
+
+function NotFound({ onNavigate }) {
+  return <section className="not-found pavilion-width">
+    <img src="/assets/mpl-crest.webp" width="112" height="108" alt="Mahakal Premier League" />
+    <div className="not-found__score" aria-hidden="true">4<span />4</div>
+    <h1><span className="visually-hidden">404 · </span>Looks like you’ve been <em>bowled out!</em></h1>
+    <p>The page you’re looking for doesn’t exist or has been moved.</p>
+    <div className="not-found__actions">
+      <button className="action action--brass" onClick={() => onNavigate('/')}>Back to Home</button>
+      <button className="action" onClick={() => onNavigate('/tournaments')}>Explore Matches <ArrowRight size={16} /></button>
+    </div>
+  </section>;
 }
 
 export default function App() {
   const { data, error, loading, retry, updateSponsors } = useLeagueData();
   const [login,setLogin] = useState(null);
   const [location, setLocation] = useState(() => window.location.pathname + window.location.search);
-  const page = pageFromPath(location.split('?')[0]);
-  const matchId = page === 'scorecard' ? location.split('?')[0].split('/')[2] : null;
+  const [missing, setMissing] = useState(() => document.getElementById('root').dataset.page === 'missing');
+  const route = useMemo(() => missing ? { id: 'missing' } : resolvePage(location.split('?')[0]), [location, missing]);
+  const page = route.id;
+  const matchId = page === 'scorecard' ? route.matchId : null;
   useEffect(() => {
-    const canonical = document.querySelector('link[rel="canonical"]');
-    if (canonical) {
-      const url = new URL(canonical.href);
-      url.pathname = window.location.pathname;
-      canonical.href = url.href;
-      document.querySelector('meta[property="og:url"]')?.setAttribute('content', url.href);
-    }
-    if (!matchId) {
-      const title = navItems.find((item) => item.id === page)?.label || ({ admin: 'League admin', 'photo-admin': 'Player photos', ground: 'Open Ground' }[page] || 'Turf');
-      document.title = page === 'home' ? 'Mahakal Premier League | MPL' : title + ' | Mahakal Premier League';
-    }
-  }, [page, matchId]);
+    // Keep a server-rendered scorecard title until the first live result arrives.
+    if (matchId && hasCanonicalPath('/matches/' + encodeURIComponent(matchId))) return;
+    updateMetadata(route);
+  }, [route, matchId]);
   const [showTop, setShowTop] = useState(false);
   const matches = useMemo(() => newestFirst(data.matches), [data.matches]);
   const navigate = (path) => {
-    if (location !== path) window.history.pushState({}, '', path);
+    if (window.location.pathname + window.location.search + window.location.hash !== path) window.history.pushState({}, '', path);
+    setMissing(false);
     setLocation(path.split('#')[0]);
     window.scrollTo({ top: 0, behavior: 'instant' });
     requestAnimationFrame(() => document.getElementById('main-content')?.focus({ preventScroll: true }));
@@ -592,6 +610,7 @@ export default function App() {
   }, []);
   useEffect(() => {
     const onPopState = () => {
+      setMissing(false);
       setLocation(window.location.pathname + window.location.search);
       window.scrollTo({ top: 0, behavior: 'instant' });
     };
@@ -603,7 +622,8 @@ export default function App() {
     <Header page={page} onNavigate={navigate} />
     <main id="main-content" className={`site-page site-page--${page}`} tabIndex={-1}>
       {page === 'home' ? <HomePage data={data} matches={matches} loading={loading} onNavigate={navigate} /> : <>
-        {matchId && <MatchScorecard key={matchId} matchId={matchId} data={data} onNavigate={navigate} />}
+        {page === 'missing' && <NotFound onNavigate={navigate} />}
+        {matchId && <MatchScorecard onMissing={() => setMissing(true)} key={matchId} matchId={matchId} data={data} onNavigate={navigate} />}
         {page === 'tournaments' && <section className="tournament-page section-shell">
           <header className="tournament-page__masthead"><h1>Match <em>centre</em></h1></header>
           <MatchCentre matches={matches} organiser={Boolean(login)} onNavigate={navigate} />
@@ -615,7 +635,7 @@ export default function App() {
         {page === 'leaderboards' && <Leaderboards teams={data.teams} tournaments={data.tournaments} results={data.results} />}
         {page === 'sponsors' && <SponsorsPage sponsors={data.sponsors} onUpdate={updateSponsors} />}
         {page === 'photo-admin' && <PlayerPhotoAdmin />}
-        {page === 'scorer' && <Suspense fallback={<p>Loading scoring…</p>}><ScorerPage /></Suspense>}
+        {page === 'scorer' && <Suspense fallback={<p>Loading scoring…</p>}><ScorerPage key={route.matchId} matchId={route.matchId} /></Suspense>}
         {page === 'admin' && <Suspense fallback={<p className="empty-state">Loading league admin…</p>}>
           <AdminPage data={data} refresh={retry} onUpdate={updateSponsors} login={login} setLogin={setLogin} />
         </Suspense>}
@@ -623,9 +643,9 @@ export default function App() {
         {page === 'auction' && <AuctionRoom />}
         {page === 'register' && <Registration site={data.site} teams={data.teams} />}
       </>}
-      {!['sponsors', 'leaderboards', 'jerseys', 'photo-admin', 'admin'].includes(page) && <MatchTicker matches={data.matches} onNavigate={navigate} />}
-      <Footer site={data.site} onNavigate={navigate} />
+      {!['missing', 'scorer', 'sponsors', 'leaderboards', 'jerseys', 'photo-admin', 'admin'].includes(page) && <MatchTicker matches={data.matches} onNavigate={navigate} />}
     </main>
+    <Footer site={data.site} onNavigate={navigate} />
     {error && <div className="api-notice" role="alert"><span className="api-notice__dot" /><span>Live league information is temporarily unavailable.</span><button type="button" onClick={retry}>Try again</button></div>}
     {showTop && <button className="back-to-top" onClick={() => window.scrollTo({ top: 0, behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth' })} aria-label="Back to top"><ChevronUp size={18} /></button>}
   </>;

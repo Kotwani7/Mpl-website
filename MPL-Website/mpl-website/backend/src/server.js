@@ -14,6 +14,7 @@ import { randomUUID, timingSafeEqual } from 'node:crypto';
 import { adminOnly } from './organiser.js';
 import { registerPages } from './pages.js';
 import { registerBackupRoutes } from './adminBackup.js';
+import { validPhone } from '../../shared/contact.mjs';
 import { editions } from '../../shared/editions.mjs';
 import { registerGroundRoutes } from './groundRegistrations.js';
 import { all, one, run, transaction, initStore, closeStore, getDatabaseStatus } from './store.js';
@@ -51,10 +52,20 @@ app.use((req, res, next) => {
   }
   next();
 });
-app.use(helmet({
+const securityHeaders = (local = false) => helmet({
   crossOriginResourcePolicy: { policy: 'cross-origin' },
-  contentSecurityPolicy: { directives: { imgSrc: ["'self'", 'data:', 'blob:', 'https:'] } }
-}));
+  contentSecurityPolicy: { directives: {
+    imgSrc: ["'self'", 'data:', 'blob:', 'https:'],
+    // WebKit otherwise requests HTTPS scripts from the HTTP loopback preview.
+    ...(local && { upgradeInsecureRequests: null })
+  } }
+});
+const standardHeaders = securityHeaders();
+const previewHeaders = securityHeaders(true);
+app.use((req, res, next) => {
+  const loopback = !publicOrigin && !req.secure && ['127.0.0.1', 'localhost', '[::1]'].includes(req.hostname);
+  return (loopback ? previewHeaders : standardHeaders)(req, res, next);
+});
 app.use(cors({ origin: [...allowedOrigins], methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE'] }));
 app.use(compression());
 app.use('/api', (_req, res, next) => {
@@ -88,7 +99,7 @@ registerLiveRoutes(app);
 const registrationSchema = z.object({
   fullName: z.string().trim().min(2).max(80),
   email: z.string().trim().email().max(120),
-  phone: z.string().trim().min(8).max(18),
+  phone: z.string().trim().max(18).refine(validPhone),
   age: z.coerce.number().int().min(14).max(60),
   city: z.string().trim().min(2).max(80),
   tournamentType: z.enum(['ground', 'turf']),
@@ -114,7 +125,7 @@ const siteSchema = z.object({
   about: z.string().trim().max(1000).optional(),
   registrationOpen: z.boolean().optional(),
   contactEmail: z.union([z.string().trim().email().max(120), z.literal('')]).optional(),
-  contactPhone: z.string().trim().max(30).optional(),
+  contactPhone: z.string().trim().max(30).refine(value => !value || validPhone(value)).optional(),
   socials: z.object({
     instagram: z.union([z.string().url().startsWith('https://').max(300), z.literal('')]).optional(),
     youtube: z.union([z.string().url().startsWith('https://').max(300), z.literal('')]).optional(),
@@ -181,7 +192,16 @@ function normalizePlayerName(value = '') {
 }
 function parseSite() {
   const row = one("SELECT value FROM site_settings WHERE key='site'");
-  return row ? JSON.parse(row.value) : {};
+  const site = row ? JSON.parse(row.value) : {};
+  // Existing installations can have blank legacy fields. An explicit edit, including
+  // clearing either contact, takes precedence once saved in Website settings.
+  const { contactsConfigured, ...settings } = site;
+  if (!contactsConfigured) {
+    settings.contactEmail ||= 'admin@mahakalpremierleague.com';
+    settings.socials ||= {};
+    settings.socials.instagram ||= 'https://www.instagram.com/mahakal_premier_leaguee?gwpx=Mmhjd3IyMDY5dmt5';
+  }
+  return settings;
 }
 function mapTeam(row) {
   return row ? {
@@ -485,8 +505,7 @@ function publicSponsors() {
     AND id NOT LIKE 'demo-sponsor-%' AND name NOT LIKE 'sample %'
     AND image_url NOT LIKE '%/sponsors/demo-%' AND banner_image_url NOT LIKE '%/sponsors/demo-%'
     ORDER BY display_order, name COLLATE NOCASE`).map(mapSponsor);
-  const real = entries.filter(item => !item.demo);
-  return real.length ? real : entries;
+  return entries.filter(item => !item.demo);
 }
 
 function mapSponsor(row) {
@@ -792,7 +811,7 @@ app.patch('/api/admin/site', adminOnly, (req,res) => {
   if(!parsed.success)return res.status(400).json({error:'Invalid site settings.',details:parsed.error.flatten().fieldErrors});
   const current=parseSite();
   const next={...current,...parsed.data,socials:{...(current.socials||{}),...(parsed.data.socials||{})}};
-  run("UPDATE site_settings SET value=? WHERE key='site'",[JSON.stringify(next)]);
+  run("UPDATE site_settings SET value=? WHERE key='site'",[JSON.stringify({ ...next, contactsConfigured: true })]);
   res.json(next);
 });
 app.get('/api/admin/registrations', adminOnly, (_req,res) => res.json(all('SELECT * FROM registrations ORDER BY created_at DESC')));
@@ -1011,7 +1030,7 @@ app.use((err,_req,res,_next)=>{
   if (!production) console.error(err.message);
   const isConstraint=String(err.code||'').includes('SQLITE_CONSTRAINT');
   const status=err.status || (isConstraint?409:500);
-  res.status(status).json({error:isConstraint?'This record conflicts with an existing database record.':process.env.NODE_ENV==='production'?'An unexpected error occurred.':err.message});
+  res.status(status).json({error:isConstraint?'A matching record already exists. Check the details and try again.':'The request could not be completed. Please try again.'});
 });
 
 try {
