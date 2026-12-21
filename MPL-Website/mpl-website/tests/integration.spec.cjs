@@ -60,6 +60,9 @@ test('verification, consent and one analytics event per public page',async({page
   await button('Cookie settings').click();
   await button('Allow').click();
   await expect.poll(()=>scripts).toEqual(['https://www.googletagmanager.com/gtag/js?id=G-MPLTEST123']);
+  const init=await page.evaluate(()=>window.dataLayer.slice(0,4).map(a=>[a[0],a[1]?.send_page_view,a[1]?.page_location]));
+  expect(init.map(row=>row[0])).toEqual(['consent','set','js','config']);
+  expect(init[1]).toEqual(['set',false,origin+'/']);
   await page.locator('.score-badge').click();
   await expect(page).toHaveTitle(/Final/);
   await expect.poll(async()=>(await views()).length).toBe(2);

@@ -18,27 +18,31 @@ function gtag() {
 export function recordPage(url, title) {
   currentPage = url ? { url, title } : null;
   if (!allowed || !url || url === lastPage) return;
+  // Use only canonical URLs. Filters, form contents and organiser links stay out of reports.
+  const referrer = document.referrer && new URL(document.referrer).origin;
+  const view = {
+    page_location: url, page_title: title, page_referrer: lastPage || (referrer === location.origin ? '' : referrer)
+  };
   if (!window.gtag) {
     window.dataLayer = window.dataLayer || [];
     window.gtag = gtag;
     gtag('consent', 'default', {
       ad_storage: 'denied', ad_user_data: 'denied', ad_personalization: 'denied', analytics_storage: 'granted'
     });
-    gtag('js', new Date());
-    gtag('config', id, {
-      send_page_view: false, allow_google_signals: false, allow_ad_personalization_signals: false,
-      cookie_domain: location.hostname, page_location: url, page_referrer: ''
+    // Apply these defaults before the tag initialises. A config-only override
+    // can arrive after an extra automatic page view with the raw URL.
+    gtag('set', {
+      ...view, send_page_view: false, allow_google_signals: false,
+      allow_ad_personalization_signals: false, cookie_domain: location.hostname
     });
+    gtag('js', new Date());
+    gtag('config', id, { ...view, send_page_view: false });
     const script = document.createElement('script');
     script.async = true;
     script.src = 'https://www.googletagmanager.com/gtag/js?id=' + id;
     document.head.append(script);
-  }
-  // Use only canonical URLs. Filters, form contents and organiser links stay out of reports.
-  const referrer = document.referrer && new URL(document.referrer).origin;
-  gtag('event', 'page_view', {
-    page_location: url, page_title: title, page_referrer: lastPage || (referrer === location.origin ? '' : referrer)
-  });
+  } else gtag('set', view);
+  gtag('event', 'page_view', view);
   lastPage = url;
 }
 
