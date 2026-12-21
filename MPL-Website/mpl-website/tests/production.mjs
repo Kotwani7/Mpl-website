@@ -33,11 +33,14 @@ assert.equal(health.database, 'connected');
 assert.equal(health.status, 'ok');
 const robots = await (await request('/robots.txt')).text();
 assert.ok(robots.includes('Sitemap: ' + origin + '/sitemap.xml'));
+assert.doesNotMatch(robots, /^Disallow:\s*\/\s*$/im);
+for (const path of ['/admin', '/score/', '/api/']) assert.ok(robots.includes('Disallow: ' + path));
 const sitemap = await (await request('/sitemap.xml')).text();
 const pages = [...sitemap.matchAll(/<loc>(.*?)<\/loc>/g)].map(([, url]) => url);
 assert.ok(pages.includes(origin + '/'));
 assert.ok(pages.includes(origin + '/jerseys'));
 assert.equal(new Set(pages).size, pages.length);
+const titles = new Set(), descriptions = new Set();
 for (const url of pages) {
   assert.equal(new URL(url).origin, origin);
   assert.doesNotMatch(url, /\/(admin|score|api)\//);
@@ -46,6 +49,13 @@ for (const url of pages) {
   assert.ok(page.headers.has('content-security-policy'));
   assert.doesNotMatch(page.headers.get('x-robots-tag') || '', /noindex/);
   const html = await page.text();
+  assert.doesNotMatch(html, /<meta\b[^>]*noindex/i, url);
+  const title = html.match(/<title>(.+?)<\/title>/)?.[1];
+  const description = html.match(/name="description" content="([^"]+)"/)?.[1];
+  assert.ok(title && !titles.has(title), 'Missing or duplicate title at ' + url);
+  assert.ok(description && !descriptions.has(description), 'Missing or duplicate description at ' + url);
+  titles.add(title);
+  descriptions.add(description);
   assert.ok(html.includes('rel="canonical" href="' + url + '"'), url);
   assert.doesNotMatch(html, /onrender\.com/i);
 }

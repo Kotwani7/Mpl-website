@@ -48,6 +48,20 @@ async function picture(){
     background:'#492614'}}).png().toBuffer() };
 }
 const fit = async page=>expect(await page.evaluate(()=>document.documentElement.scrollWidth-innerWidth)).toBeLessThanOrEqual(1);
+test('latest score badge opens the final from the public site', async ({ page }) => {
+  await page.goto('/');
+  const badge = page.locator('.score-badge');
+  await expect(badge).toHaveAccessibleName(/^Latest scorecard/);
+  await expect(badge).toHaveAttribute('href', '/matches/s1m-27901599');
+  await expect(badge).toContainText('29/8 & 12/8');
+  await expect(badge).toContainText('40/7 & 4/0');
+  await badge.focus();
+  await page.keyboard.press('Enter');
+  await expect(page).toHaveURL(/\/matches\/s1m-27901599$/);
+  await expect(page).toHaveTitle(/Final/);
+  await expect(badge).toHaveCount(0);
+});
+
 for (const width of [390,1440]) {
   test('Jersey checkout, private decisions and reference export '+width,async({page,request},info)=>{
     await page.setViewportSize({width,height:860});
@@ -183,6 +197,13 @@ for (const width of [390,1440]) {
       for(const p of [page,spectator])await expect(p.locator('.score-total b'),p.url()).toHaveText(score,{timeout:12000});
     };
     await current('0/0');
+    const reader = await browser.newPage({baseURL:origin,viewport:{width,height:850},reducedMotion:'reduce'});
+    await reader.goto('/teams');
+    const badge = reader.locator('.score-badge');
+    await expect(badge).toHaveAttribute('href', path);
+    await expect(badge).toHaveAccessibleName(/^Live scorecard/);
+    await expect(badge).toContainText('0/0');
+    await fit(reader);
     if (width === 390) { await fitAll(page); await fitAll(spectator); }
     const tap=async label=>{
       await btn(consoleBox,label).click();
@@ -192,6 +213,8 @@ for (const width of [390,1440]) {
     await tap('Wide');
     await btn(page,'Save delivery').click();
     await current('2/0');
+    await expect(badge).toContainText('2/0');
+    await reader.close();
     await tap('No ball');
     await btn(page.getByRole('dialog'),'4').click();
     await btn(page,'Save delivery').click();

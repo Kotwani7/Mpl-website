@@ -12,12 +12,19 @@ export function registerPages(app, dir, origin, mapMatch) {
   const index = path.join(dir, 'index.html');
   if (!fs.existsSync(index)) return;
   const template = fs.readFileSync(index, 'utf8');
+  const verification = [
+    ['google-site-verification', process.env.GOOGLE_SITE_VERIFICATION],
+    ['msvalidate.01', process.env.BING_SITE_VERIFICATION]
+  ].filter(([, value]) => value).map(([name, value]) =>
+    `<meta name="${name}" content="${escape(value)}" />`).join('\n    ');
   const send = (res, page, match) => {
     const { path, title, description } = metadata(page, match);
     const url = path && escape(origin + path);
     const safeTitle = escape(title);
     const summary = escape(description);
+    const analytics = path && res.locals.measurementId ? ` data-ga="${res.locals.measurementId}"` : '';
     const hero = page.id === 'home' ? `
+    ${verification}
     <link rel="preload" as="image" href="/assets/mpl-stadium-night.webp" fetchpriority="high" />
     <link rel="preload" as="image" href="/assets/mpl-crest.webp" fetchpriority="high" />` : '';
     if (!path) res.set('X-Robots-Tag', 'noindex, nofollow');
@@ -34,7 +41,7 @@ export function registerPages(app, dir, origin, mapMatch) {
     <meta property="og:image" content="${escape(origin)}/assets/icons/mpl-512.png" />
     <meta name="twitter:card" content="summary" />${hero}`)
       .replace(/<meta name="description" content="[^"]+"/, () => `<meta name="description" content="${summary}"`)
-      .replace('<div id="root"', () => `<div id="root" data-page="${page.id}"`));
+      .replace('<div id="root"', () => `<div id="root" data-page="${page.id}"${analytics}`));
   };
 
   app.use('/assets', express.static(path.join(dir, 'assets'), {
@@ -45,6 +52,10 @@ export function registerPages(app, dir, origin, mapMatch) {
       }
     }
   }));
+  const indexNowKey = process.env.INDEXNOW_KEY;
+  if (/^[a-zA-Z0-9-]{8,128}$/.test(indexNowKey || '')) {
+    app.get('/' + indexNowKey + '.txt', (_req, res) => res.type('text').send(indexNowKey));
+  }
   app.get('/robots.txt', (_req, res) => {
     res.type('text').send(`User-agent: *
 Disallow: /admin

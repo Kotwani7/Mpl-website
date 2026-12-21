@@ -29,13 +29,62 @@ async function stop(){
 }
 test.beforeAll(async()=>{
   dir=mkdtempSync(path.join(tmpdir(),'mpl-ops-'));
-  await start({RAILWAY_GIT_COMMIT_SHA:'1234567890abcdef1234567890abcdef12345678'});
+  await start({RAILWAY_GIT_COMMIT_SHA:'1234567890abcdef1234567890abcdef12345678',
+    GA4_MEASUREMENT_ID:'G-MPLTEST123', GOOGLE_SITE_VERIFICATION:'google-example',
+    BING_SITE_VERIFICATION:'bing-example', INDEXNOW_KEY:'test-indexnow-1234'});
 });
 test.afterAll(async()=>{await stop(); if(dir)rmSync(dir,{recursive:true,force:true});});
 async function picture(){
   return { name:'nonpayable.png',mimeType:'image/png',buffer:await sharp({create:{width:220,height:160,channels:3,
     background:'#492614'}}).png().toBuffer() };
 }
+test('verification, consent and one analytics event per public page',async({page,request})=>{
+  const scripts=[];
+  expect(await (await request.get('/test-indexnow-1234.txt')).text()).toBe('test-indexnow-1234');
+  expect((await request.get('/not-an-indexnow-key.txt')).status()).toBe(404);
+  await page.route('https://www.googletagmanager.com/**',route=>{
+    scripts.push(route.request().url());
+    return route.fulfill({contentType:'application/javascript',body:''});
+  });
+  const views=()=>page.evaluate(()=>(window.dataLayer||[]).filter(a=>a[1]==='page_view').map(a=>a[2]));
+  const button=name=>page.getByRole('button',{name,exact:true});
+  await page.setViewportSize({width:390,height:844});
+  await page.goto('/?private=ignored');
+  await expect(page.locator('meta[name="google-site-verification"]')).toHaveAttribute('content','google-example');
+  await expect(page.locator('meta[name="msvalidate.01"]')).toHaveAttribute('content','bing-example');
+  await button('Decline').click();
+  await page.reload();
+  await expect(button('Cookie settings')).toBeVisible();
+  await expect(button('Allow')).toHaveCount(0);
+  expect(scripts).toEqual([]);
+  await button('Cookie settings').click();
+  await button('Allow').click();
+  await expect.poll(()=>scripts).toEqual(['https://www.googletagmanager.com/gtag/js?id=G-MPLTEST123']);
+  await page.locator('.score-badge').click();
+  await expect(page).toHaveTitle(/Final/);
+  await expect.poll(async()=>(await views()).length).toBe(2);
+  const events=await views();
+  expect(events[0].page_location).toBe(origin+'/');
+  expect(events[1]).toMatchObject({page_location:page.url(),page_referrer:origin+'/',page_title:await page.title()});
+  await page.goBack();
+  await expect.poll(async()=>(await views()).length).toBe(3);
+  await page.locator('footer a[href="/admin"]').click();
+  await expect(page.getByLabel('Admin key')).toBeVisible();
+  expect(await views()).toEqual([]);
+  for (const url of ['/admin','/admin/players','/score/test','/missing']) {
+    const res=await request.get(url);
+    expect(res.headers()['content-security-policy']).not.toContain('googletagmanager');
+    expect(await res.text()).not.toMatch(/data-ga=|google-site-verification|msvalidate/);
+  }
+  await page.goto('/teams');
+  await expect.poll(async()=>(await views()).length).toBe(1);
+  await button('Cookie settings').click();
+  await button('Decline').click();
+  await page.locator('.score-badge').click();
+  await expect(page).toHaveTitle(/Final/);
+  expect(await views()).toHaveLength(1);
+});
+
 test('API privacy, retry, projection, backup and restart',async({request})=>{
   const health=await request.get('/api/health');
   expect(health.headers()['x-mpl-revision']).toBe('1234567890abcdef1234567890abcdef12345678');

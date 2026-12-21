@@ -1,4 +1,5 @@
 import { metadata } from '../../../shared/pages.mjs';
+import { recordPage } from './analytics';
 
 // Retain the configured public origin when navigating from a preview or a private page.
 const image = document.querySelector('meta[property="og:image"]');
@@ -40,4 +41,6 @@ export function updateMetadata(page, match) {
     link.href = url;
     if (!canonical) document.head.append(link);
   }
+  // Wait for the actual scorecard title, then deduplicate subsequent ball updates.
+  if (page.id !== 'scorecard' || match) recordPage(url, title);
 }

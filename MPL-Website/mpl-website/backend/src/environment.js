@@ -10,6 +10,7 @@ if (env.NODE_ENV !== 'production') {
 export const production = env.NODE_ENV === 'production';
 export const temporary = production && env.MPL_STORAGE !== 'persistent';
 export const publicOrigin = env.PUBLIC_ORIGIN ? new URL(env.PUBLIC_ORIGIN).origin : '';
+export const measurementId = /^G-[A-Z0-9]+$/.test(env.GA4_MEASUREMENT_ID || '') ? env.GA4_MEASUREMENT_ID : '';
 if (production && publicOrigin && !publicOrigin.startsWith('https://')) {
   throw new Error('PUBLIC_ORIGIN must use HTTPS in production.');
 }

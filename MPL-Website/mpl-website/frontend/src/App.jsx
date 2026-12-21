@@ -6,6 +6,7 @@ import {
 } from 'lucide-react';
 import { pages, resolvePage } from '../../shared/pages.mjs';
 import { hasCanonicalPath, updateMetadata } from './lib/metadata';
+import { analyticsAvailable, analyticsChoice, chooseAnalytics } from './lib/analytics';
 import SectionHeading from './components/SectionHeading';
 import PlayerProfile from './components/PlayerProfile';
 import PlayerAvatar from './components/PlayerAvatar';
@@ -196,6 +197,30 @@ function newestFirst(matches = []) {
     const timeB = new Date(`${b.date || '2000-01-01'}T${b.time || '00:00'}:00`).getTime() || 0;
     return timeB - timeA || Number(b.matchNo || 0) - Number(a.matchNo || 0);
   });
+}
+
+function ScoreBadge({ matches, loading, onNavigate }) {
+  const match = matches.find(item => item.status === 'live') || matches.find(item => item.status === 'completed');
+  if (!match) return loading ? <div className="score-strip" aria-hidden="true" /> : null;
+  const live = match.status === 'live';
+  const path = '/matches/' + encodeURIComponent(match.id);
+  const label = live ? 'Live' : 'Latest';
+  return <div className="score-strip">
+    <a className="score-badge" href={path}
+      aria-label={`${label} scorecard, ${match.teamA.name} ${match.scoreA || 'yet to bat'} versus ${match.teamB.name} ${match.scoreB || 'yet to bat'}`}
+      onClick={event => {
+        if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+        event.preventDefault();
+        onNavigate(path);
+      }}>
+      <span className={`score-badge__status${live ? ' is-live' : ''}`}>{label}</span>
+      <span className="score-badge__team">{match.teamA.shortName || match.teamA.name} <strong>{match.scoreA || '–'}</strong></span>
+      <span className="score-badge__versus">v</span>
+      <span className="score-badge__team">{match.teamB.shortName || match.teamB.name} <strong>{match.scoreB || '–'}</strong></span>
+      <span className="score-badge__link">Scorecard</span>
+      <ChevronRight size={15} aria-hidden="true" />
+    </a>
+  </div>;
 }
 
 function matchStageLabel(stage) {
@@ -531,6 +556,22 @@ function Registration({ site, teams }) {
   </section>;
 }
 
+function AnalyticsPreferences() {
+  const [open, setOpen] = useState(() => !analyticsChoice());
+  const setChoice = value => {
+    chooseAnalytics(value);
+    setOpen(false);
+  };
+  return <>
+    <button type="button" className="route-link" aria-expanded={open} onClick={() => setOpen(!open)}>Cookie settings</button>
+    {open && <aside className="analytics-choice" aria-label="Analytics cookies">
+      <p>Allow Google Analytics cookies to count visits to public MPL pages?</p>
+      <button className="action" type="button" onClick={() => setChoice(false)}>Decline</button>
+      <button className="action" type="button" onClick={() => setChoice(true)}>Allow</button>
+    </aside>}
+  </>;
+}
+
 function Footer({ site, onNavigate }) {
   const navigate = (event, path) => {
     if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
@@ -563,6 +604,7 @@ function Footer({ site, onNavigate }) {
       </nav>
       <div className="league-footer__fine">
         <span>© {new Date().getFullYear()} Mahakal Premier League. All Rights Reserved.</span>
+        {analyticsAvailable && <AnalyticsPreferences />}
         <a href="/admin" onClick={event => navigate(event, '/admin')}>Admin</a>
       </div>
     </div>
@@ -598,6 +640,8 @@ export default function App() {
   const [showTop, setShowTop] = useState(false);
   const matches = useMemo(() => newestFirst(data.matches), [data.matches]);
   const navigate = (path) => {
+    // Keep the Google script out of the document that hosts organiser tools.
+    if (analyticsAvailable && path.startsWith('/admin')) return window.location.assign(path);
     if (window.location.pathname + window.location.search + window.location.hash !== path) window.history.pushState({}, '', path);
     setMissing(false);
     setLocation(path.split('#')[0]);
@@ -621,6 +665,7 @@ export default function App() {
     <a className="skip-link" href="#main-content">Skip to content</a>
     <Header page={page} onNavigate={navigate} />
     <main id="main-content" className={`site-page site-page--${page}`} tabIndex={-1}>
+      {route.path && <ScoreBadge matches={matches} loading={loading} onNavigate={navigate} />}
       {page === 'home' ? <HomePage data={data} matches={matches} loading={loading} onNavigate={navigate} /> : <>
         {page === 'missing' && <NotFound onNavigate={navigate} />}
         {matchId && <MatchScorecard onMissing={() => setMissing(true)} key={matchId} matchId={matchId} data={data} onNavigate={navigate} />}

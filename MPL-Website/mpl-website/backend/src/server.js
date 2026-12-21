@@ -1,4 +1,5 @@
-import { temporary, production, publicOrigin } from './environment.js';
+import { temporary, production, publicOrigin, measurementId } from './environment.js';
+import { resolvePage } from '../../shared/pages.mjs';
 import { registerLiveRoutes, liveSnapshot } from './live.js';
 import { registerOrderRoutes } from './orders.js';
 import fs from 'node:fs';
@@ -52,18 +53,31 @@ app.use((req, res, next) => {
   }
   next();
 });
-const securityHeaders = (local = false) => helmet({
+const securityHeaders = (local = false, analytics = false) => helmet({
   crossOriginResourcePolicy: { policy: 'cross-origin' },
   contentSecurityPolicy: { directives: {
     imgSrc: ["'self'", 'data:', 'blob:', 'https:'],
+    ...(analytics && {
+      scriptSrc: ["'self'", 'https://www.googletagmanager.com'],
+      connectSrc: ["'self'", 'https://*.google-analytics.com', 'https://*.analytics.google.com', 'https://*.googletagmanager.com']
+    }),
     // WebKit otherwise requests HTTPS scripts from the HTTP loopback preview.
     ...(local && { upgradeInsecureRequests: null })
   } }
 });
 const standardHeaders = securityHeaders();
 const previewHeaders = securityHeaders(true);
+const analyticsHeaders = securityHeaders(false, true);
+const localAnalyticsHeaders = securityHeaders(true, true);
 app.use((req, res, next) => {
   const loopback = !publicOrigin && !req.secure && ['127.0.0.1', 'localhost', '[::1]'].includes(req.hostname);
+  if (measurementId && ['GET', 'HEAD'].includes(req.method) && !res.hasHeader('X-Robots-Tag')) {
+    const page = resolvePage(req.path);
+    if (page.path || page.id === 'scorecard') {
+      res.locals.measurementId = measurementId;
+      return (loopback ? localAnalyticsHeaders : analyticsHeaders)(req, res, next);
+    }
+  }
   return (loopback ? previewHeaders : standardHeaders)(req, res, next);
 });
 app.use(cors({ origin: [...allowedOrigins], methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE'] }));

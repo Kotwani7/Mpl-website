@@ -16,8 +16,11 @@ export const pages = [
   id, path, label, title: title ? title + ' | ' + brand : brand + ' | Official Website', description
 }));
 
-const privateTitles = {
-  admin: 'League Admin', 'photo-admin': 'Manage Player Photos', scorer: 'Match Scoring', missing: 'Page Not Found'
+const privatePages = {
+  admin: ['League Admin', 'Sign in to manage MPL fixtures, squads, sponsors, registrations and jersey orders.'],
+  'photo-admin': ['Manage Player Photos', 'Organisers can review and update player photos for the MPL directory.'],
+  scorer: ['Match Scoring', 'Assigned scorers can record deliveries and update the live MPL scorecard.'],
+  missing: ['Page Not Found', 'This MPL page could not be found. Return home or explore the match centre.']
 };
 
 export function resolvePage(pathname) {
@@ -56,8 +59,6 @@ export function metadata(page, match) {
     };
   }
   if (page.path) return page;
-  return {
-    title: privateTitles[page.id] + ' | ' + brand,
-    description: page.id === 'missing' ? 'This MPL page could not be found. Return home or explore the match centre.' : 'Organiser access for ' + brand + '.'
-  };
+  const [title, description] = privatePages[page.id];
+  return { title: title + ' | ' + brand, description };
 }

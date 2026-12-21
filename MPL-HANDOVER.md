@@ -12,6 +12,13 @@
 - Keep `NODE_ENV=production`, `PUBLIC_ORIGIN=https://mahakalpremierleague.com`, the approved HTTPS origins in `FRONTEND_ORIGIN`, and a random 32-byte `ADMIN_API_KEY` in Railway. Keep `VITE_API_BASE_URL` unset. The browser sends organiser and scorer keys as headers and uses no authentication cookies.
 - Mount **mpl-data** at `/data`, set `MPL_STORAGE=persistent`, `MPL_DATA_DIR=/data/database` and `MPL_UPLOADS_DIR=/data/uploads`. Never replace or detach the volume for a release. Admin artwork is under uploads. Original jersey sources, private receipts, scores, orders and player data live in SQLite. Built-in kits, crests, archive photos and partner logos are versioned in Git. Ground registration names and photos also rely on the published Google Sheet.
 
+## Search and Analytics
+
+- The canonical site is [https://mahakalpremierleague.com/](https://mahakalpremierleague.com/). Its [sitemap](https://mahakalpremierleague.com/sitemap.xml) includes each public page and every non-draft scorecard. Keep the sitemap address in [robots.txt](https://mahakalpremierleague.com/robots.txt). Admin, scoring tools, missing pages and alternate hosts stay out of the index.
+- In Railway, set `GOOGLE_SITE_VERIFICATION` and, if Bing uses HTML verification, `BING_SITE_VERIFICATION` to the corresponding meta tag content. Keep the verification in place after approval. For IndexNow use a random `INDEXNOW_KEY` in the service variables. The service answers the matching root text file request. Keep the key and file name out of Git.
+- Set `GA4_MEASUREMENT_ID` to the measurement ID of the Mahakal Premier League Web stream. Keep enhanced measurement off. The app sends a single page view per public route after consent, using the canonical URL without query strings or fragments. Visitors can change their choice under Cookie settings in the footer. Test with a fresh browser and check Analytics Realtime after choosing Allow.
+- The score badge uses the match feed. It links to the newest live game, then the latest completed match when play ends. The badge is hidden on scorecards, private pages and when there are only scheduled matches.
+
 ## Budget and DNS
 
 - [Railway Free](https://docs.railway.com/pricing/free-plan) costs $0. The unpaid 30-day trial has $5 in credits, then Free includes $5 of usage per month across CPU, memory, storage and traffic. At the limit, service stops until reset. The container can sleep after 5–10 minutes of inactivity, so check the homepage and a scorecard before each match. Review usage weekly. Monitor the 500 MB disk, especially when adding receipts or artwork. There is no automatic failover.
