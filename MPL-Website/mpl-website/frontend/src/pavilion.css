@@ -951,3 +951,77 @@ html:has(.site-menu-shade, .profile-backdrop, dialog[open]) { overflow: hidden; 
     78% { transform: translateY(-7%) rotate(-37deg); }
   }
 }
+
+.records .record-row {
+  grid-template-columns: 1fr 1.4fr 1.2fr auto;
+  text-decoration: none;
+  color: var(--text-primary);
+}
+.records .record-row:hover strong, .records .record-row:focus-visible strong { color: var(--brass); text-decoration: underline; }
+.records .record-row b { white-space: nowrap; font-variant-numeric: tabular-nums; }
+.records .record-row b small { display: inline; font-weight: 500; }
+.award-guide { border-bottom: 1px solid var(--border-primary); }
+.award-guide summary, .award-entry summary { list-style: none; cursor: pointer; }
+.award-guide summary::-webkit-details-marker, .award-entry summary::-webkit-details-marker { display: none; }
+.award-guide summary {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  padding-inline: 18px;
+  color: var(--brass);
+  font-size: 13px;
+  font-weight: 650;
+}
+.award-guide > div { padding: 0 18px 12px; }
+.award-guide p { margin: 0 0 6px; font-size: 13px; line-height: 1.55; color: var(--text-secondary); }
+.award-guide strong { color: var(--text-primary); }
+.award-entry:not(:last-child) { border-bottom: 1px solid var(--border-primary); }
+.award-entry summary { padding-block: 12px; border: 0; }
+.award-entry[open] summary, .award-guide summary:hover { background: var(--surface-elevated); }
+.award-entry summary:focus-visible, .award-guide summary:focus-visible { outline: 2px solid var(--brass); outline-offset: -3px; }
+.award-entry[open] .award-total svg, .award-guide[open] summary svg { transform: rotate(180deg); }
+.award-grid.award-grid--mvp { --award-columns: 4; }
+.award-grid.award-grid--fielding { --award-columns: 3; }
+.leaderboard-panel .award-grid {
+  grid-template-columns: minmax(205px, 3fr) repeat(var(--award-columns), minmax(72px, 1fr)) minmax(90px, 1fr);
+  gap: 8px;
+  font-variant-numeric: tabular-nums;
+}
+.award-grid.leaderboard-table-head { text-transform: uppercase; letter-spacing: .035em; }
+.award-grid .award-stat { text-align: right; }
+.award-entry .award-stat { font-size: 15px; font-weight: 600; }
+.award-grid .award-total {
+  display: flex;
+  align-items: center;
+  justify-content: end;
+  gap: 9px;
+}
+.award-grid.leaderboard-table-head .award-total { padding-right: 25px; }
+.award-entry .award-total { color: var(--brass); font-size: 19px; }
+.award-entry .award-total svg { color: var(--text-secondary); }
+.award-stat small { display: none; }
+.award-calculation {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px 26px;
+  background: var(--surface-elevated);
+  padding: 2px 18px 16px 90px;
+  color: var(--text-secondary);
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+.award-calculation b { color: var(--text-primary); margin-left: 4px; white-space: nowrap; }
+@media (max-width: 800px) {
+  .records .record-row { grid-template-columns: 1fr 1.3fr auto; }
+  .records .record-row > small { display: none; }
+  .award-guide summary { padding-inline: 12px; }
+  .award-guide > div { padding-inline: 12px; }
+  .leaderboard-panel .award-grid { grid-template-columns: repeat(var(--award-columns), minmax(0, 1fr)); gap: 10px 4px; }
+  .award-grid .leader-player, .award-grid.leaderboard-table-head > span:first-child { grid-column: 1 / -1; grid-row: 1; padding-right: 76px; }
+  .award-grid .award-total { grid-row: 1; grid-column: 1 / -1; justify-self: end; }
+  .award-grid.leaderboard-table-head .award-stat { display: none; }
+  .award-entry .award-stat { display: grid; font-size: 14px; text-align: center; gap: 2px; }
+  .award-entry .award-stat small { display: block; font-weight: 500; font-size: 11px; color: var(--text-secondary); }
+  .award-calculation { padding: 4px 14px 14px; gap: 7px 20px; font-size: 12px; }
+}

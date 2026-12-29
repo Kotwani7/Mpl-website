@@ -117,7 +117,7 @@ function TeamRail({ format, teams, onNavigate }) {
 }
 
 const categories = [
-  ['Most runs', 'mostRuns'], ['Most wickets', 'mostWickets'], ['MVP points', 'mvp'], ['Fielding points', 'fielding']
+  ['Most runs', 'mostRuns'], ['Most wickets', 'mostWickets'], ['MVP', 'mvp'], ['Best fielder', 'fielding']
 ];
 
 function Records({ results, onNavigate }) {
@@ -132,12 +132,13 @@ function Records({ results, onNavigate }) {
     const player = summary?.[key];
     if (!player) return null;
     const team = player.team;
-    return <div key={key} className="record-row">
+    const award = key === 'mvp' || key === 'fielding';
+    return <a key={key} className="record-row" href={'/leaderboards?metric=' + key}>
       <span>{title}</span>
       <strong>{player.name}</strong>
       <small>{team?.name || player.role}</small>
-      <b>{Number(player.value).toLocaleString('en-IN')}</b>
-    </div>;
+      <b>{Number(player.value).toLocaleString('en-IN')}{award && <small> pts</small>}</b>
+    </a>;
   });
   return <section className="records" aria-labelledby="record-heading">
     <header className="pavilion-heading"><h2 id="record-heading">League leaders</h2>

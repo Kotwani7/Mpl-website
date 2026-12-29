@@ -88,6 +88,47 @@ test('verification, consent and one analytics event per public page',async({page
   expect(await views()).toHaveLength(1);
 });
 
+test('MVP and Best Fielder reconcile with the Season 1 cards and share tied ranks', async ({ request, page }) => {
+  const load = async path => (await request.get('/api/' + path)).json();
+  const mvp = await load('leaderboards?metric=mvp');
+  const fielders = await load('leaderboards?metric=fielding&type=turf&season=Season%201');
+  const players = new Map((await load('players')).map(p => [p.id,p]));
+  expect(mvp[0]).toMatchObject({ name:'Pranit Parte', rank:1, matches:5, value:338,
+    runs:11, wickets:7, dotBalls:61, catches:2, runOuts:3, battingPoints:11, bowlingPoints:262, fieldingPoints:65 });
+  expect(fielders[0]).toMatchObject({ name:'Vijay Dengra', rank:1, matches:2, catches:0, runOuts:4, stumpings:3, value:105 });
+  expect(fielders.slice(0,4).map(p=>p.rank)).toEqual([1,2,2,4]);
+  expect(await load('leaderboards?metric=mvp&type=ground')).toEqual([]);
+  for (const row of mvp) {
+    const player = players.get(row.id);
+    expect(row.matches).toBe(player.matches);
+    expect(row.teamId).toBe(player.teamId);
+    expect(row.value).toBe(player.mvpPoints);
+    expect(row.value).toBe(row.runs + 20*row.wickets + 2*row.dotBalls + row.fieldingPoints);
+  }
+  for (const row of fielders) {
+    expect(players.get(row.id).fieldingPoints).toBe(row.value);
+    expect(row.value).toBe(10*row.catches + 15*(row.stumpings + row.runOuts));
+  }
+  const sum = key => mvp.reduce((total,p)=>total+p[key],0);
+  expect(['runs','wickets','dotBalls','catches','runOuts','stumpings'].map(sum)).toEqual([1462,130,1270,96,100,9]);
+  await page.goto('/');
+  await page.locator('a.record-row').filter({hasText:'Best fielder'}).click();
+  await expect(page.getByRole('heading',{name:'Best Fielder leaderboard'})).toBeVisible();
+  await expect(page.locator('.award-entry').first()).toContainText('Vijay Dengra');
+  await page.locator('.award-entry summary').first().click();
+  await expect(page.locator('.award-calculation').first()).toContainText('4 × 15 = 60');
+  await page.locator('.metric-tabs button').filter({hasText:'MVP Points'}).click();
+  await expect(page.locator('.award-entry').first()).toContainText('Pranit Parte');
+  await page.locator('.award-guide summary').click();
+  await expect(page.locator('.award-guide')).toContainText('20 per wicket');
+  for (const width of [320,390,768,1024,1440]) {
+    await page.setViewportSize({width,height:850});
+    expect(await page.locator('.award-entry summary').first().evaluate(el=>el.scrollWidth-el.clientWidth)).toBeLessThanOrEqual(1);
+  }
+  await page.locator('.leaderboard-season select').selectOption('Season 2');
+  await expect(page.locator('.leaderboard-rows')).toContainText('No scorecard data');
+});
+
 test('API privacy, retry, projection, backup and restart',async({request})=>{
   const health=await request.get('/api/health');
   expect(health.headers()['x-mpl-revision']).toBe('1234567890abcdef1234567890abcdef12345678');
@@ -132,8 +173,11 @@ test('API privacy, retry, projection, backup and restart',async({request})=>{
   expect((await send(path,cmd(4,undefined,'undo'))).status()).toBe(200);
   expect((await send(path,cmd(5,open(1)))).status()).toBe(200);
   expect((await send(path,cmd(6,{kind:'ball',runs:1}))).status()).toBe(200);
+  const seasonMVP=async()=>get('leaderboards?metric=mvp&type=turf&season=Season%202');
+  expect(await seasonMVP()).toEqual([]);
   const publish=cmd(7,{kind:'publish',player:teams[0].captain});
   for(let n=0;n<2;n++)expect((await send(path,publish)).status()).toBe(200);
+  expect((await seasonMVP())[0]).toMatchObject({id:teams[0].captain,playerOfMatch:1,bonusPoints:30,value:32,matches:1});
   const standings=async()=> (await get('standings?type=turf&season=Season%202')).find(r=>r.id===teams[0].id);
   const leaders=async()=> (await get('leaderboards?type=turf&season=Season%202')).find(r=>r.id===teams[0].captain);
   expect((await standings()).points).toBe(2);
@@ -144,6 +188,12 @@ test('API privacy, retry, projection, backup and restart',async({request})=>{
   expect((await leaders()).runs).toBe(2);
   expect((await send(path,edit)).status()).toBe(200);
   expect((await leaders()).runs).toBe(4);
+  expect((await seasonMVP())[0]).toMatchObject({battingPoints:4,bonusPoints:30,value:34});
+  const captain = players.find(p=>p.id===teams[0].captain);
+  expect((await get('players')).find(p=>p.id===captain.id)).toMatchObject({
+    mvpPoints:captain.mvpPoints+34, playerOfMatch:1,
+    scorecardStats:{matches:captain.matches+1, runs:captain.runs+4}
+  });
   expect((await standings()).played).toBe(1);
   expect(await get('leaderboards?type=turf&season=Season%201')).toEqual(archive);
   expect((await get('matches')).find(m=>m.id===id).revision).toBe(9);
@@ -198,6 +248,7 @@ test('API privacy, retry, projection, backup and restart',async({request})=>{
   expect((await send(path,reopen)).status()).toBe(200);
   expect((await standings()).played).toBe(0);
   expect(await leaders()).toBeUndefined();
+  expect(await seasonMVP()).toEqual([]);
   expect((await send(path,cmd(10,publish.event))).status()).toBe(200);
   expect((await standings()).played).toBe(1);
   expect((await leaders()).runs).toBe(4);

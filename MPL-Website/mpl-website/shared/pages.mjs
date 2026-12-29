@@ -7,7 +7,7 @@ export const pages = [
   ['turf', '/turf', 'Turf', 'Turf Tournament', 'Browse MPL Turf fixtures, results, season tables and player squads from Seva Sadan Turf in Ulhasnagar.'],
   ['teams', '/teams', 'Teams', 'Teams', 'Meet the Mahakal Premier League teams, check captains and results, and open each Open Ground or Turf squad.'],
   ['players', '/players', 'Players', 'Players', 'Search the MPL player directory by name, team or tournament format and explore player profiles and match statistics.'],
-  ['leaderboards', '/leaderboards', 'Leaderboards', 'Player Leaderboards', 'Compare MPL run scorers, wicket takers, fielders and MVP rankings by season and tournament format.'],
+  ['leaderboards', '/leaderboards', 'Leaderboards', 'MVP & Best Fielder Leaderboards', 'See Mahakal Premier League MVP and Best Fielder rankings, scoring breakdowns, runs, wickets and records by season and format.'],
   ['jerseys', '/jerseys', '3D Jerseys', '3D Team Jerseys', 'Rotate the official MPL team jerseys in 3D, explore each design and preview your name and number on the back.'],
   ['auction', '/auction', 'Auction', 'Player Auction', 'Follow MPL player nominations, winning bids, team purses and sold or unsold players in the league auction room.'],
   ['sponsors', '/sponsors', 'Sponsors', 'Official Sponsors', 'Discover the official sponsors and partners supporting Mahakal Premier League cricket in Ulhasnagar.'],

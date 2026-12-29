@@ -13,7 +13,14 @@ export default function PlayerProfile({ player, teams, onClose }) {
   }, [player]);
   if (!player) return null;
   const team = teams.find((item) => item.id === player.teamId);
-  const stats = [['MATCHES', player.matches], ['RUNS', player.runs], ['WICKETS', player.wickets], ['DOT BALLS', player.dotBalls], ['STRIKE RATE', player.strikeRate], ['AVERAGE', player.average], ['ECONOMY', player.economy], ['MVP AWARDS', player.mvpRecorded ? player.mvp : null]];
+  const card = player.scorecardStats || player;
+  const stats = [
+    ['MATCHES', card.matches], ['RUNS', card.runs], ['WICKETS', card.wickets], ['DOT BALLS', card.dotBalls],
+    ['STRIKE RATE', player.strikeRate], ['AVERAGE', player.average], ['ECONOMY', player.economy],
+    ['MVP POINTS', player.mvpPoints], ['FIELDING POINTS', player.fieldingPoints],
+    ['CATCHES', player.catches], ['RUN-OUTS', player.runOuts], ['STUMPINGS', player.stumpings]
+  ];
+  if (player.playerOfMatch) stats.push(['PLAYER OF THE MATCH', player.playerOfMatch]);
   return <div className="profile-backdrop" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) onClose(); }}><section className="profile-modal" role="dialog" aria-modal="true" aria-labelledby="profile-title" aria-describedby="profile-description" tabIndex={-1} onKeyDown={(event) => {
     if (event.key === 'Escape') onClose();
     if (event.key === 'Tab') { event.preventDefault(); closeButtonRef.current?.focus(); }
@@ -33,7 +40,7 @@ export default function PlayerProfile({ player, teams, onClose }) {
       : <>
         <div className="profile-meta"><span>JERSEY <b>#{player.jerseyNumber || '—'}</b></span><span>AGE <b>{player.age || '—'}</b></span><span>FORMAT <b>{player.type === 'both' ? 'BOTH' : player.type === 'turf' ? 'TURF' : 'GROUND'}</b></span></div>
         <div className="profile-stats">{stats.map(([label, value]) => <div key={label}><span>{label}</span><strong>{value ?? '—'}</strong></div>)}</div>
-        <p id="profile-description" className="profile-footnote">Season 1 figures are aggregated from the uploaded CricHeroes scorecards. MVP awards were not included in the source scorecards.</p>
+        <p id="profile-description" className="profile-footnote">MVP points include fielding. Season 1 scorecards did not record Player of the Match awards.</p>
       </>}
   </section></div>;
 }

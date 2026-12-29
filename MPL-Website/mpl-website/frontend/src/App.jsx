@@ -14,6 +14,7 @@ import GroundPlayers, { PlayerPhotoAdmin } from './components/GroundPlayers';
 import MatchScorecard from './components/MatchScorecard';
 import TeamCardMark from './components/TeamCardMark';
 import HomePage from './components/HomePage';
+import { AwardGuide, AwardHead, AwardRow } from './components/AwardStandings';
 import SponsorsPage from './components/SponsorsPage';
 import RegistrationForm from './components/RegistrationForm';
 import AuctionRoom from './components/AuctionRoom';
@@ -27,6 +28,8 @@ import { season1Auction } from '../../shared/season1-auction.mjs';
 
 const AdminPage = lazy(() => import('./components/AdminPage'));
 const metrics = [
+  { id: 'mvp', label: 'MVP Points' },
+  { id: 'fielding', label: 'Best Fielder' },
   { id: 'mostRuns', label: 'Most Runs', short: 'RUNS', unit: 'runs' },
   { id: 'mostWickets', label: 'Most Wickets', short: 'WICKETS', unit: 'wkts' },
   { id: 'mostDotBalls', label: 'Most Dot Balls', short: 'DOT BALLS', unit: 'dots' },
@@ -34,8 +37,6 @@ const metrics = [
   { id: 'mostFours', label: 'Most Fours', short: 'FOURS', unit: 'fours' },
   { id: 'highestIndividualScore', label: 'Highest Score', short: 'HIGH SCORE', unit: 'runs' },
   { id: 'bestBowlingFigures', label: 'Best Bowling', short: 'BEST BOWLING', unit: 'wickets' },
-  { id: 'mvp', label: 'MVP Points', short: 'MVP PTS', unit: 'pts' },
-  { id: 'fielding', label: 'Fielding Points', short: 'FIELDING', unit: 'pts' }
 ];
 const navItems = pages.filter(item => !['ground', 'turf', 'register'].includes(item.id));
 const destinations = pages.filter(item => item.id !== 'register');
@@ -489,10 +490,18 @@ function LeagueHub({ data, loading, onNavigate, initialFormat = 'turf', lockedFo
   </section>;
 }
 
-function Leaderboards({ teams, tournaments = [], results }) {
+function Leaderboards({ teams, tournaments = [], results, location, onLocation }) {
   const [format, setFormat] = useState('overall');
   const [season, setSeason] = useState('overall');
-  const [metric, setMetric] = useState('mostRuns');
+  const requested = new URLSearchParams(location.split('?')[1]).get('metric');
+  const metric = metrics.some(item => item.id === requested) ? requested : 'mvp';
+  const isAward = metric === 'mvp' || metric === 'fielding';
+  function selectMetric(id) {
+    const url = new URL(window.location.href);
+    url.searchParams.set('metric', id);
+    window.history.replaceState(window.history.state, '', url);
+    onLocation(url.pathname + url.search);
+  }
   const [ranked, setRanked] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
@@ -503,7 +512,7 @@ function Leaderboards({ teams, tournaments = [], results }) {
 
   useEffect(() => {
     let active = true;
-    setLoading(true); setError(''); setShowAll(false);
+    setLoading(true); setRanked([]); setError(''); setShowAll(false);
     api.leaderboard(format, metric, season === 'overall' ? '' : season)
       .then((rows) => { if (active) setRanked(rows); })
       .catch((cause) => { if (active) { setRanked([]); setError(cause.message || 'Could not load leaderboard records.'); } })
@@ -518,20 +527,22 @@ function Leaderboards({ teams, tournaments = [], results }) {
 
   return <section className="leaderboard-section section-shell" id="leaderboards">
     <div className="leaderboard-hero">
-      <SectionHeading as="h1" title="Player leaderboards" description="Compare batting, bowling and fielding records by season and format." />
+      <SectionHeading as="h1" title="Player leaderboards" description="Explore MVP points, best fielders and individual records by season and format." />
     </div>
     <div className="leaderboard-panel">
       <div className="leaderboard-panel__head"><div className="leaderboard-selects"><div className="format-pills"><button className={format === 'overall' ? 'is-selected' : ''} onClick={() => setFormat('overall')}>OVERALL</button><button className={format === 'ground' ? 'is-selected' : ''} onClick={() => setFormat('ground')}>OPEN GROUND</button><button className={format === 'turf' ? 'is-selected' : ''} onClick={() => setFormat('turf')}>TURF</button></div><label className="leaderboard-season">SEASON<select value={season} onChange={(event) => setSeason(event.target.value)}><option value="overall">ALL SEASONS</option>{seasonOptions.map((item) => <option value={item.season} key={item.season}>{item.season}</option>)}</select></label></div><span className="leaderboard-updated"><Activity size={14} /> MATCH-DERIVED RECORDS</span></div>
-      <div className="metric-tabs">{metrics.map(({ id, label }) => <button key={id} aria-pressed={metric === id} className={metric === id ? 'metric-tab is-selected' : 'metric-tab'} onClick={() => setMetric(id)}><span>{label}</span></button>)}</div>
-      <div className="leaderboard-table-title"><div><Trophy size={19} aria-hidden="true" /><h2>{selectedMetric?.label || 'PLAYER'} LEADERBOARD</h2></div><span>{ranked.length && !loading ? `${ranked.length} PLAYERS` : 'VERIFIED RECORDS'} · {season === 'overall' ? 'ALL SEASONS' : season}</span></div>
-      <div className="leaderboard-table-head"><span>RANK / PLAYER</span><span>TEAM</span><span>MATCHES</span><span>{selectedMetric?.short || 'STAT'}</span></div>
+      <div className="metric-tabs">{metrics.map(({ id, label }) => <button key={id} aria-pressed={metric === id} className={metric === id ? 'metric-tab is-selected' : 'metric-tab'} onClick={() => selectMetric(id)}><span>{label}</span></button>)}</div>
+      <div className="leaderboard-table-title"><div><Trophy size={19} aria-hidden="true" /><h2>{metric === 'mvp' ? 'MVP' : selectedMetric.label} leaderboard</h2></div><span>{ranked.length && !loading ? `${ranked.length} PLAYERS` : 'VERIFIED RECORDS'} · {season === 'overall' ? 'ALL SEASONS' : season}</span></div>
+      {isAward && <AwardGuide key={metric} metric={metric} />}
+      {isAward ? <AwardHead metric={metric} /> : <div className="leaderboard-table-head"><span>RANK / PLAYER</span><span>TEAM</span><span>MATCHES</span><span>{selectedMetric?.short || 'STAT'}</span></div>}
       <div className="leaderboard-rows">{loading ? <div className="empty-state">Loading verified records…</div> : error ? <div className="empty-state" role="alert">{error}</div> : <>
         {visible.map((player, index) => {
           const rank = index + 1;
           const team = player.team || teamMap.get(player.teamId);
+          if (isAward) return <AwardRow key={metric + player.id} player={player} team={team} metric={metric} />;
           const initials = String(player.name || '').trim().split(/\s+/).map((name) => name[0]).join('').slice(0, 2);
           return <div className={`leaderboard-row leaderboard-row--rank-${rank} ${rank < 4 ? 'leaderboard-row--podium' : ''}`} key={player.id}>
-            <div className="leader-player"><span className="leader-rank">{String(rank).padStart(2, '0')}</span>{team ? <TeamCardMark team={team} /> : <span className="leader-avatar">{initials}</span>}<span><strong>{player.name}</strong><small>{metric === 'fielding' ? `${player.catches} catches · ${player.runOuts} run-outs · ${player.stumpings} stumpings` : `${player.role || 'Player'} · ${player.matches || 0} matches`}</small></span></div>
+            <div className="leader-player"><span className="leader-rank">{String(rank).padStart(2, '0')}</span>{team ? <TeamCardMark team={team} /> : <span className="leader-avatar">{initials}</span>}<span><strong>{player.name}</strong><small>{player.role || 'Player'} · {player.matches || 0} matches</small></span></div>
             <div className="leader-team">{team?.name || 'MPL'}</div>
             <span className="leader-matches">{player.matches ?? '—'}</span>
             <strong className="leader-value">{metricValue(player)}</strong>
@@ -540,7 +551,7 @@ function Leaderboards({ teams, tournaments = [], results }) {
         {ranked.length === 0 && <div className="empty-state">{metric === 'mvp' ? 'No scorecard data is available to calculate MVP points for this filter.' : metric === 'fielding' ? 'No verified catches, run-outs or stumpings are available for this filter.' : `No verified ${selectedMetric?.label.toLowerCase() || 'performance'} records are available for this filter.`}</div>}
       </>}</div>
       {ranked.length > 10 && !loading && !error && <button className="view-more leaderboard-more" type="button" onClick={() => setShowAll((value) => !value)}>{showAll ? 'SHOW LESS' : `SHOW MORE · ${ranked.length - 10} PLAYERS`} <ChevronDown size={15} className={showAll ? 'rotate-up' : ''} /></button>}
-      <div className="leaderboard-foot"><span><Medal size={16} /> {showAll ? `ALL ${ranked.length} VALID RECORDS` : `TOP ${Math.min(10, ranked.length)} PERFORMERS`}</span><span>{metric === 'mvp' ? 'Runs ×1 · Fours ×7 · Sixes ×9 · Wickets ×25 · Maidens ×10' : metric === 'fielding' ? 'Catches + run-out participants + stumpings · 1 point each' : 'Records are calculated from verified match scorecards.'}</span></div>
+      <div className="leaderboard-foot"><span><Medal size={16} /> {showAll ? `ALL ${ranked.length} VALID RECORDS` : `TOP ${Math.min(10, ranked.length)} PERFORMERS`}</span><span>{isAward ? 'Select a player to see the points breakdown.' : 'Records are calculated from verified match scorecards.'}</span></div>
     </div>
   </section>;
 }
@@ -677,7 +688,7 @@ export default function App() {
         {page === 'ground' && <LeagueHub onNavigate={navigate} data={data} loading={loading} initialFormat="ground" lockedFormat="ground" />}
         {page === 'turf' && <LeagueHub onNavigate={navigate} data={data} loading={loading} initialFormat="turf" lockedFormat="turf" />}
         {(page === 'teams' || page === 'players') && <TeamsDirectory key={location} data={data} loading={loading} activeTab={page} onNavigate={navigate} />}
-        {page === 'leaderboards' && <Leaderboards teams={data.teams} tournaments={data.tournaments} results={data.results} />}
+        {page === 'leaderboards' && <Leaderboards location={location} onLocation={setLocation} teams={data.teams} tournaments={data.tournaments} results={data.results} />}
         {page === 'sponsors' && <SponsorsPage sponsors={data.sponsors} onUpdate={updateSponsors} />}
         {page === 'photo-admin' && <PlayerPhotoAdmin />}
         {page === 'scorer' && <Suspense fallback={<p>Loading scoring…</p>}><ScorerPage key={route.matchId} matchId={route.matchId} /></Suspense>}

@@ -1,5 +1,6 @@
 import { temporary, production, publicOrigin, measurementId } from './environment.js';
 import { resolvePage } from '../../shared/pages.mjs';
+import { getAwards, normalizePlayerName, rankAwards } from './awards.js';
 import { registerLiveRoutes, liveSnapshot } from './live.js';
 import { registerOrderRoutes } from './orders.js';
 import fs from 'node:fs';
@@ -199,11 +200,6 @@ function conflict(message) {
   error.status = 409;
   return error;
 }
-function normalizePlayerName(value = '') {
-  return String(value).normalize('NFKD').replace(/[\u0300-\u036f]/g, '')
-    .replace(/\(\s*(?:RHB|LHB|C|WK|C\s*&\s*WK)\s*\)/gi, '')
-    .toLowerCase().replace(/[^a-z0-9]/g, '');
-}
 function parseSite() {
   const row = one("SELECT value FROM site_settings WHERE key='site'");
   const site = row ? JSON.parse(row.value) : {};
@@ -225,16 +221,19 @@ function mapTeam(row) {
     points: row.points, nrr: row.nrr, founded: row.founded
   } : null;
 }
-function mapPlayer(row) {
-  const mvpPoints = Number(row.runs || 0) + Number(row.fours || 0) * 7 + Number(row.sixes || 0) * 9 +
-    Number(row.wickets || 0) * 25 + Number(row.maidens || 0) * 10;
+function mapPlayer(row, awards) {
   return {
     id: row.id, name: row.name, teamId: row.primary_team_id, role: row.role, age: row.age,
     profileImage: row.profile_image || '',
     type: row.type, matches: row.matches, runs: row.runs, ballsFaced: row.balls_faced,
     fours: row.fours, sixes: row.sixes, wickets: row.wickets, maidens: row.maidens, dotBalls: row.dot_balls,
     strikeRate: row.strike_rate, average: row.average, economy: row.economy, mvp: row.mvp,
-    mvpPoints, mvpRecorded: Boolean(row.mvp_recorded), jerseyNumber: row.jersey_number,
+    scorecardStats: awards && {
+      matches: awards.matches, runs: awards.runs, wickets: awards.wickets, dotBalls: awards.dotBalls
+    },
+    mvpPoints: awards?.mvpPoints || 0, fieldingPoints: awards?.fieldingPoints || 0,
+    catches: awards?.catches || 0, runOuts: awards?.runOuts || 0, stumpings: awards?.stumpings || 0,
+    playerOfMatch: awards?.playerOfMatch || 0, mvpRecorded: Boolean(row.mvp_recorded), jerseyNumber: row.jersey_number,
     sourceSeason: row.source_season
   };
 }
@@ -249,13 +248,8 @@ function getPlayers({ type = '', teamId = '' } = {}) {
   if (type) { clauses.push("(p.type=? OR p.type='both')"); params.push(type); }
   if (teamId) { clauses.push('(p.primary_team_id=? OR EXISTS (SELECT 1 FROM player_teams pt WHERE pt.player_id=p.id AND pt.team_id=?))'); params.push(teamId,teamId); }
   const rows=all(`SELECT p.* FROM players p ${clauses.length ? `WHERE ${clauses.join(' AND ')}` : ''} ORDER BY p.name COLLATE NOCASE`,params);
-  const fieldingByPlayer = new Map(getFieldingLeaderboard({ type }).map((player) => [player.id, player]));
-  return rows.map((row) => {
-    const player = mapPlayer(row);
-    const fielding = fieldingByPlayer.get(row.id);
-    return { ...player, fieldingPoints: fielding?.value || 0, catches: fielding?.catches || 0,
-      runOuts: fielding?.runOuts || 0, stumpings: fielding?.stumpings || 0 };
-  });
+  const awards = getAwards({ type });
+  return rows.map(row => mapPlayer(row, awards.get(row.id)));
 }
 function getStandings(type = '', season = '') {
   const format = ['ground','turf'].includes(type) ? type : '';
@@ -311,78 +305,8 @@ function getStandings(type = '', season = '') {
     .map((team,index)=>({rank:index+1,...team,runsFor:undefined,ballsFor:undefined,runsAgainst:undefined,ballsAgainst:undefined}));
 }
 
-function getFieldingLeaderboard({ type = '', season = '', limit = 200 } = {}) {
-  const format = ['ground','turf'].includes(type) ? type : '';
-  const clauses = [];
-  const params = [];
-  if (format) { clauses.push('m.type=?'); params.push(format); }
-  if (season) { clauses.push('m.season=?'); params.push(season); }
-  const where = clauses.length ? `WHERE ${clauses.join(' AND ')}` : '';
-  const dismissals = all(`SELECT bp.dismissal_status,m.id AS match_id
-    FROM batting_performances bp JOIN matches m ON m.id=bp.match_id
-    ${where || 'WHERE 1'} AND NOT EXISTS (SELECT 1 FROM live_matches l WHERE l.match_id=m.id)
-    ORDER BY m.match_date,m.match_no,bp.id`, params);
-  const players = all("SELECT id,name,normalized_name,primary_team_id,role FROM players WHERE normalized_name<>'' AND trim(name)<>''");
-  const playerById = new Map(players.map((player) => [player.id, player]));
-  const nameIndex = new Map();
-  const addName = (name, playerId) => {
-    const key = normalizePlayerName(name);
-    if (!key) return;
-    const ids = nameIndex.get(key) || new Set();
-    ids.add(playerId);
-    nameIndex.set(key, ids);
-  };
-  for (const player of players) addName(player.name, player.id);
-  for (const alias of all('SELECT player_id,alias FROM player_aliases')) addName(alias.alias, alias.player_id);
-
-  const totals = new Map();
-  const credit = (name, field, matchId) => {
-    const ids = nameIndex.get(normalizePlayerName(name));
-    if (!ids || ids.size !== 1) return;
-    const playerId = [...ids][0];
-    const player = playerById.get(playerId);
-    if (!player) return;
-    const total = totals.get(playerId) || { ...player, catches: 0, runOuts: 0, stumpings: 0, matches: new Set() };
-    total[field] += 1;
-    total.matches.add(matchId);
-    totals.set(playerId, total);
-  };
-
-  for (const row of dismissals) {
-    const status = String(row.dismissal_status || '').trim();
-    let dismissal = status.match(/^c\s*&\s*b\s+(.+)$/i);
-    if (dismissal) { credit(dismissal[1], 'catches', row.match_id); continue; }
-    dismissal = status.match(/^c\s+(.+?)\s+b\s+.+$/i);
-    if (dismissal) { credit(dismissal[1], 'catches', row.match_id); continue; }
-    dismissal = status.match(/^st\s+(.+?)\s+b\s+.+$/i);
-    if (dismissal) { credit(dismissal[1], 'stumpings', row.match_id); continue; }
-    dismissal = status.match(/^run out\s+(.+)$/i);
-    if (dismissal) {
-      for (const fielder of dismissal[1].split(/\s*\/\s*/).filter(Boolean)) credit(fielder, 'runOuts', row.match_id);
-    }
-  }
-
-  const published = all(`SELECT l.snapshot,m.id FROM live_matches l JOIN matches m ON m.id=l.match_id
-    ${where || 'WHERE 1'} AND m.status='completed'`,params);
-  for (const m of published) for (const innings of JSON.parse(m.snapshot).innings.slice(0,2)) {
-    for (const [id,fields] of Object.entries(innings.field)) {
-      const total = totals.get(id) || { ...playerById.get(id), catches:0, runOuts:0, stumpings:0, matches:new Set() };
-      for (const field of ['catches','stumpings','runOuts']) total[field]+=fields[field];
-      total.matches.add(m.id);
-      totals.set(id,total);
-    }
-  }
-  const maxRows = Math.max(1, Math.min(200, Number(limit) || 200));
-  return [...totals.values()].map((player) => ({
-    id: player.id, name: player.name, team_id: player.primary_team_id, role: player.role,
-    matches: player.matches.size, catches: player.catches, runOuts: player.runOuts,
-    stumpings: player.stumpings, value: player.catches + player.runOuts + player.stumpings
-  })).sort((a, b) => b.value - a.value || b.catches - a.catches || b.runOuts - a.runOuts ||
-    b.stumpings - a.stumpings || a.name.localeCompare(b.name, 'en')).slice(0, maxRows);
-}
-
 const leaderboardMetrics = new Set(['mostRuns','mostWickets','mostDotBalls','mostSixes','mostFours','highestIndividualScore','bestBowlingFigures','mvp','fielding']);
-function getLeaderboard({type='',season='',metric='mostRuns',limit=200}) {
+function getLeaderboard({type='',season='',metric='mostRuns',limit=200}, awards) {
   const format=['ground','turf'].includes(type)?type:'';
   const clauses=["p.normalized_name <> ''","trim(p.name) <> ''"];
   const params=[];
@@ -428,46 +352,17 @@ function getLeaderboard({type='',season='',metric='mostRuns',limit=200}) {
         ranked.value,ranked.runsConceded,ranked.overs,ranked.dotBalls FROM ranked
       WHERE choice=1 ORDER BY value DESC,runsConceded ASC,name COLLATE NOCASE LIMIT ?`,
       [...params,...(format?[format]:[]),...(season?[season]:[]),maxRows]);
-  } else if(metric==='mvp'){
-    const matchClauses=[]; const matchParams=[];
-    if(format){matchClauses.push('m.type=?');matchParams.push(format);}
-    if(season){matchClauses.push('m.season=?');matchParams.push(season);}
-    const matchWhere=matchClauses.length?`WHERE ${matchClauses.join(' AND ')}`:'';
-    rows=all(`WITH filtered_matches AS (
-        SELECT m.id FROM matches m ${matchWhere}
-      ), batting AS (
-        SELECT bp.player_id,MAX(bp.team_id) AS team_id,SUM(bp.runs) AS runs,
-          SUM(bp.fours) AS fours,SUM(bp.sixes) AS sixes
-        FROM batting_performances bp JOIN filtered_matches fm ON fm.id=bp.match_id
-        GROUP BY bp.player_id
-      ), bowling AS (
-        SELECT wp.player_id,MAX(wp.team_id) AS team_id,SUM(wp.wickets) AS wickets,SUM(wp.maidens) AS maidens
-        FROM bowling_performances wp JOIN filtered_matches fm ON fm.id=wp.match_id
-        GROUP BY wp.player_id
-      ), appearances AS (
-        SELECT bp.player_id,bp.match_id FROM batting_performances bp JOIN filtered_matches fm ON fm.id=bp.match_id
-        UNION
-        SELECT wp.player_id,wp.match_id FROM bowling_performances wp JOIN filtered_matches fm ON fm.id=wp.match_id
-      ), scores AS (
-        SELECT p.id,p.name,COALESCE(p.primary_team_id,b.team_id,w.team_id) AS team_id,p.role,
-          COALESCE(b.runs,0) AS runs,COALESCE(b.fours,0) AS fours,COALESCE(b.sixes,0) AS sixes,
-          COALESCE(w.wickets,0) AS wickets,COALESCE(w.maidens,0) AS maidens,
-          COALESCE(b.runs,0)+COALESCE(b.fours,0)*7+COALESCE(b.sixes,0)*9+
-            COALESCE(w.wickets,0)*25+COALESCE(w.maidens,0)*10 AS value,
-          (SELECT COUNT(*) FROM appearances a WHERE a.player_id=p.id) AS matches
-        FROM players p LEFT JOIN batting b ON b.player_id=p.id LEFT JOIN bowling w ON w.player_id=p.id
-        WHERE p.normalized_name<>'' AND trim(p.name)<>''
-      )
-      SELECT * FROM scores WHERE value>0
-      ORDER BY value DESC,runs DESC,name COLLATE NOCASE LIMIT ?`,[...matchParams,maxRows]);
-  } else if(metric==='fielding'){
-    rows=getFieldingLeaderboard({type:format,season,limit:maxRows});
+  } else if (metric === 'mvp' || metric === 'fielding') {
+    rows = rankAwards(awards || getAwards({ type: format, season }), metric, maxRows);
   }
   return rows.map((row,index)=>({id:row.id,name:row.name,teamId:row.team_id,team:getTeam(row.team_id),role:row.role,
     matches:row.matches,value:row.value,runs:row.runs||0,wickets:row.wickets||0,dotBalls:row.dotBalls||0,
     fours:row.fours||0,sixes:row.sixes||0,maidens:row.maidens||0,catches:row.catches||0,
     runOuts:row.runOuts||0,stumpings:row.stumpings||0,runsConceded:row.runsConceded??null,
-    overs:row.overs??null,rank:index+1}));
+    overs:row.overs??null, rank:row.rank ?? index+1,
+    battingPoints:row.battingPoints, bowlingPoints:row.bowlingPoints, fieldingPoints:row.fieldingPoints,
+    bonusPoints:row.bonusPoints, mvpPoints:row.mvpPoints, playerOfMatch:row.playerOfMatch,
+    fifties:row.fifties, centuries:row.centuries, fiveFors:row.fiveFors}));
 }
 function getTeam(teamId) { return mapTeam(one('SELECT * FROM teams WHERE id=?',[teamId])); }
 function mapTournament(row) {
@@ -647,7 +542,8 @@ app.get('/api/standings', (req,res) => {
 });
 app.get('/api/leaderboards/summary', (_req,res) => {
   const metrics = ['mostRuns','mostWickets','mvp','fielding'];
-  res.json(Object.fromEntries(metrics.map(metric => [metric, getLeaderboard({metric,limit:1})[0] || null])));
+  const awards = getAwards();
+  res.json(Object.fromEntries(metrics.map(metric => [metric, getLeaderboard({metric,limit:1}, awards)[0] || null])));
 });
 app.get('/api/leaderboards', (req,res) => {
   const metric=String(req.query.metric||'mostRuns');const type=String(req.query.type||'overall');const season=String(req.query.season||'');
@@ -867,7 +763,7 @@ function savePlayer(req, res) {
     run('UPDATE players SET name=?,normalized_name=?,role=?,age=?,type=?,primary_team_id=?,jersey_number=?,profile_image=? WHERE id=?',
       [p.name,normalized,p.role,p.age,p.type,p.teamId || null,p.jerseyNumber,p.profileImage,id]);
   });
-  res.status(current ? 200 : 201).json(mapPlayer(one('SELECT * FROM players WHERE id=?', [id])));
+  res.status(current ? 200 : 201).json(mapPlayer(one('SELECT * FROM players WHERE id=?', [id]), getAwards().get(id)));
 }
 app.post('/api/admin/players', adminOnly, savePlayer);
 app.patch('/api/admin/players/:id', adminOnly, savePlayer);
