@@ -1,7 +1,7 @@
 import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react';
 import {
   Activity, ArrowRight, ArrowUpRight, BarChart3, CalendarDays, ChevronDown, ChevronUp,
-  ChevronRight, CircleDot, Instagram, Mail, Phone, MapPin, Medal, Menu, Shield,
+  ChevronRight, CircleDot, Handshake, Instagram, Mail, Phone, MapPin, Medal, Menu, Shield,
   Trophy, Users, X, Youtube
 } from 'lucide-react';
 import { pages, resolvePage } from '../../shared/pages.mjs';
@@ -128,7 +128,7 @@ function Header({ page, onNavigate }) {
       if (!menuRef.current?.contains(event.target)) close();
     };
     const resize = () => { if (desktop.matches) setMenuOpen(false); };
-    const background = document.querySelectorAll('#root > :not(header), .league-header .league-wordmark');
+    const background = document.querySelectorAll('#root > :not(header), .league-header .league-wordmark, .league-nav');
     background.forEach(node => { node.inert = true; });
     firstMenuLinkRef.current?.focus({ preventScroll: true });
     document.addEventListener('pointerdown', outside);
@@ -165,7 +165,10 @@ function Header({ page, onNavigate }) {
         <img src="/assets/mpl-nav.webp" width="51" height="51" alt="" /> MPL
       </a>
       <nav className="league-nav" aria-label="Main navigation">
-        {navItems.map(({ id, label, path }) => <a key={id} href={path} aria-current={isCurrent(id) ? 'page' : undefined} onClick={(event) => goTo(event, path)}>{label}</a>)}
+        {navItems.map(({ id, label, path }) => <a key={id} href={path} className={id === 'sponsors' ? 'league-nav__sponsors' : undefined}
+          aria-current={isCurrent(id) ? 'page' : undefined} onClick={(event) => goTo(event, path)}>
+          {id === 'sponsors' && <Handshake size={18} aria-hidden="true" />}{label}
+        </a>)}
       </nav>
       {menuOpen && <div className="site-menu-shade" aria-hidden="true" />}
       <div className="league-header__actions" ref={menuRef}>
@@ -689,7 +692,7 @@ export default function App() {
         {page === 'turf' && <LeagueHub onNavigate={navigate} data={data} loading={loading} initialFormat="turf" lockedFormat="turf" />}
         {(page === 'teams' || page === 'players') && <TeamsDirectory key={location} data={data} loading={loading} activeTab={page} onNavigate={navigate} />}
         {page === 'leaderboards' && <Leaderboards location={location} onLocation={setLocation} teams={data.teams} tournaments={data.tournaments} results={data.results} />}
-        {page === 'sponsors' && <SponsorsPage sponsors={data.sponsors} onUpdate={updateSponsors} />}
+        {page === 'sponsors' && <SponsorsPage sponsors={data.sponsors} loading={loading} onUpdate={updateSponsors} />}
         {page === 'photo-admin' && <PlayerPhotoAdmin />}
         {page === 'scorer' && <Suspense fallback={<p>Loading scoring…</p>}><ScorerPage key={route.matchId} matchId={route.matchId} /></Suspense>}
         {page === 'admin' && <Suspense fallback={<p className="empty-state">Loading league admin…</p>}>
