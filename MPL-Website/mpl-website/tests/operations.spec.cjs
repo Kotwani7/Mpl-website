@@ -348,6 +348,34 @@ for (const width of [390,1440]) {
 }
 function activeBowler(s){const i=s.innings.at(-1);return i.bowl[i.bowler];}
 
+test('single sponsor fills the slide and is reachable from the header and homepage', async ({ page }) => {
+  await page.route('**/api/site', async route => {
+    const response = await route.fetch();
+    const site = await response.json();
+    site.sponsors = [{ id: 'partner', name: 'Crease & Co.', tier: 'Title Sponsor', slideKind: 'banner',
+      bannerImageUrl: '/assets/partners/crease.svg', active: true, linkUrl: 'https://example.org/' }];
+    await route.fulfill({ response, json: site });
+  });
+  await page.goto('/');
+  for (const width of [320, 390, 768, 1440]) {
+    await page.setViewportSize({ width, height: 850 });
+    const link = page.getByRole('navigation', { name: 'Main navigation' }).getByRole('link', { name: 'Sponsors' });
+    await expect(link).toBeInViewport();
+    await link.click();
+    await expect(link).toHaveAttribute('aria-current', 'page');
+    const gallery = page.locator('.sponsor-strip');
+    const logo = gallery.getByRole('img', { name: 'Crease & Co. banner' });
+    await expect(logo).toBeInViewport({ ratio: 1 });
+    expect((await logo.boundingBox()).width).toBeGreaterThan(200);
+    await expect(gallery.getByRole('link', { name: 'Visit website' })).toHaveAttribute('href', 'https://example.org/');
+    await expect(gallery.getByRole('button')).toHaveCount(0);
+    await fit(page);
+    await page.goBack();
+  }
+  await page.getByRole('link', { name: 'Our sponsors' }).click();
+  await expect(page).toHaveURL(/\/sponsors$/);
+});
+
 test('published slideshow loops, pauses on hover and respects focus', async({page,request})=>{
   const names = ['Boundary Bloom', 'Crease & Co.', 'Sixlane Sports'];
   for (const [displayOrder, name] of names.entries()) {
