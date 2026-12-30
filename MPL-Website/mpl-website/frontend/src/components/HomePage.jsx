@@ -154,7 +154,7 @@ export default function HomePage({ data, matches, loading, onNavigate }) {
     <SeasonHero site={data.site} onNavigate={onNavigate} />
     <div className="pavilion-width league-home">
       <div className="league-band">
-        <SponsorCarousel sponsors={data.sponsors} compact onNavigate={onNavigate} />
+        <SponsorCarousel sponsors={data.sponsors} loading={loading} compact onNavigate={onNavigate} />
         <MatchCentre compact matches={matches} onNavigate={onNavigate} Highlight={MatchHighlight} />
       </div>
       {loading ? <p className="league-home__loading" role="status">Loading squads and results…</p> : <>
