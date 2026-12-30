@@ -3,6 +3,11 @@ import { Component, lazy, Suspense, useCallback, useEffect, useRef, useState } f
 const CrestCanvas = lazy(() => import('./CrestCanvas'));
 const motionQuery = '(prefers-reduced-motion: reduce)';
 
+// Account for display scaling, e.g. a 4K monitor at 150% reports 2560 CSS pixels.
+function crestSource() {
+  return innerWidth * devicePixelRatio >= 3840 ? '/assets/mpl-hero-4096.webp' : '/assets/mpl-hero-1024.webp';
+}
+
 class CrestBoundary extends Component {
   state = { failed: false };
   static getDerivedStateFromError() { return { failed: true }; }
@@ -14,6 +19,7 @@ export default function RotatingMPLLogo() {
   const holder = useRef(null);
   const artwork = useRef(null);
   const drag = useRef(null);
+  const [source, setSource] = useState(crestSource);
   const [image, setImage] = useState(null);
   const [ready, setReady] = useState(false);
   const [visible, setVisible] = useState(true);
@@ -24,10 +30,12 @@ export default function RotatingMPLLogo() {
   useEffect(() => {
     const motion = matchMedia(motionQuery);
     const changeMotion = () => setReduced(motion.matches);
+    const resize = () => setSource(crestSource());
     let inView = true;
     const sync = () => setVisible(inView && !document.hidden);
     const observer = new IntersectionObserver(([entry]) => { inView = entry.isIntersecting; sync(); });
     observer.observe(holder.current);
+    window.addEventListener('resize', resize);
     document.addEventListener('visibilitychange', sync);
     motion.addEventListener('change', changeMotion);
     sync();
@@ -35,6 +43,7 @@ export default function RotatingMPLLogo() {
     if (img.complete && img.naturalWidth) setImage(img);
     return () => {
       observer.disconnect();
+      window.removeEventListener('resize', resize);
       document.removeEventListener('visibilitychange', sync);
       motion.removeEventListener('change', changeMotion);
     };
@@ -58,11 +67,18 @@ export default function RotatingMPLLogo() {
   return <div className="season__seal" ref={holder}>
     <div className="crest-model" data-ready={ready} onPointerDown={start} onPointerMove={move}
       onLostPointerCapture={stop} onPointerUp={stop} onPointerCancel={stop}>
-      <img ref={artwork} src="/assets/mpl-crest.webp" fetchpriority="high" width="640" height="619"
-        draggable="false" alt="Mahakal Premier League, Season 2" onLoad={(event) => setImage(event.currentTarget)} />
+      <img key={source} ref={artwork} src={source} fetchpriority="high" width="1024" height="990"
+        draggable="false" alt="Mahakal Premier League, Season 2"
+        onError={() => setSource('/assets/mpl-crest.webp')}
+        onLoad={(event) => {
+          if (image !== event.currentTarget) {
+            setReady(false);
+            setImage(event.currentTarget);
+          }
+        }} />
       {image && <CrestBoundary onFail={fallback}>
         <Suspense fallback={null}>
-          <CrestCanvas image={image} rotation={rotation} running={visible && !reduced && !dragging}
+          <CrestCanvas key={image.src} image={image} rotation={rotation} running={visible && !reduced && !dragging}
             onReady={setReady} onFail={fallback} />
         </Suspense>
       </CrestBoundary>}
