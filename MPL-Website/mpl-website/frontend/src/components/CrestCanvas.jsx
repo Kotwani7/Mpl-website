@@ -32,7 +32,8 @@ export default function CrestCanvas({ image, rotation, running, onReady, onFail 
         }
         model.angle = offset + ((now - start) % turnDuration) / turnDuration * Math.PI * 2;
       } else start = null;
-      const scale = Math.min(devicePixelRatio, innerWidth <= 760 ? 1.5 : 2);
+      // Supersample low-density displays and keep the detail of 3x and 4x phones.
+      const scale = Math.min(4, Math.max(2, devicePixelRatio));
       const width = Math.round(element.clientWidth * scale);
       const height = Math.round(element.clientHeight * scale);
       if (worker) {
@@ -51,6 +52,7 @@ export default function CrestCanvas({ image, rotation, running, onReady, onFail 
     function begin() {
       model.invalidate = invalidate;
       observer.observe(element);
+      window.addEventListener('resize', invalidate);
       invalidate();
     }
     async function init() {
@@ -79,6 +81,7 @@ export default function CrestCanvas({ image, rotation, running, onReady, onFail 
     return () => {
       disposed = true;
       observer.disconnect();
+      window.removeEventListener('resize', invalidate);
       cancelAnimationFrame(frame);
       delete model.invalidate;
       element.removeEventListener('webglcontextlost', onFail);

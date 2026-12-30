@@ -5,7 +5,7 @@ const halfDepth = 0.038;
 function buildRim(image) {
   // Sample the rim at display scale while retaining the full-resolution face texture.
   const sourceWidth = image.naturalWidth || image.width;
-  const width = Math.min(sourceWidth, 320);
+  const width = Math.min(sourceWidth, 512);
   const height = Math.round(width * (image.naturalHeight || image.height) / sourceWidth);
   const canvas = typeof OffscreenCanvas === 'function' ? new OffscreenCanvas(width, height) : document.createElement('canvas');
   canvas.width = width;
@@ -15,7 +15,7 @@ function buildRim(image) {
   const pixels = ctx.getImageData(0, 0, width, height).data;
   const alpha = (x, y) => pixels[4 * (x + width * y) + 3] / 255;
   const vertices = [], normals = [], indices = [];
-  const bevel = 1.6 / sourceWidth;
+  const bevel = 0.0025; // Keep the same physical bevel at both texture resolutions.
   function edgePoint(x, y) {
     // A small sampling radius smooths the lighting on diagonal edges.
     const u = Math.round(x), v = Math.round(y);
@@ -88,7 +88,7 @@ uniform bool face;
 out vec4 color;
 void main() {
   if (face) {
-    color = texture(artwork, uv);
+    color = texture(artwork, uv, -0.5);
     if (color.a < .06) discard;
   } else {
     vec3 n = normalize(lightNormal);
@@ -145,6 +145,12 @@ export function renderer(canvas, image) {
   gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, image);
   gl.generateMipmap(gl.TEXTURE_2D);
   gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
+  // At an angle only the horizontal axis shrinks. Preserve vertical letter detail.
+  const filter = gl.getExtension('EXT_texture_filter_anisotropic');
+  if (filter) {
+    const max = gl.getParameter(filter.MAX_TEXTURE_MAX_ANISOTROPY_EXT);
+    gl.texParameterf(gl.TEXTURE_2D, filter.TEXTURE_MAX_ANISOTROPY_EXT, Math.min(8, max));
+  }
   const face = gl.getUniformLocation(program, 'face');
   const turn = gl.getUniformLocation(program, 'turn');
   gl.uniform1f(gl.getUniformLocation(program, 'aspect'), aspect);
