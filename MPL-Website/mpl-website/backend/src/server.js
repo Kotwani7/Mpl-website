@@ -13,7 +13,7 @@ import helmet from 'helmet';
 import rateLimit from 'express-rate-limit';
 import { z } from 'zod';
 import { randomUUID, timingSafeEqual } from 'node:crypto';
-import { adminOnly } from './organiser.js';
+import { adminOnly, isAdmin } from './organiser.js';
 import { registerPages } from './pages.js';
 import { registerBackupRoutes } from './adminBackup.js';
 import { validPhone } from '../../shared/contact.mjs';
@@ -602,7 +602,9 @@ app.get('/api/auction/summary', (_req,res) => {
       purseTotal:w.starting_purse,purseRemaining:w.purse_remaining,pointsSpent:w.points_spent,playersSold:w.players_sold}))});
 });
 app.get('/api/auction/players', (req,res) => {
+  res.set('Cache-Control', 'private, no-store');
   const settings=getAuctionSettings(); const clauses=['ap.season=?']; const params=[settings.season];
+  if (!isAdmin(req)) clauses.push("ap.status <> 'unsold'");
   if(req.query.status && ['pending','unsold','nominated','sold'].includes(req.query.status)){clauses.push('ap.status=?');params.push(req.query.status);}
   if(req.query.search){clauses.push('(p.name LIKE ? OR pt.name LIKE ? OR sold_team.name LIKE ?)');params.push(`%${req.query.search}%`,`%${req.query.search}%`,`%${req.query.search}%`);}
   const rows=all(`SELECT ap.*,p.name,p.role,p.matches,p.runs,p.wickets,p.dot_balls,p.strike_rate,p.average,p.economy,
@@ -618,10 +620,14 @@ app.get('/api/auction/players', (req,res) => {
     nominationNumber:p.nomination_number})));
 });
 app.get('/api/auction/events', (req,res) => {
+  res.set('Cache-Control', 'private, no-store');
   const season=getAuctionSettings().season;
+  // A past nomination would otherwise identify a player still in the unsold pool.
+  const visible = isAdmin(req) ? '' : "AND e.event_type <> 'unsold' AND ap.status <> 'unsold'";
   const events=all(`SELECT e.*,p.name AS player_name,t.name AS team_name FROM auction_events e
     JOIN players p ON p.id=e.player_id LEFT JOIN teams t ON t.id=e.team_id
-    WHERE e.season=? ORDER BY e.created_at DESC LIMIT 100`,[season]);
+    JOIN auction_players ap ON ap.season=e.season AND ap.player_id=e.player_id
+    WHERE e.season=? ${visible} ORDER BY e.created_at DESC LIMIT 100`,[season]);
   res.json(events.map(e=>({id:e.id,playerId:e.player_id,playerName:e.player_name,teamId:e.team_id,
     teamName:e.team_name,eventType:e.event_type,amount:e.amount,notes:e.notes,createdAt:e.created_at})));
 });

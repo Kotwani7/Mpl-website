@@ -1,5 +1,5 @@
 import Notice from './Notice';
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   Activity, CheckCircle2, Clock3, Coins, Gavel,
   LockKeyhole, RefreshCw, Search, Settings2, ShieldCheck, ShoppingBag,
@@ -25,6 +25,7 @@ export default function AuctionRoom({ organiserKey = '' }) {
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
   const [adminKey, setAdminKey] = useState(organiserKey);
+  const access = useRef(organiserKey);
   const [search, setSearch] = useState('');
   const [filter, setFilter] = useState('pending');
   const [selectedTeamId, setSelectedTeamId] = useState('');
@@ -33,44 +34,52 @@ export default function AuctionRoom({ organiserKey = '' }) {
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [settingsForm, setSettingsForm] = useState({ pursePerTeam: 1000, basePrice: 20, bidIncrement: 10, maxSquadSize: 15, status: 'open' });
 
-  const load = async () => {
-    setLoading(true);
-    setError('');
+  const load = async ({ background = false } = {}) => {
+    const key = access.current;
+    if (!background) {
+      setLoading(true);
+      setError('');
+    }
     try {
       const [nextSummary, nextPlayers, nextEvents] = await Promise.all([
-        api.auctionSummary(), api.auctionPlayers(), api.auctionEvents()
+        api.auctionSummary(), api.auctionPlayers('', '', key), api.auctionEvents(key)
       ]);
+      if (key !== access.current) return;
       setSummary(nextSummary);
       setPlayers(nextPlayers);
       setEvents(nextEvents);
+      if (background) return;
       setSettingsForm(nextSummary.settings);
       setBasePrice(nextSummary.settings.basePrice);
       if (!selectedTeamId && nextSummary.teams.length) setSelectedTeamId(nextSummary.teams[0].teamId);
       if (nextSummary.currentPlayer) setSoldPrice(Math.max(nextSummary.currentPlayer.basePrice, nextSummary.settings.basePrice));
     } catch {
-      setError('Auction data is temporarily unavailable. Select Refresh to try again.');
+      if (!background) setError('Auction data is temporarily unavailable. Select Refresh to try again.');
     } finally {
-      setLoading(false);
+      if (!background) setLoading(false);
     }
   };
 
   useEffect(() => {
     load();
     // Refresh shared auction state so the public display follows organiser actions.
-    const timer = window.setInterval(async () => {
-      try {
-        const [nextSummary, nextPlayers, nextEvents] = await Promise.all([
-          api.auctionSummary(), api.auctionPlayers(), api.auctionEvents()
-        ]);
-        setSummary(nextSummary);
-        setPlayers(nextPlayers);
-        setEvents(nextEvents);
-      } catch {
-        // Keep the last good auction state visible during a temporary connection issue.
-      }
-    }, 10000);
+    const timer = window.setInterval(() => load({ background: true }), 10000);
     return () => window.clearInterval(timer);
   }, []);
+
+  function editKey(value) {
+    setAdminKey(value);
+    if (!access.current) return;
+    access.current = '';
+    setPlayers(current => current.filter(player => player.status !== 'unsold'));
+    setEvents([]);
+    setNotice('');
+  }
+
+  function refreshAccess() {
+    access.current = adminKey.trim();
+    load({ background: true });
+  }
 
   const filteredPlayers = useMemo(() => players.filter((player) => {
     const statusMatch = filter === 'all' || player.status === filter;
@@ -135,14 +144,14 @@ export default function AuctionRoom({ organiserKey = '' }) {
       <div className="auction-console__top">
         <div className="auction-console__identity"><div className="auction-console__crest"><Gavel size={24} /></div><div><h3>Player <em>auction.</em></h3></div></div>
         <div className="auction-console__actions">
-          <button className="auction-utility-button" onClick={load} disabled={busy || loading} aria-busy={loading}><RefreshCw className={loading ? 'spin' : undefined} size={15} /> REFRESH</button>
+          <button className="auction-utility-button" onClick={() => load()} disabled={busy || loading} aria-busy={loading}><RefreshCw className={loading ? 'spin' : undefined} size={15} /> REFRESH</button>
           <button aria-expanded={settingsOpen} className={`auction-utility-button ${settingsOpen ? 'is-active' : ''}`} onClick={() => setSettingsOpen((v) => !v)}><Settings2 size={15} /> SETTINGS</button>
         </div>
       </div>
 
       {!organiserKey && <div className="auction-admin-bar">
         <div className="auction-admin-copy"><LockKeyhole size={16} /><span><strong>ORGANISER ACCESS</strong><small>Required to nominate, sell and update auction rules.</small></span></div>
-        <label className="auction-key-field"><span>ADMIN KEY</span><input type="password" disabled={busy} value={adminKey} onChange={(e) => setAdminKey(e.target.value)} placeholder="Enter organiser access key" autoComplete="off" /></label>
+        <label className="auction-key-field"><span>ADMIN KEY</span><input type="password" disabled={busy} value={adminKey} onChange={(e) => editKey(e.target.value)} onBlur={refreshAccess} placeholder="Enter organiser access key" autoComplete="off" /></label>
       </div>}
 
       <Notice message={error} error />

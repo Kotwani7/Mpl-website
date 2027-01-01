@@ -32,7 +32,7 @@ export default function PlayerProfile({ player, teams, onClose }) {
       <div>
         <h3 id="profile-title">{player.auctionName || player.name}</h3>
         {player.auctionName && <p>Scorecard · {player.name}</p>}
-        <p className="player-team">{team && <TeamCardMark team={team} />}{team?.name || (player.auctionOnly ? 'Unsold' : 'MPL Player')} · {player.role}</p>
+        <p className="player-team">{team && <TeamCardMark team={team} />}{team?.name || 'MPL Player'} · {player.role}</p>
       </div>
     </div>
     {player.auctionOnly

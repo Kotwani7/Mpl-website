@@ -102,14 +102,14 @@ export const api = {
   groundRegistrations: () => request('/ground/registrations'),
 
   auctionSummary: () => request('/auction/summary'),
-  auctionPlayers: (status = '', search = '') => {
+  auctionPlayers: (status = '', search = '', key = '') => {
     const query = new URLSearchParams();
     if (status) query.set('status', status);
     if (search) query.set('search', search);
     const queryString = query.toString();
-    return request(`/auction/players${queryString ? `?${queryString}` : ''}`);
+    return request(`/auction/players${queryString ? `?${queryString}` : ''}`, { headers: key ? adminHeaders(key) : {} });
   },
-  auctionEvents: () => request('/auction/events'),
+  auctionEvents: (key) => request('/auction/events', { headers: key ? adminHeaders(key) : {} }),
   nominatePlayer: (payload, key) => request('/auction/nominate', { method: 'POST', headers: adminHeaders(key), body: jsonBody(payload) }),
   sellPlayer: (payload, key) => request('/auction/sell', { method: 'POST', headers: adminHeaders(key), body: jsonBody(payload) }),
   markPlayerUnsold: (payload, key) => request('/auction/mark-unsold', { method: 'POST', headers: adminHeaders(key), body: jsonBody(payload) }),

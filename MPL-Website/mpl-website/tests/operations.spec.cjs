@@ -615,7 +615,7 @@ test.describe('touch jersey controls', () => {
   });
 });
 
-test('mobile auction settings, unsold, re-nomination, sale and filters', async ({page}) => {
+test('mobile auction settings, private unsold list, re-nomination, sale and filters', async ({page, request}) => {
   await page.setViewportSize({width:320,height:700});
   await page.goto('/auction');
   await page.locator('.auction-key-field input').fill(key);
@@ -631,6 +631,24 @@ test('mobile auction settings, unsold, re-nomination, sale and filters', async (
   await btn(page,'MARK UNSOLD').click();
   await expect(page.locator('.auction-current-player')).toHaveCount(0);
   await page.getByLabel('Filter by auction status').selectOption('unsold');
+  await expect(first).toBeVisible();
+  const pool = origin + '/api/auction/players?status=unsold';
+  const privatePool = await request.get(pool, { headers });
+  expect(privatePool.headers()['cache-control']).toContain('no-store');
+  const [entry] = await privatePool.json();
+  expect(await (await request.get(pool)).json()).toEqual([]);
+  expect(await (await request.get(pool, {headers:{'x-admin-key':'invalid'}})).json()).toEqual([]);
+  for (const endpoint of ['players', 'events']) {
+    const rows = await (await request.get(origin + '/api/auction/' + endpoint)).json();
+    expect(rows.some(row => row.playerId === entry.playerId)).toBe(false);
+  }
+  const input = page.locator('.auction-key-field input');
+  await input.fill('');
+  await input.blur();
+  await expect(page.locator('.auction-table')).not.toContainText(entry.name);
+  await input.fill(key);
+  await input.blur();
+  await expect(page.locator('.auction-table')).toContainText(entry.name);
   await first.click();
   await expect(page.locator('.auction-current-player')).toBeVisible();
   await page.locator('.auction-wallet').nth(1).press('Enter');

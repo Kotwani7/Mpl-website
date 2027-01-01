@@ -20,6 +20,18 @@
 .crest-model[data-ready="true"]:active { cursor: grabbing; }
 .crest-model[data-ready="false"] .crest-canvas,
 .crest-model[data-ready="true"] img { visibility: hidden; }
+/* One upright face per half turn, matching the two-sided 12s WebGL crest. */
+@keyframes mpl-logo-turn {
+  from { transform: rotateY(-89deg); }
+  to { transform: rotateY(89deg); }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .league-wordmark img,
+  .crest-model[data-ready="false"] img {
+    animation: mpl-logo-turn 6s linear -3s infinite;
+  }
+  .crest-model[data-visible="false"] img { animation-play-state: paused; }
+}
 .crest-model .crest-canvas {
   width: 100%;
   height: 100%;

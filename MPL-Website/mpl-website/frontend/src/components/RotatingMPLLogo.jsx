@@ -65,7 +65,7 @@ export default function RotatingMPLLogo() {
   const fallback = useCallback(() => { setReady(false); setImage(null); }, []);
 
   return <div className="season__seal" ref={holder}>
-    <div className="crest-model" data-ready={ready} onPointerDown={start} onPointerMove={move}
+    <div className="crest-model" data-ready={ready} data-visible={visible} onPointerDown={start} onPointerMove={move}
       onLostPointerCapture={stop} onPointerUp={stop} onPointerCancel={stop}>
       <img key={source} ref={artwork} src={source} fetchpriority="high" width="1024" height="990"
         draggable="false" alt="Mahakal Premier League, Season 2"

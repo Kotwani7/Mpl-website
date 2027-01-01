@@ -24,7 +24,7 @@ const ScorerPage = lazy(() => import('./components/ScoringAdmin'));
 import KitRoom from './components/KitRoom';
 import { EditionBanner, TournamentCards } from './components/TournamentEdition';
 import { editions } from '../../shared/editions.mjs';
-import { season1Auction } from '../../shared/season1-auction.mjs';
+import { season1Squads } from '../../shared/season1-squads.mjs';
 
 const AdminPage = lazy(() => import('./components/AdminPage'));
 const metrics = [
@@ -286,7 +286,7 @@ function TeamCards({ teams = [], onNavigate }) {
   </article>)}</div>;
 }
 
-const auctionByPlayer = new Map(season1Auction.filter(entry => entry.playerId).map(entry => [entry.playerId, entry]));
+const auctionByPlayer = new Map(season1Squads.filter(entry => entry.playerId).map(entry => [entry.playerId, entry]));
 function withSeason1Details(player) {
   const entry = auctionByPlayer.get(player.id);
   if (!entry || player.sourceSeason !== 'Season 1' || player.type !== 'turf' || entry.teamId !== player.teamId) return player;
@@ -297,7 +297,7 @@ function withSeason1Details(player) {
   };
 }
 
-const auctionOnly = season1Auction.filter(entry => !entry.playerId).map(entry => ({
+const auctionOnly = season1Squads.filter(entry => !entry.playerId).map(entry => ({
   ...entry, auctionOnly: true, type: 'turf', sourceSeason: 'Season 1'
 }));
 
@@ -321,7 +321,7 @@ function PlayerCards({ players = [], teams = [], onSelect }) {
       <PlayerAvatar player={player} team={team} />
       <div className="player-card__info">
         <strong>{player.auctionName || player.name}</strong>
-        <span className="player-team">{team && <TeamCardMark team={team} />}{team?.name || (player.auctionOnly ? 'Unsold' : 'MPL Player')}</span>
+        <span className="player-team">{team && <TeamCardMark team={team} />}{team?.name || 'MPL Player'}</span>
         <small>{player.auctionName ? 'Scorecard · ' + player.name : player.role}{player.jerseyNumber ? ' · #' + player.jerseyNumber : ''}</small>
       </div>
       {!player.auctionOnly && <div className="player-mini-stats"><span><b>{player.runs}</b><small>RUNS</small></span><span><b>{player.wickets}</b><small>WKTS</small></span></div>}
