@@ -368,7 +368,14 @@ test('single sponsor fills the slide and is reachable from the header and homepa
     await expect(logo).toBeInViewport({ ratio: 1 });
     expect((await logo.boundingBox()).width).toBeGreaterThan(200);
     await expect(gallery.getByRole('link', { name: 'Visit website' })).toHaveAttribute('href', 'https://example.org/');
-    await expect(gallery.getByRole('button')).toHaveCount(0);
+    // With reduced motion, the sponsor is immediately readable and stays put.
+    await expect(btn(gallery, 'Play sponsor slideshow')).toBeVisible();
+    await expect(gallery.locator('.sponsor-crest')).toBeHidden();
+    await btn(gallery, 'Show MPL logo').click();
+    await expect(gallery.locator('.sponsor-crest')).toBeVisible();
+    await expect(gallery.getByRole('link')).toHaveCount(0);
+    await btn(gallery, 'Show Crease & Co.').click();
+    await expect(logo).toBeVisible();
     await fit(page);
     await page.goBack();
   }
@@ -376,7 +383,41 @@ test('single sponsor fills the slide and is reachable from the header and homepa
   await expect(page).toHaveURL(/\/sponsors$/);
 });
 
-test('published slideshow loops, pauses on hover and respects focus', async({page,request})=>{
+test('one sponsor alternates with the MPL crest every two seconds and resumes mid-turn', async ({ page }) => {
+  await page.route('**/api/site', async route => {
+    const response = await route.fetch();
+    const site = await response.json();
+    site.sponsors = [{ id: 'partner', name: 'Crease & Co.', tier: 'Title Sponsor',
+      imageUrl: '/assets/partners/crease.svg', active: true }];
+    await route.fulfill({ response, json: site });
+  });
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  await page.clock.install({ time: new Date('2027-01-01T00:00:00Z') });
+  await page.clock.pauseAt(new Date('2027-01-01T00:01:00Z'));
+  await page.goto('/sponsors');
+  const gallery = page.locator('.sponsor-strip');
+  const crest = gallery.locator('.sponsor-crest');
+  const slide = gallery.locator('.sponsor-slide');
+  await expect(crest).toHaveAttribute('aria-hidden', 'false');
+  await expect(gallery.locator('.sponsor-progress span')).toHaveCSS('animation-duration', '2s');
+  await page.clock.fastForward(800);
+  await btn(gallery, 'Pause sponsor slideshow').click();
+  await page.clock.fastForward(5000);
+  await expect(crest).toHaveAttribute('aria-hidden', 'false');
+  await btn(gallery, 'Play sponsor slideshow').click();
+  await page.clock.fastForward(1199);
+  await expect(crest).toHaveAttribute('aria-hidden', 'false');
+  await page.clock.fastForward(1);
+  await expect(slide).toHaveAttribute('aria-hidden', 'false');
+  await page.clock.fastForward(1999);
+  await expect(slide).toHaveAttribute('aria-hidden', 'false');
+  await page.clock.fastForward(1);
+  await expect(crest).toHaveAttribute('aria-hidden', 'false');
+  await page.clock.fastForward(2000);
+  await expect(slide).toHaveAttribute('aria-hidden', 'false');
+});
+
+test('published slideshow puts the MPL crest between sponsors, pauses on hover and respects focus', async({page,request})=>{
   const names = ['Boundary Bloom', 'Crease & Co.', 'Sixlane Sports'];
   for (const [displayOrder, name] of names.entries()) {
     const res = await request.post('/api/admin/sponsors', { headers, data: {
@@ -388,12 +429,18 @@ test('published slideshow loops, pauses on hover and respects focus', async({pag
   await page.clock.install({time:new Date('2027-01-01T00:00:00Z')});
   await page.clock.pauseAt(new Date('2027-01-01T00:01:00Z'));
   await page.goto('/sponsors');
-  const slide=page.locator('.sponsor-slide');
-  await expect(slide).toContainText('Boundary Bloom');
-  for(const name of ['Crease & Co.','Sixlane Sports','Boundary Bloom']) {
-    await page.clock.fastForward(4000);
+  const slide=page.locator('.sponsor-slide[aria-hidden="false"]');
+  const crest=page.locator('.sponsor-crest');
+  for(const name of names) {
+    await expect(crest).toHaveAttribute('aria-hidden', 'false');
+    await expect(slide).toHaveCount(0);
+    await page.clock.fastForward(2000);
     await expect(slide).toContainText(name);
+    await page.clock.fastForward(2000);
   }
+  await expect(crest).toHaveAttribute('aria-hidden','false');
+  await page.clock.fastForward(2000);
+  await expect(slide).toContainText('Boundary Bloom');
   await slide.hover();
   await page.clock.fastForward(4500);
   await expect(slide).toContainText('Boundary Bloom');

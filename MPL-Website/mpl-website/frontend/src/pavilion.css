@@ -356,6 +356,7 @@ main:focus { outline: none; }
 .sponsor-dots button, .sponsor-dots button.is-active { width: 32px; height: 44px; border: none; display: grid; place-items: center; background: transparent; padding: 0; }
 .sponsor-dots button::after { content: ''; height: 7px; width: 7px; border-radius: 9px; background: var(--text-secondary); }
 .sponsor-dots button.is-active::after { width: 20px; background: var(--brass); }
+.sponsor-dots button.is-upcoming::after { background: transparent; outline: 2px solid var(--brass); }
 .result-line {
   position: relative;
   display: grid;
@@ -750,6 +751,37 @@ main:focus { outline: none; }
 .sponsors-page__heading p { margin-top: 8px; }
 .sponsor-strip--gallery { flex-wrap: nowrap; gap: 12px; padding: clamp(16px, 2.5vw, 36px); }
 .sponsor-strip--gallery::before { display: none; }
+/* Share one grid cell so captions and links never shift the controls between turns. */
+.sponsor-strip--gallery .sponsor-carousel {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  isolation: isolate;
+}
+.sponsor-strip--gallery .sponsor-slide, .sponsor-crest {
+  grid-area: 1 / 1;
+  min-width: 0;
+}
+.sponsor-crest {
+  display: grid;
+  place-items: center;
+  pointer-events: none;
+}
+.sponsor-crest::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: linear-gradient(90deg, var(--surface-primary), transparent 32% 68%, var(--surface-primary)),
+              linear-gradient(var(--surface-primary), transparent 30% 65%, var(--surface-primary)),
+              url('/assets/mpl-stadium-night.webp') center / cover;
+  opacity: .55;
+}
+.sponsor-crest .season__seal { width: min(90%, clamp(210px, 22vw, 290px)); }
+.sponsor-strip--gallery .sponsor-slide[aria-hidden="true"], .sponsor-crest[aria-hidden="true"] {
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+}
 .sponsor-strip.partners-empty {
   min-height: clamp(200px, 24vw, 340px);
   align-items: flex-start;
@@ -758,7 +790,7 @@ main:focus { outline: none; }
 }
 .sponsor-strip.partners-empty p { font: 500 clamp(24px, 3vw, 40px)/1.2 var(--mpl-brand-font); max-width: 15ch; text-wrap: balance; }
 .sponsor-progress { width: 100%; background: var(--border-primary); }
-.sponsor-progress > span { background: var(--brass); }
+.sponsor-progress > span { background: var(--brass); animation-duration: var(--slide-duration); }
 .sponsors-directory { margin-top: 32px; }
 .sponsors-directory__group > h2 { color: var(--brass); font: 600 clamp(24px, 2.2vw, 32px)/1.2 var(--mpl-brand-font); overflow-wrap: anywhere; }
 .sponsors-directory__items { grid-template-columns: repeat(auto-fit, minmax(min(100%, 400px), 1fr)); border-color: var(--border-primary); }
@@ -854,7 +886,32 @@ main:focus { outline: none; }
 @media (prefers-reduced-motion: no-preference) {
   .franchises__rail { scroll-behavior: smooth; }
   .site-menu-panel:not([hidden]) { animation: unfold 170ms var(--ease-out); }
-  .sponsor-slide { animation: change-partner 220ms ease-out; }
+  .partner-spot .sponsor-slide { animation: change-partner 220ms ease-out; }
+  .sponsor-crest, .sponsor-strip--gallery .sponsor-slide {
+    transition: opacity 200ms linear;
+  }
+  .sponsor-crest[aria-hidden="true"], .sponsor-strip--gallery .sponsor-slide[aria-hidden="true"] {
+    transition: opacity 200ms linear, visibility 0s 200ms;
+  }
+  .sponsor-strip--gallery .sponsor-slide[aria-hidden="false"] {
+    animation: sponsor-arrive 420ms var(--ease-out) both;
+  }
+  /* Keep the short, two-sided turn when WebGL is unavailable. */
+  .sponsor-crest[aria-hidden="false"] .crest-model[data-ready="false"] img {
+    animation: sponsor-turn var(--slide-duration) linear both;
+  }
+  .sponsor-crest[aria-hidden="false"] .crest-model[data-visible="false"] img { animation-play-state: paused; }
+  .sponsor-crest[aria-hidden="true"] .crest-model img { animation: none; }
+}
+@keyframes sponsor-arrive {
+  from { transform: translateX(12%); }
+  to { transform: translateX(0); }
+}
+@keyframes sponsor-turn {
+  0% { transform: rotateY(0); animation-timing-function: ease-in; }
+  34.99% { transform: rotateY(89deg); }
+  35% { transform: rotateY(-89deg); animation-timing-function: ease-out; }
+  70%, 100% { transform: rotateY(0); }
 }
 @keyframes unfold { from { transform: translateY(-5px) scale(.98); opacity: .4; } }
 @keyframes change-partner { from { transform: translateX(4px); opacity: .35; } }
