@@ -476,17 +476,23 @@ test('the crest completes a continuous turn every twelve seconds', async ({ page
   await page.goto('/');
   await page.locator('.crest-model[data-ready="true"]').waitFor();
   await page.clock.pauseAt(new Date('2026-01-01T00:01:00Z'));
-  await page.clock.fastForward(16);
   const clip = await page.locator('.crest-model').boundingBox();
-  // The clock is frozen, but the GPU may still be presenting the previous frame.
   const sample = async () => page.screenshot({ clip });
-  let initial = await sample();
-  await expect.poll(async () => {
-    const next = await sample();
-    const stable = next.equals(initial);
-    initial = next;
-    return stable;
-  }).toBe(true);
+  const settledFrame = async () => {
+    let frame = await sample();
+    await expect.poll(async () => {
+      const next = await sample();
+      const stable = next.equals(frame);
+      frame = next;
+      return stable;
+    }).toBe(true);
+    return frame;
+  };
+  // The rendering worker runs on real time. Drain its in-flight frame before
+  // advancing the frozen clock, or the baseline can predate the clock jump.
+  await settledFrame();
+  await page.clock.fastForward(16);
+  const initial = await settledFrame();
   await page.clock.fastForward(3000);
   await expect.poll(async () => (await sample()).equals(initial)).toBe(false);
   await page.clock.fastForward(9000);
