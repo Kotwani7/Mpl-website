@@ -27,7 +27,7 @@ Keep the palette and shared layout in `frontend/src/pavilion.css`. The entry sty
 
 - Use `--lift` for raised actions and crest holders, `--well` for recessed controls and `--soft` for grouped content. Keep light on the upper left. Borders and visible focus outlines keep the controls legible without shadows.
 - Keep display type in the Baskerville or Georgia family and use a system sans serif with tabular numerals for scores and controls. The interface makes no remote font request.
-- Respect reduced motion. Sponsors advance every four seconds and support pause, arrow keys and swipes. Only visible partners with artwork appear. Without them, the band keeps its height and announces that partners are pending.
+- On the Sponsors page, alternate the turning MPL crest and the next sponsor every two seconds, even for a single partner. The homepage strip advances directly between sponsors every four seconds. Reduced motion starts on a paused sponsor. Support pause, arrow keys and swipes. Only visible partners with artwork appear. Without them, the band keeps its height and announces that partners are pending.
 - Load the 3D jersey automatically on the jersey route. Show only the model, its camera tools and the team, player name and number controls. Check automatic back view and print reset on both screen sizes. Each tournament format has an independent team row and a filtered directory link. Teams with both formats appear in both rows.
 
 ## Match days

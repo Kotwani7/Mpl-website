@@ -250,7 +250,7 @@ Publishing requires the organiser key. The API saves the rendered WebP panels un
 | POST | `/api/admin/players` | Add a player; duplicate normalized names are rejected (organiser key required) |
 | GET / POST | `/api/admin/teams` | List or add teams; new teams automatically receive an auction purse (organiser key required) |
 | PATCH | `/api/admin/teams/:id` | Update team details (organiser key required) |
-| GET / POST | `/api/admin/sponsors` | List or add sponsors for the four-second sponsor carousel (organiser key required) |
+| GET / POST | `/api/admin/sponsors` | List or add sponsors for the carousel (organiser key required) |
 | PATCH / DELETE | `/api/admin/sponsors/:id` | Update, activate/deactivate or remove a sponsor (organiser key required) |
 | GET | `/api/admin/registrations` | List player registrations (organiser key required) |
 | GET | `/api/admin/auction-events` | Full organiser auction event history (organiser key required) |
@@ -290,7 +290,7 @@ Invoke-RestMethod -Method Patch -Uri 'http://localhost:4000/api/admin/site' -Hea
 
 Open **Sponsors → Organiser access**. Enter the private organiser key on the trusted league site. Closing the editor clears the key. Choose a partner or **Add sponsor**, then set the tier, verified HTTPS website, logo or banner, and numeric display order. Lower numbers go first. Supply an approved HTTPS artwork URL, a public asset path or an image file. Select **Show on website** when approved. Clear it to hide a placement without losing the record.
 
-Visible entries with artwork rotate every four seconds. If there are no real sponsors on first upgrade, three fictional demos are added once. Active real artwork hides the demos. Use the sponsor editor to upload replacements, reorder or hide entries.
+The Sponsors page alternates the rotating MPL crest with each partner's artwork every two seconds. The homepage shows each partner for four seconds. With reduced motion enabled, both start paused on the first partner. Only active sponsors with artwork appear publicly. Use the sponsor editor to upload replacements, reorder or hide entries.
 
 ### Match photos
 
