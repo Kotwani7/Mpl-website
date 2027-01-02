@@ -15,7 +15,7 @@ class CrestBoundary extends Component {
   render() { return this.state.failed ? null : this.props.children; }
 }
 
-export default function RotatingMPLLogo() {
+export default function RotatingMPLLogo({ angleAtTime, paused = false }) {
   const holder = useRef(null);
   const artwork = useRef(null);
   const drag = useRef(null);
@@ -50,7 +50,7 @@ export default function RotatingMPLLogo() {
   }, []);
 
   function start(event) {
-    if (!ready || !event.isPrimary || event.button !== 0) return;
+    if (angleAtTime || !ready || !event.isPrimary || event.button !== 0) return;
     event.currentTarget.setPointerCapture(event.pointerId);
     drag.current = { x: event.clientX, angle: rotation.current.angle };
     setDragging(true);
@@ -65,7 +65,7 @@ export default function RotatingMPLLogo() {
   const fallback = useCallback(() => { setReady(false); setImage(null); }, []);
 
   return <div className="season__seal" ref={holder}>
-    <div className="crest-model" data-ready={ready} data-visible={visible} onPointerDown={start} onPointerMove={move}
+    <div className="crest-model" data-ready={ready} data-visible={visible && !paused} onPointerDown={start} onPointerMove={move}
       onLostPointerCapture={stop} onPointerUp={stop} onPointerCancel={stop}>
       <img key={source} ref={artwork} src={source} fetchpriority="high" width="1024" height="990"
         draggable="false" alt="Mahakal Premier League, Season 2"
@@ -78,7 +78,7 @@ export default function RotatingMPLLogo() {
         }} />
       {image && <CrestBoundary onFail={fallback}>
         <Suspense fallback={null}>
-          <CrestCanvas key={image.src} image={image} rotation={rotation} running={visible && !reduced && !dragging}
+          <CrestCanvas key={image.src} image={image} rotation={rotation} angleAtTime={angleAtTime} running={visible && !paused && !reduced && !dragging}
             onReady={setReady} onFail={fallback} />
         </Suspense>
       </CrestBoundary>}

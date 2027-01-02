@@ -2,7 +2,7 @@ import { useEffect, useRef } from 'react';
 
 const turnDuration = 12000;
 
-export default function CrestCanvas({ image, rotation, running, onReady, onFail }) {
+export default function CrestCanvas({ image, rotation, running, onReady, onFail, angleAtTime }) {
   const canvas = useRef(null);
   const animate = useRef(running);
   useEffect(() => {
@@ -25,7 +25,9 @@ export default function CrestCanvas({ image, rotation, running, onReady, onFail 
       if (painting) { dirty = true; return; }
       dirty = false;
       const now = performance.now();
-      if (animate.current) {
+      if (animate.current && angleAtTime) {
+        model.angle = angleAtTime();
+      } else if (animate.current) {
         if (start === null) {
           start = now;
           offset = model.angle;
@@ -88,6 +90,6 @@ export default function CrestCanvas({ image, rotation, running, onReady, onFail 
       worker?.terminate();
       scene?.dispose();
     };
-  }, [image, rotation, onReady, onFail]);
+  }, [image, rotation, onReady, onFail, angleAtTime]);
   return <canvas ref={canvas} className="crest-canvas" aria-hidden="true" />;
 }
